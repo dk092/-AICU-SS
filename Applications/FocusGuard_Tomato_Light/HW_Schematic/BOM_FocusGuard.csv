@@ -1,0 +1,5 @@
+Ref, Value, Footprint, Qty
+U1, LM358, SOIC-8, 1
+U2, LM393, SOIC-8, 1
+U3, CC2540, QFN-40, 1
+...
