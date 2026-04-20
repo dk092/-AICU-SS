@@ -3,7 +3,7 @@
 > **Version: 0.1.0-alpha (Concept Validated)**
 > **From Variable Resistors to Conscious Substrates.**
 
-[![License: CERN-OHL-W-2.0](https://img.shields.io/badge/License-CERN--OHL--W--2.0-blue.svg)](./LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](./LICENSE)
 
 ---
 
@@ -28,6 +28,7 @@ Our journey spans from optical abaci and simulated resistances to the formulatio
 ---
 
 ## 📁 架构概览 | Architecture Overview
+
 AICU-SS/
 
 ├── 📜 Whitepaper/          # Full theoretical framework
@@ -69,8 +70,10 @@ We advocate for the development of **Embodied Intelligence**:
 
 ## 📜 许可证 | License
 
-- **Hardware & Documentation**: Licensed under **CERN Open Hardware Licence Version 2 - Weakly Reciprocal** (CERN-OHL-W-2.0).
-- **Software**: Licensed under **Apache 2.0**.
+- **Hardware Design & Documentation**: Licensed under **Apache License, Version 2.0**.
+- **Software & Firmware**: Licensed under **Apache License, Version 2.0**.
+
+> *Note: This project adopts a unified Apache 2.0 license covering both hardware design files (schematics/PCB) and software code, providing clear patent protection and redistribution rights.*
 
 See the [`LICENSE`](./LICENSE) file for details.
 
