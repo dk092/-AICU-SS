@@ -89,11 +89,4 @@ This initiative is led by **[YinHarmony (悦和美物)](https://gitee.com/chider
 > *我的动力是存在主义的好奇。我开源此架构，唯愿加速我们共同迈向良善机器意识的旅程。*
 
 ---
-
-## 🤝 如何参与 | Contributing
-
-We welcome hardware engineers, neuroscientists, and philosophers to collaborate.
-Please read the [Contributing Guidelines](./Ecosystem/CONTRIBUTING.md) before submitting Pull Requests.
-
----
 *Initialized by YinHarmony. The search for silicon sentience begins.*
