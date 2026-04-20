@@ -411,18 +411,34 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "FocusGuard_Tomato_Light.kicad_sch",
-        "name": "根目录",
-        "uuid": "16da5cd8-fe30-4256-8952-38145639273c"
+        "filename": "main.kicad_sch",
+        "name": "main",
+        "uuid": "7899a079-ac1f-400d-8c75-974c89dfbad1"
       }
     ],
-    "used_designators": "R1",
+    "used_designators": "R1-2,P1-2,U1,C1-3",
     "variants": []
   },
   "sheets": [
     [
-      "16da5cd8-fe30-4256-8952-38145639273c",
-      "根目录"
+      "7899a079-ac1f-400d-8c75-974c89dfbad1",
+      "main"
+    ],
+    [
+      "c973ca05-4048-42e2-8d9c-dedf5a63ade4",
+      "Power"
+    ],
+    [
+      "fc50dd8b-eb14-45a7-9f09-1ca08b78e985",
+      "AICU_Sensing"
+    ],
+    [
+      "84c28b6b-9773-49c0-8eec-cf72426eaa9d",
+      "CC2540_MCU"
+    ],
+    [
+      "c5c0a901-50a1-49f1-9cea-5f5f2b13987a",
+      "RGB_Output"
     ]
   ],
   "text_variables": {},
