@@ -2,6 +2,7 @@
 # KiCad 自动生成的临时文件 / 缓存文件
 *.000
 *.bak
+*.zip
 *.bck
 *.kicad_pcb-bak
 *.sch-bak
