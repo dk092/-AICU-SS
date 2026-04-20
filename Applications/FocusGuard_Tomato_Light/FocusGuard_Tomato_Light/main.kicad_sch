@@ -1,0 +1,198 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "a386f572-083b-4cb3-80df-21e32a49d227")
+	(paper "A4")
+	(lib_symbols)
+	(sheet
+		(at 109.22 63.5)
+		(size 41.91 39.37)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "84c28b6b-9773-49c0-8eec-cf72426eaa9d")
+		(property "Sheetname" "CC2540_MCU"
+			(at 109.22 62.7884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "CC2540_MCU.kicad_sch"
+			(at 109.22 103.4546 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FocusGuard_Tomato_Light"
+				(path "/7899a079-ac1f-400d-8c75-974c89dfbad1"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 200.66 22.86)
+		(size 64.77 48.26)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c5c0a901-50a1-49f1-9cea-5f5f2b13987a")
+		(property "Sheetname" "RGB_Output"
+			(at 200.66 22.1484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "RGB_Output.kicad_sch"
+			(at 200.66 71.7046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FocusGuard_Tomato_Light"
+				(path "/7899a079-ac1f-400d-8c75-974c89dfbad1"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 30.48 35.56)
+		(size 38.1 21.59)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c973ca05-4048-42e2-8d9c-dedf5a63ade4")
+		(property "Sheetname" "Power"
+			(at 30.48 34.8484 0)
+			(show_name yes)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "Power.kicad_sch"
+			(at 30.48 57.7346 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FocusGuard_Tomato_Light"
+				(path "/7899a079-ac1f-400d-8c75-974c89dfbad1"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 30.48 93.98)
+		(size 62.23 27.94)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "fc50dd8b-eb14-45a7-9f09-1ca08b78e985")
+		(property "Sheetname" "AICU_Sensing"
+			(at 30.48 93.2684 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "AICU_Sensing.kicad_sch"
+			(at 30.48 122.5046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FocusGuard_Tomato_Light"
+				(path "/7899a079-ac1f-400d-8c75-974c89dfbad1"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)
