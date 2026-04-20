@@ -1,4 +1,7 @@
+.history/
+
 # Prerequisites
+
 *.d
 
 # Compiled Object files
