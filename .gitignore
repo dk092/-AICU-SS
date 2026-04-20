@@ -1,5 +1,35 @@
 .history/
+# KiCad 自动生成的临时文件 / 缓存文件
+*.000
+*.bak
+*.bck
+*.kicad_pcb-bak
+*.sch-bak
+*~
+_autosave-*
+*.tmp
+*-cache.lib
+*-cache(2).lib
+*-rescue.lib
+fp-info-cache
+fp-lib-table
+sym-lib-table
 
+# 自动保存文件
+*.kicad_prl
+*.kicad_pro.bak
+*.kicad_sch-bak
+*.kicad_pcb-bak
+
+# 3D 模型缓存 / 本地配置
+3dmodel-cache/
+demos/
+*/__pycache__/
+
+# 项目本地配置（不要提交）
+*.kicad_prl
+*.kicad_zoo
+*.xml
 # Prerequisites
 
 *.d
