@@ -2,7 +2,7 @@
 # KiCad 自动生成的临时文件 / 缓存文件
 *.000
 *.bak
-*.zip
+Applications\FocusGuard_Tomato_Light\FocusGuard_Tomato_Light\FocusGuard_Tomato_Light-backups/
 *.bck
 *.kicad_pcb-bak
 *.sch-bak

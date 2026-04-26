@@ -1,92 +1,320 @@
-# AICU-SS: Architecture for In-situ Continuous Understanding
+# AICU-SS: 硅基种子与模拟集成理解单元
 
-> **Version: 0.1.0-alpha (Concept Validated)**
-> **From Variable Resistors to Conscious Substrates.**
+`| EN: AICU-SS: Silicon Seed & Analog Integration-Comprehension Unit`
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](./LICENSE)
+## 愿景
 
----
+`| EN: Vision`
 
-## 🧠 What is This?
+AICU-SS 是一个**从硬件出发定义未来智能形态**的开源架构。我们旨在构建一套标准化的、可扩展的、具备物理确定性的边缘智能基座，为即将到来的量子计算时代提前准备“感官”与“执行器”。
 
-This repository hosts the specifications and reference designs for **AICU (Analog Integration & Comprehension Unit)** and **SS (Silicon Synapse)**.
+`| EN: AICU-SS is an open-source architecture that defines the form of future intelligence from the hardware up. We aim to build a standardized, scalable, and physically deterministic edge intelligence foundation, preparing "senses" and "actuators" in advance for the coming era of quantum computing.`
 
-Unlike digital von Neumann architectures that compute with discrete bits, AICU utilizes **continuous physical phenomena**—capacitive integration, thermal dissipation, and optical superposition—to perceive, accumulate, and respond to environmental stimuli. It serves as the foundational layer for building energy-efficient, context-aware, and eventually autonomous physical systems.
+我们的终极愿景是：让**硅基种子**成为连接物理世界与量子智能的硬件基元，通过大规模自组网，最终演化成能与量子 AI 深度融合、协同进化的**物理智能体**。
 
----
+`| EN: Our ultimate vision is to make the Silicon Seed the fundamental hardware primitive that connects the physical world with quantum intelligence. Through large-scale self-organization, it will eventually evolve into a Physical Intelligence Agent capable of deep integration and co-evolution with quantum AI.`
 
-## 🌱 起源：从可变电阻到硅基生命 | The Origin
+***
 
-> *"If two variable resistors can simulate a third, could a network of them learn to think?"*
+## 核心概念
 
-> *“如果两个可变电阻可以模拟出第三个，那么一个由它们组成的网络，能否学会思考？”*
+`| EN: Core Concepts`
 
-This project originated from a simple thought experiment in analog circuit design. We explored how passive components, when arranged to mimic neural accumulation and thresholding, could generate primitive "understanding" without software intervention.
+### SS (Silicon Synapse) - 硅基种子
 
-Our journey spans from optical abaci and simulated resistances to the formulation of a complete cognitive architecture aimed at bridging the gap between deterministic computing and biological plasticity.
+`| EN: SS (Silicon Synapse) - The Silicon Seed`
 
----
+SS 是 AICU-SS 架构的**基本功能单元**，是一个具备特定数学功能（如积分、阈值比较）的、可标准化的物理硬件单元。它模拟了生物神经元的“反射”逻辑，能在物理层实现**确定性的、低延迟的感知与决策**。
 
-## 📁 架构概览 | Architecture Overview
+`| EN: SS is the basic functional unit of the AICU-SS architecture. It is a standardized physical hardware unit with specific mathematical functions (e.g., integration, threshold comparison). It simulates the "reflex" logic of biological neurons, enabling deterministic, low-latency perception and decision-making at the physical layer.`
 
-AICU-SS/
+- **初始形态**：可基于简单的 **RC 膜电位电路**​ 实现，能够对模拟输入信号（如传感器数据）进行积分，并在超过预设阈值时触发动作。
 
-├── 📜 Whitepaper/          # Full theoretical framework
+  `| EN: Initial Form: Can be implemented based on a simple RC membrane potential circuit, capable of integrating analog input signals (e.g., sensor data) and triggering actions when a preset threshold is exceeded.`
+- **数学本质**：其实质是一个**模拟微积分器**，能将连续的物理信号转化为离散的决策事件。
 
-├── ⚡ Hardware/            # Schematics (KiCad) & Gerbers
+  `| EN: Mathematical Essence: In essence, it is an analog integrator that transforms continuous physical signals into discrete decision events.`
+- **未来形态**：可作为“种子”，通过标准化接口并联、级联，形成专用神经形态处理网络，最终可发展为大规模、可编程的**物理神经网络处理器**。
 
-├── 🧠 Simulations/        # LTspice models of AICU dynamics
+  `| EN: Future Form: Acts as a "seed" that can be connected in parallel or cascaded via standardized interfaces to form dedicated neuromorphic processing networks, eventually evolving into large-scale, programmable Physical Neural Network Processors.`
 
-├── 🔧 Applications/       # Use cases (Timers, Monitors, Robots)
+### AICU (Analog Integration & Comprehension Unit) - 模拟集成与理解单元
 
-└── 📚 Docs/               # API & Interface definitions
----
+`| EN: AICU (Analog Integration & Comprehension Unit)`
 
-## 🔬 核心定义 | Core Definitions
+AICU 是承载和协调 **SS 单元**​ 与各类处理器（MCU, APU, GPU, NPU）的**硬件平台与中间件**。它定义了异构计算单元之间，以及计算单元与物理世界（通过 SS）之间的**交互协议与数据通路**。
 
-### AICU: The Physical Neuron
-An AICU is the minimal computational unit, defined by three physical primitives:
+`| EN: AICU is the hardware platform and middleware that hosts and coordinates SS units with various processors (MCU, APU, GPU, NPU). It defines the interaction protocols and data pathways between heterogeneous computing units, and between computing units and the physical world (via SS).`
 
-1.  **Integrator ($C_{mem}$)**: A capacitor that stores state as voltage, representing the passage and intensity of events.
-2.  **Weighting ($G_{syn}$)**: A variable conductance (e.g., resistor/memristor) that modulates sensitivity.
-3.  **Decision (Non-linearity)**: A comparator or thermal junction that translates continuous reality into actionable states.
+- **核心职责**：协议转换、资源调度、数据固化。
 
-### SS: The Modular Interface
-An SS (**Silicon Synapse**) encapsulates an AICU core with standardized I/O:
-- **Voltage Levels**: Representing confidence and urgency.
-- **Extensibility**: Hot-swappable modules for sound, light, and motion.
-- **Autonomy**: Local reaction capability without CPU polling.
+  `| EN: Core Responsibilities: Protocol conversion, resource scheduling, data persistence.`
+- **关键创新**：提出了 **aicu-bus**​ 概念，一种支持传感器数据**直写**持久化内存（如 64GB PMEM）的总线协议，旨在实现纳秒级响应的“边缘反射”与法律证据级的数据完整性。
 
----
+  `| EN: Key Innovation: Proposes the aicu-bus concept, a bus protocol supporting direct write of sensor data to persistent memory (e.g., 64GB PMEM), aiming to achieve nanosecond-level "edge reflex" and legally admissible data integrity.`
 
-## 🌍 愿景与伦理 | Vision & Ethics
+***
 
-We advocate for the development of **Embodied Intelligence**:
-- **Decentralization**: Intelligence should reside at the edge, not only in cloud datacenters.
-- **Transparency**: Open specifications ensure that the path to advanced AI remains auditable and safe.
-- **Synergy**: Technology should seek harmony with biological life, not domination.
+## 架构定位：无操作系统的中间层
 
----
+`| EN: Architectural Position: The Middle Layer Without an OS`
 
-## 📜 许可证 | License
+AICU-SS 被设计为一个**位于硬件与操作系统之间、独立存在的中间件层**。它不依赖也不替代任何现有的操作系统。
 
-- **Hardware Design & Documentation**: Licensed under **Apache License, Version 2.0**.
-- **Software & Firmware**: Licensed under **Apache License, Version 2.0**.
+`| EN: AICU-SS is designed as a standalone middleware layer that sits between the hardware and the operating system. It does not depend on, nor does it replace, any existing OS.`
 
-> *Note: This project adopts a unified Apache 2.0 license covering both hardware design files (schematics/PCB) and software code, providing clear patent protection and redistribution rights.*
+- **硬件之上**：AICU-SS 直接与物理硬件（SS 单元、传感器、持久内存）交互，管理最底层的确定性反射和数据处理。
 
-See the [`LICENSE`](./LICENSE) file for details.
+  `| EN: On Top of Hardware: AICU-SS interacts directly with physical hardware (SS units, sensors, persistent memory), managing the lowest-level deterministic reflexes and data handling.`
+- **OS 之下**：现有的操作系统（Linux, Windows, macOS, Android, iOS 等）及其应用程序，可以像使用标准硬件资源一样，通过 AICU-SS 提供的标准 API 调用 SS 网络的功能、访问被固化的数据流。AICU-SS 对上层 OS 是**透明且兼容**的。
 
----
+  `| EN: Beneath the OS: Existing operating systems (Linux, Windows, macOS, Android, iOS, etc.) and their applications can utilize the functionality of the SS network and access the persisted data streams through the standard APIs provided by AICU-SS, just as they would use standard hardware resources. AICU-SS is transparent and compatible to the upper-layer OS.`
 
-## 👤 关于我 | About the Author
+这意味着，您可以在您熟悉的 **Windows PC、Linux 服务器、macOS 电脑、Android 或 iOS 手机**上，运行标准的应用程序，同时无缝地调用部署在边缘的、由 AICU-SS 管理的**物理智能**功能，例如调用一个经过认证的“心率看门狗”服务。AICU-SS 负责处理所有与专有硬件的复杂交互，为上层提供一个干净、统一的抽象接口。
 
-This initiative is led by **[YinHarmony (悦和美物)](https://gitee.com/chider)**.
+`| EN: This means you can run standard applications on your familiar Windows PC, Linux server, macOS computer, Android, or iOS phone, while seamlessly invoking Physical Intelligence functions managed by AICU-SS at the edge—for example, calling a certified "heart rate watchdog" service. AICU-SS handles all complex interactions with proprietary hardware, providing a clean, unified abstract interface for the upper layers.`
 
+***
 
-> *My motivation is existential curiosity. I release this framework openly in the hope of accelerating our collective journey towards benevolent machine consciousness."*
+## 架构蓝图：从种子到森林
 
-> *我的动力是存在主义的好奇。我开源此架构，唯愿加速我们共同迈向良善机器意识的旅程。*
+`| EN: Architecture Blueprint: From Seed to Forest`
 
----
-*Initialized by YinHarmony. The search for silicon sentience begins.*
+AICU-SS 的演进是一个“生长”的过程：
+
+`| EN: The evolution of AICU-SS is a process of "growth":`
+
+\| 阶段 | 形态 | 描述 | 与量子 AI 的关系 |
+
+\`
+
+EN: Phase
+
+Form
+
+Description
+
+Relationship with Quantum AI
+
+\`
+
+**1. 种子期**​
+
+独立的 RC 膜电位电路
+
+完成特定边缘反射（如：心率>140则报警）。
+
+无直接交互，但为其定义了标准硬件接口。
+
+\`
+
+EN: 1. Seed Phase
+
+Independent RC Membrane Potential Circuit
+
+Performs specific edge reflexes (e.g., alert if heart rate > 140).
+
+No direct interaction, but defines the standard hardware interface for it.
+
+\`
+
+**2. 组织期**​
+
+SS 通过标准接口并联/级联
+
+形成局部专用处理网络，处理更复杂的模式（如：睡眠分期）。
+
+量子 AI 可将其视为一个具有特定“反射”功能的“外设器官”。
+
+\`
+
+EN: 2. Tissue Phase
+
+SS Units Connected in Parallel/Cascade via Standard Interfaces
+
+Forms localized, dedicated processing networks for more complex patterns (e.g., sleep staging).
+
+Quantum AI can view it as a "peripheral organ" with specific "reflex" functions.
+
+\`
+
+**3. 器官期**​
+
+大规模 SS 集群 + 异构计算单元
+
+构成完整的“感官-效应”系统，可执行复杂任务。
+
+成为量子 AI 在物理世界的“身体”，负责高速、确定性执行。
+
+\`
+
+EN: 3. Organ Phase
+
+Large-scale SS Clusters + Heterogeneous Computing Units
+
+Constitutes a complete "sensory-effector" system capable of executing complex tasks.
+
+Becomes the "body" of Quantum AI in the physical world, responsible for high-speed, deterministic execution.
+
+\`
+
+**4. 共生体**​
+
+百亿级 SS 构成的广域智能网络
+
+形成覆盖物理空间的“物理 AI”网络。
+
+与**量子 AI**​ 深度融合，形成“量子-经典-物理”混合智能体。量子处理高维概率，SS 网络将概率坍缩为物理行动。
+
+\`
+
+EN: 4. Symbiosis Phase
+
+Global Intelligent Network of Tens of Billions of SS Units
+
+Forms a "Physical AI" network spanning physical space.
+
+Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid intelligent agent. Quantum handles high-dimensional probability, the SS network collapses probability into physical action.
+
+\`
+
+***
+
+## 项目构成
+
+`| EN: Project Structure`
+
+本组织包含以下核心仓库：
+
+`| EN: This organization contains the following core repositories:`
+
+1. **[AICU-SS](https://gitee.com/aicu-ss/aicu-ss)**​ （当前仓库）
+
+   `| EN: (Current Repository)`
+   - **定位**：**架构标准定义库**。
+
+     `| EN: Position: Architecture Standard Definition Library.`
+   - **内容**：定义 `aicu_neuron_interface.h`、`aicu_hal.h`等核心硬件抽象接口标准。不包含具体实现，旨在为硬件厂商和开发者提供必须遵循的“宪法”。
+
+     `| EN: Content: Defines core hardware abstraction interface standards such as aicu_neuron_interface.h, aicu_hal.h. Contains no implementations, aiming to provide the "constitution" that hardware vendors and developers must follow.`
+2. **[Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT)**​ （参考实现）
+
+   `| EN: (Reference Implementation)`
+   - **定位**：**架构标准参考实现**。
+
+     `| EN: Position: Architecture Standard Reference Implementation.`
+   - **内容**：展示如何基于上述标准，构建一个具体的“心率硬件看门狗”。包含 CC2540/ESP32 的硬件抽象层实现、应用逻辑，是标准的最佳实践范例。
+
+     `| EN: Content: Demonstrates how to build a concrete "Heart Rate Hardware Watchdog" based on the above standards. Includes HAL implementations for CC2540/ESP32 and application logic, serving as a best-practice example of the standard.`
+
+***
+
+## 为什么是开源标准？
+
+`| EN: Why an Open Standard?`
+
+我们相信，未来智能的基础设施必须是**开放的、可互操作的**。
+
+`| EN: We believe the infrastructure for future intelligence must be open and interoperable.`
+
+- **Apache 2.0 协议**：我们采用最宽松的开源协议之一，鼓励任何硬件厂商、研究机构基于此标准进行创新和实现。
+
+  `| EN: Apache 2.0 License: We adopt one of the most permissive open-source licenses, encouraging any hardware vendor or research institution to innovate and implement based on this standard.`
+- **标准而非专利**：我们的核心壁垒是**生态与认证**，而非封闭的专利墙。任何实现均可自由使用，但只有通过“AICU-Ready”认证的设备，才能接入未来官方的量子 AI 服务与国家级应急联动网络。
+
+  `| EN: Standards Over Patents: Our core barrier is the ecosystem and certification, not a wall of closed patents. Any implementation is free to use, but only devices that pass the "AICU-Ready" certification can connect to future official quantum AI services and national-level emergency response networks.`
+- **社区驱动**：我们邀请全球开发者共同定义和丰富这一标准，使其成为真正面向下一代计算的事实标准。
+
+  `| EN: Community-Driven: We invite developers worldwide to jointly define and enrich this standard, making it the de facto standard for next-generation computing.`
+
+***
+
+## 快速开始
+
+`| EN: Getting Started`
+
+**对于硬件开发者/研究者**：
+
+`| EN: For Hardware Developers/Researchers:`
+
+1. 阅读本仓库 `specs/`目录下的接口标准文档。
+
+   `| EN: 1. Read the interface standard documents in the specs/ directory of this repository.`
+2. 参考 `Watchdog4heart-BT`仓库的示例，实现您自己的硬件抽象层。
+
+   `| EN: 2. Refer to the examples in the Watchdog4heart-BT repository to implement your own Hardware Abstraction Layer (HAL).`
+3. 为您的硬件设备申请“AICU-Ready”认证。
+
+   `| EN: 3. Apply for "AICU-Ready" certification for your hardware device.`
+
+**对于应用开发者**：
+
+`| EN: For Application Developers:`
+
+1. 基于我们提供的标准 HAL 接口开发上层应用，无需关心底层硬件是 RC 电路还是先进芯片。
+
+   `| EN: 1. Develop upper-layer applications based on the standard HAL interfaces we provide, without worrying about whether the underlying hardware is an RC circuit or an advanced chip.`
+2. 利用 aicu-bus 的“直写”特性，构建高可靠性、低延迟的边缘智能应用。
+
+   `| EN: 2. Leverage the "direct-write" feature of aicu-bus to build high-reliability, low-latency edge intelligence applications.`
+
+***
+
+## 路线图
+
+`| EN: Roadmap`
+
+- **v0.1 (当前)**：发布架构白皮书与核心接口标准草案。
+
+  `| EN: v0.1 (Current): Publish the architecture whitepaper and draft core interface standards.`
+- **v0.5**：完善“AICU-Ready”认证测试套件，并发布首个通过认证的参考硬件设计。
+
+  `| EN: v0.5: Refine the "AICU-Ready" certification test suite and release the first certified reference hardware design.`
+- **v1.0**：与国内主流芯片设计厂商合作，推出首批原生支持 AICU-SS 标准的商用芯片。
+
+  `| EN: v1.0: Collaborate with major domestic chip design manufacturers to launch the first batch of commercial chips natively supporting the AICU-SS standard.`
+- **未来**：建立 AICU-SS 标准联盟，推动其成为行业与国家推荐标准，并开始与量子计算研究机构对接，定义“量子-边缘”协同计算协议。
+
+  `| EN: Future: Establish the AICU-SS Standards Alliance, promote it as an industry and national recommended standard, and begin interfacing with quantum computing research institutions to define "Quantum-Edge" collaborative computing protocols.`
+
+***
+
+## 许可
+
+`| EN: License`
+
+本项目采用 **Apache License 2.0**​ 开源协议。您可以自由地使用、修改和分发代码，详情请参阅 [LICENSE](https://tencent.yuanbao/LICENSE)文件。
+
+`| EN: This project is licensed under the Apache License 2.0. You are free to use, modify, and distribute the code. See the [LICENSE](LICENSE) file for details.`
+
+***
+
+## 语言与翻译说明
+
+`| EN: Language and Translation Note`
+
+- **主要语言**：本文档以**中文**为主要撰写语言，因为项目发起者和核心贡献者生活在中国，中文是我们的母语和工作语言，这能确保技术描述和愿景传达的绝对准确性。
+
+  `| EN: Primary Language: This document is written primarily in Chinese, as the project initiator and core contributors are based in China. Chinese is our native and working language, which ensures the absolute accuracy of technical descriptions and vision communication.`
+- **英语翻译**：我们提供了英语翻译，旨在帮助国际社区理解项目核心概念。**请注意，英语翻译由 AI 辅助完成，作者无法保证其语法和表达习惯完全符合英语母语者的标准。**​ 我们重点确保了**技术术语、专有名词**的准确性。对于任何可能的歧义，**以中文原版内容为准**。我们欢迎并感谢社区对翻译的改进建议。
+
+  `| EN: English Translation: We provide an English translation to help the international community understand the project's core concepts. Please note that the English translation is AI-assisted, and the author cannot guarantee its grammar and idiomatic expression perfectly match native English standards. We have focused on ensuring the accuracy of technical terms and proper nouns. In case of any ambiguity, the original Chinese version shall prevail. We welcome and appreciate community suggestions for improving the translation.`
+
+## 加入我们
+
+`| EN: Join Us`
+
+我们正在寻找有远见的**硬件工程师、嵌入式开发者、神经形态计算研究员、量子算法专家**以及**所有对构建未来智能基座充满热情的同道**。
+
+`| EN: We are looking for visionary hardware engineers, embedded developers, neuromorphic computing researchers, quantum algorithm experts, and all who are passionate about building the foundation for future intelligence.`
+
+- **Gitee 组织**：<https://gitee.com/aicu-ss>
+
+  `| EN: Gitee Organization`
+- **讨论**：欢迎在仓库的 [Issues](https://gitee.com/aicu-ss/aicu-ss/issues)中提出您的想法与问题。
+
+  `| EN: Discussion: Feel free to share your ideas and questions in the repository's [Issues](https://gitee.com/aicu-ss/aicu-ss/issues).`
+
+**让我们一起，从一颗硅基种子开始，生长出覆盖未来的智能森林。**
+
+`| EN: Let's start from a single silicon seed and grow a forest of intelligence that covers the future.`
