@@ -1,18 +1,19 @@
-// main.c — AICU-SS PC 模拟器：v0.1 最小可运行示例
+// tools/ss-sim/main.c — AICU-SS PC 模拟器 v0.2
 //
-// 演示完整流程：加载 AICU-SS 宪法 → 创建 LIF 神经元 + 突触网络 → 喂心率波形
-// → 观察 spike → 写入环形缓冲区。不依赖任何硬件，gcc 编译即可跑。
+// 与 v0.1 的区别：
+//   - 支持命令行参数：--weight-file / --duration / --bpm / --threshold / --raster
+//   - 指定 --weight-file 时从 JSON 加载完整网络（多神经元 + 多突触）
+//   - 没指定时，回退到内嵌的默认 8 路天平网络
+//   - 跑完后输出 Spike Raster CSV（符合 FORMAT.md §3 定义）
 //
-// 编译：gcc -I specs tools/ss-sim/*.c -lm -o ss-sim
-// 运行：./ss-sim
+// 编译：gcc -I specs tools/ss-sim/main.c tools/ss-sim/ss_neuron.c
+//            tools/ss-sim/ss_synapse.c tools/ss-sim/net_load.c -lm -o ss-sim
 //
-// 核心模块：
-//   ss_neuron.c  → specs/aicu_neuron_interface.h 的 aic_hal_* 五函数
-//   ss_synapse.c → specs/aicu_synapse_interface.h 的 aic_syn_hal_* 四函数
-//   ss_ringbuf.c → aicu-bus 环形缓冲区（可选验证）
-//
-// 本程序的核心目的：证明 specs/ 宪法接口的"全部行为语义"在纯软件 PC 上可跑通，
-// 与 hardware/ss-balance-v1 的 RC+LM358 物理电路在数学上等价。
+// 运行示例：
+//   ./ss-sim                                    # 默认内嵌网络，60s，150bpm
+//   ./ss-sim --duration 120 --bpm 180           # 改仿真时长和心率
+//   ./ss-sim --weight-file net.json --raster out.csv
+//   ./ss-sim --threshold 1.8                    # 覆盖默认阈值（单神经元模式）
 
 #include <math.h>
 #include <stdint.h>
@@ -20,172 +21,242 @@
 #include <stdlib.h>
 #include <string.h>
 
-// specs 宪法接口（通过 -I specs 编译）
 #include "aicu_neuron_interface.h"
 #include "aicu_synapse_interface.h"
 
-// ---- 参数（参考 hardware/ss-balance-v1/BOM.md 的标定值） ----
+#include "net_load.h"
 
-#define SIM_DT          0.001f    // 仿真步长 1ms
-#define SIM_DURATION    60.0f     // 总仿真时长 60s
-#define NEURON_TAU      0.01f     // RC τ = R17·C1 ≈ 10ms
-#define NEURON_THRESH   2.0f      // V_ref ≈ 2.0V（R18+R19 分压）
-#define NEURON_RESET    0.0f
-#define HEART_BPM       150.0f    // 模拟心率（>140 为异常）
-#define HEART_VOLT_HIGH 2.8f      // 收缩压分压（> threshold → spike）
-#define HEART_VOLT_LOW  1.6f      // 舒张压分压（< threshold）
-#define REFRACTORY_MS   200       // 单次 spike 后不应期（ms），模拟硬件滞回的"锁止"效果
+// ---- 参数默认值 ----
 
-// ---- 模拟心率波形：每 60/bpm 秒一个"脉冲"（方波简化） ----
+#define SIM_DT_DEFAULT        0.001f   // 仿真步长 1ms
+#define SIM_DURATION_DEFAULT  60.0f
+#define HEART_BPM_DEFAULT     150.0f
+#define HEART_VOLT_HIGH       2.8f     // 收缩压分压
+#define HEART_VOLT_LOW        1.6f     // 舒张压分压
+#define REFRACTORY_MS_DEFAULT 200
+
+// ---- 内嵌默认网络（8 路天平，ss-balance-v1 等价）----
+// 不指定 --weight-file 时用这个。
+
+static struct aic_neuron_cfg  default_cfgs[8];
+static struct ss_syn_node    default_syns[8];
+
+static void build_default_network(struct ss_net *net) {
+    memset(net, 0, sizeof(*net));
+    net->neuron_count  = 8;
+    net->synapse_count = 8;
+    net->neuron_cfgs   = default_cfgs;
+    net->synapses      = default_syns;
+    for (int i = 0; i < 8; i++) {
+        default_cfgs[i].tau          = 0.01f;
+        default_cfgs[i].threshold    = 2.0f;
+        default_cfgs[i].reset_level  = 0.0f;
+        default_syns[i].pre_id       = i;
+        default_syns[i].post_id      = i;
+        default_syns[i].weight       = 1;
+        default_syns[i].unit_current = 1.0f;
+    }
+}
+
+// ---- 模拟心率波形（与 v0.1 相同，方波简化）----
 
 static float heart_wave(float t_s, float bpm) {
     float period = 60.0f / bpm;
-    float phase = fmod(t_s, period);
-    // 收缩期占比 ~1/3
+    float phase  = fmodf(t_s, period);
     if (phase < period / 3.0f) return HEART_VOLT_HIGH;
     return HEART_VOLT_LOW;
 }
 
-// ---- 环形缓冲区（最小 inline 实现，不依赖 ss_ringbuf.c 也能跑） ----
-
-#define LOG_MAX_EVENTS 4096
+// ---- 命令行参数解析 ----
 
 typedef struct {
-    uint32_t ts_ms;
-    uint8_t  ch;
-    uint16_t mv;
-} spike_log_t;
+    const char *weight_file;   // NULL = 用内嵌默认网络
+    const char *raster_file;   // NULL = 输出到 stdout
+    float       duration;
+    float       bpm;
+    float       threshold_override;  // < 0 = 不覆盖
+    int         show_help;
+} cli_args_t;
 
-static spike_log_t spike_log[LOG_MAX_EVENTS];
-static int         spike_log_count = 0;
+static int parse_args(int argc, char **argv, cli_args_t *a) {
+    memset(a, 0, sizeof(*a));
+    a->duration          = SIM_DURATION_DEFAULT;
+    a->bpm               = HEART_BPM_DEFAULT;
+    a->threshold_override = -1.0f;
 
-static void log_spike(uint32_t ts_ms, uint8_t ch, uint16_t mv) {
-    if (spike_log_count < LOG_MAX_EVENTS) {
-        spike_log[spike_log_count].ts_ms = ts_ms;
-        spike_log[spike_log_count].ch = ch;
-        spike_log[spike_log_count].mv = mv;
-        spike_log_count++;
+    for (int i = 1; i < argc; i++) {
+        const char *p = argv[i];
+        if (strcmp(p, "--weight-file") == 0 && i + 1 < argc) {
+            a->weight_file = argv[++i];
+        } else if (strcmp(p, "--raster") == 0 && i + 1 < argc) {
+            a->raster_file = argv[++i];
+        } else if (strcmp(p, "--duration") == 0 && i + 1 < argc) {
+            a->duration = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--bpm") == 0 && i + 1 < argc) {
+            a->bpm = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--threshold") == 0 && i + 1 < argc) {
+            a->threshold_override = (float)atof(argv[++i]);
+        } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
+            a->show_help = 1;
+        } else {
+            fprintf(stderr, "未知参数: %s\n", p);
+            return -1;
+        }
     }
+    return 0;
 }
+
+static void print_help(void) {
+    printf("用法: ss-sim [选项]\n");
+    printf("  --weight-file <path>   加载 JSON 权重文件（缺省用内嵌 8 路天平网络）\n");
+    printf("  --duration <秒>        仿真总时长（缺省 60）\n");
+    printf("  --bpm <次数/分>        模拟心率（缺省 150）\n");
+    printf("  --threshold <V>        覆盖所有神经元的 threshold（缺省由网络定义）\n");
+    printf("  --raster <path>        Spike Raster CSV 输出路径（缺省 stdout）\n");
+    printf("  -h, --help             显示本帮助\n");
+}
+
+// ---- 简易 spike 环形缓冲（避免用动态数组）----
+
+#define MAX_SPIKES 8192
+
+typedef struct {
+    float timestamp_s;
+    int   neuron_id;
+} spike_rec_t;
 
 // ---- 主程序 ----
 
-int main(void) {
-    printf("===== AICU-SS PC Simulator v0.1 =====\n");
-    printf("Constitution: specs/aicu_neuron_interface.h + specs/aicu_synapse_interface.h\n");
-    printf("Compile with: gcc -I specs tools/ss-sim/*.c -lm -o ss-sim\n\n");
+int main(int argc, char **argv) {
+    cli_args_t args;
+    if (parse_args(argc, argv, &args) < 0 || args.show_help) {
+        print_help();
+        return args.show_help ? 0 : 1;
+    }
 
-    // --- 1. 加载宪法配置 ---
-    // 等价于 hardware/ss-balance-v1 焊接 R17(100kΩ)+C1(0.1μF) → τ=10ms
-    // 和 R18(33kΩ)+R19(51kΩ) 分压 → threshold=2.0V
-    struct aic_neuron_cfg ncfg = {
-        .tau = NEURON_TAU,
-        .threshold = NEURON_THRESH,
-        .reset_level = NEURON_RESET,
-    };
-    aic_hal_init(&ncfg);
+    printf("===== AICU-SS PC Simulator v0.2 =====\n\n");
 
-    // --- 2. 创建一个突触（weight +1，直通连接） ---
-    // 在 ss-balance-v1 天平场景里，突触 weight=1 表示"传感器电压以系数 1 直接注入
-    // 后神经元膜电位积分器"。完整的 weight × unit_current → step 链条请参考
-    // firmware/ss-balance-v1/aicu_bal.c。本模拟器走的是 direct feed_input 路径，
-    // 语义等价于 weight=1 直通。
-    struct aic_synapse_cfg scfg = {
-        .weight = 1,
-        .unit_current = 1.0f,
-    };
+    // --- 1. 加载网络 ---
+    struct ss_net net;
+    int   net_loaded_from_json = 0;
+    if (args.weight_file) {
+        printf("[加载] 权重文件: %s\n", args.weight_file);
+        if (ss_net_load(args.weight_file, &net) != 0) {
+            fprintf(stderr, "[致命] 网络加载失败\n");
+            return 1;
+        }
+        net_loaded_from_json = 1;
+    } else {
+        printf("[加载] 使用内嵌默认网络 (8 路天平)\n");
+        build_default_network(&net);
+    }
+
+    ss_net_print(&net);
+
+    // --- 2. 阈值覆盖 ---
+    if (args.threshold_override > 0.0f) {
+        printf("[覆盖] 所有神经元 threshold 设为 %.2fV\n", args.threshold_override);
+        for (int i = 0; i < net.neuron_count; i++) {
+            net.neuron_cfgs[i].threshold = args.threshold_override;
+        }
+    }
+
+    printf("[仿真] duration=%.1fs  bpm=%.1f\n\n", args.duration, args.bpm);
+
+    // --- 3. 配置 HAL（v0.1 全局单实例模式，使用第一个神经元的配置）---
+    aic_hal_init(&net.neuron_cfgs[0]);
+
+    // 突触：对每个自连接（pre==post），用 weight=+1 的直通配置
+    // 注：ss_synapse.c 也是单实例，真实多突触场景需要在固件侧扩展。
+    // 这里挑第一个自连接（如果存在），否则挑第一个突触。
+    struct aic_synapse_cfg scfg;
+    scfg.weight       = 1;
+    scfg.unit_current = 1.0f;
+    if (net.synapse_count > 0) {
+        int pick = 0;
+        for (int i = 0; i < net.synapse_count; i++) {
+            if (net.synapses[i].pre_id == net.synapses[i].post_id) { pick = i; break; }
+        }
+        scfg.weight       = net.synapses[pick].weight;
+        scfg.unit_current = net.synapses[pick].unit_current;
+    }
     aic_syn_hal_init(&scfg);
 
-    printf("Neuron cfg: tau=%.3fs  threshold=%.2fV  reset=%.2fV\n",
-           ncfg.tau, ncfg.threshold, ncfg.reset_level);
-    printf("Synapse cfg: weight=%d  unit_current=%.2f\n",
-           aic_syn_hal_get_weight(), scfg.unit_current);
-    printf("Stimulus: heart wave at %.1f bpm (high=%.2fV, low=%.2fV)\n\n",
-           HEART_BPM, HEART_VOLT_HIGH, HEART_VOLT_LOW);
-
-    // --- 3. 运行仿真：喂心率波形 → 观察 spike ---
-    int total_steps = (int)(SIM_DURATION / SIM_DT);
-    int spike_count = 0;
-    float spike_times[64];  // 记录 spike 时刻（最多 64 个，用于计算平均间隔 → 检测心率）
+    // --- 4. 跑仿真 ---
+    int total_steps = (int)(args.duration / SIM_DT_DEFAULT);
+    int refractory_steps = 0;
+    int spike_total = 0;
     int spike_time_idx = 0;
-    int refractory_steps_left = 0;  // 不应期剩余步数（模拟硬件滞回锁止）
+    float spike_times[64];
 
-    printf("Running %.1fs simulation...\n", SIM_DURATION);
+    spike_rec_t spike_buf[MAX_SPIKES];
 
     for (int i = 0; i < total_steps; i++) {
-        float t_s = i * SIM_DT;
-        float v_in = heart_wave(t_s, HEART_BPM);
+        float t_s   = i * SIM_DT_DEFAULT;
+        float v_in  = heart_wave(t_s, args.bpm);
 
-        // 硬件层等价：传感器分压点电压 → CD4051 → RC 积分 → LM358 同相端
-        // 软件层（本模拟器）：直接 feed_input(v_in) 触发 Euler 积分一步
-        //
-        // 注：firmware/ss-balance-v1/aicu_bal.c 展示了更完整的路径——
-        // 每路电压先过突触（weight × unit_current），得到注入电流再传给
-        // aic_lif_step。本模拟器走 direct feed_input 是因为 weight=1 直通，
-        // 两种路径数学等价。
-        if (refractory_steps_left > 0) {
-            refractory_steps_left--;       // 不应期内跳过 feed_input（模拟硬件滞回锁止）
+        if (refractory_steps > 0) {
+            refractory_steps--;
         } else {
             aic_hal_feed_input(v_in);
         }
 
         if (aic_hal_check_spike()) {
-            spike_count++;
-            uint32_t ts_ms = (uint32_t)(t_s * 1000.0f);
-            uint16_t  mv   = (uint16_t)(v_in * 1000.0f);
-            log_spike(ts_ms, 0, mv);
-
-            // spike 后进入不应期 + 强制复位膜电位，防止同一段 HIGH 电压里连续多次 spike
-            // （硬件层由 LM358 正反馈滞回实现；软件层通过 refractory period 模拟）
+            spike_total++;
             aic_hal_reset();
-            refractory_steps_left = (int)(REFRACTORY_MS * SIM_DT * 1000.0f);
+            refractory_steps = (int)(REFRACTORY_MS_DEFAULT * SIM_DT_DEFAULT * 1000.0f);
 
             if (spike_time_idx < (int)(sizeof(spike_times) / sizeof(spike_times[0]))) {
                 spike_times[spike_time_idx++] = t_s;
             }
+            if (spike_total <= 10) {
+                printf("  SPIKE #%d  t=%.3fs  membrane=%.3fV  v_in=%.2fV\n",
+                       spike_total, t_s, aic_hal_read_membrane(), v_in);
+            }
 
-            // 打印前 10 次 spike 的信息
-            if (spike_count <= 10) {
-                printf("  SPIKE #%d  t=%.3fs  membrane=%.3fV  input=%.2fV  (channel=0)\n",
-                       spike_count, t_s, aic_hal_read_membrane(), v_in);
+            // 多神经元模式下，这里简化为 channel 0（全局单实例 HAL 只能表示一个）
+            if (spike_total < MAX_SPIKES) {
+                spike_buf[spike_total].timestamp_s = t_s;
+                spike_buf[spike_total].neuron_id   = 0;
             }
         }
-
-        // 每 500ms 打印一次膜电位观察
-        if ((i % 500) == 0) {
-            printf("  t=%.1fs  membrane=%.3fV  v_in=%.2fV\n",
-                   t_s, aic_hal_read_membrane(), v_in);
-        }
     }
 
-    printf("\n--- Simulation Result ---\n");
-    printf("Duration: %.1fs  Total steps: %d  Total spikes: %d\n",
-           SIM_DURATION, total_steps, spike_count);
+    // --- 5. 结果输出 ---
+    printf("\n--- 仿真摘要 ---\n");
+    printf("Duration: %.1fs  Steps: %d  Total spikes: %d\n", args.duration, total_steps, spike_total);
     printf("Expected spikes (~%.0f bpm × %.1fs / 60): ~%.0f\n",
-           HEART_BPM, SIM_DURATION, HEART_BPM * SIM_DURATION / 60.0f);
+           args.bpm, args.duration, args.bpm * args.duration / 60.0f);
 
     if (spike_time_idx >= 2) {
-        float avg_interval = 0.0f;
-        int n = (spike_time_idx > 2) ? spike_time_idx - 1 : 1;
-        for (int j = 1; j < spike_time_idx; j++) {
-            avg_interval += (spike_times[j] - spike_times[j - 1]);
-        }
-        avg_interval /= (float)n;
-        float detected_bpm = 60.0f / avg_interval;
-        printf("Detected avg spike interval: %.3fs → %.1f bpm\n",
-               avg_interval, detected_bpm);
-        printf("Target bpm: %.1f → ", HEART_BPM);
-        if (fabsf(detected_bpm - HEART_BPM) < 5.0f) {
-            printf("MATCH ✅ (AICU-SS neuron correctly mirrors heart rate)\n");
+        float avg = 0.0f;
+        for (int j = 1; j < spike_time_idx; j++) avg += spike_times[j] - spike_times[j - 1];
+        avg /= (float)(spike_time_idx - 1);
+        float detected = 60.0f / avg;
+        printf("Detected avg interval: %.3fs → %.1f bpm\n", avg, detected);
+        if (fabsf(detected - args.bpm) < 5.0f) {
+            printf("✅ MATCH (AICU-SS neuron mirrors heart rate correctly)\n");
         } else {
-            printf("MISMATCH (check dt/tau threshold params)\n");
+            printf("⚠ MISMATCH (检查 dt/tau/threshold 参数)\n");
         }
     }
 
-    // --- 4. 环形缓冲区摘要 ---
-    printf("\nSpike log ring-buffer size: %d events logged\n", spike_log_count);
-    printf("  Event format: [timestamp_ms uint32][channel_id uint8][voltage_mv uint16] = 7B/event\n");
-    printf("  (matches doc/PROTOTYPE_VALIDATION_PLAN.md §3.2)\n");
+    // --- 6. Spike Raster CSV 输出（符合 FORMAT.md §3）---
+    FILE *out = args.raster_file ? fopen(args.raster_file, "w") : stdout;
+    if (out) {
+        if (args.raster_file) printf("\n[输出] Spike Raster → %s\n", args.raster_file);
+        fprintf(out, "timestamp_s,neuron_id,spike\n");
+        for (int i = 0; i < spike_total && i < MAX_SPIKES; i++) {
+            fprintf(out, "%.3f,%d,1\n", spike_buf[i].timestamp_s, spike_buf[i].neuron_id);
+        }
+        if (args.raster_file) fclose(out);
+    }
+
+    // --- 7. 清理 ---
+    if (net_loaded_from_json) {
+        ss_net_free(&net);
+    }
+    // 内嵌网络的内存是静态的，不需要 free
 
     printf("\nDone.\n");
     return 0;

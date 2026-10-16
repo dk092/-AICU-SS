@@ -1,0 +1,357 @@
+// tools/cert-suite/cert_runner.c — AICU-Ready 认证测试套件：核心运行器
+//
+// 核心机制：
+//   1. 动态加载被测实现的 .so / .dll（Windows=LoadLibrary / Linux=dlopen）
+//   2. 通过 dlsym / GetProcAddress 拿到 specs/aicu_*_interface.h 声明的九个 HAL 函数
+//   3. 逐条跑 T1 / T2 / T3 测试项，喂标准刺激波形，检查 spike 行为
+//   4. 每条打印 PASS / FAIL，汇总总分
+//
+// 编译（C99，仅标准库 + 平台动态库头）：
+//   Linux : gcc -I specs -ldl  cert_runner.c cert_stimulus.c -lm -o cert-suite
+//   Win   : cl  /I specs       cert_runner.c cert_stimulus.c /Fe:cert-suite.exe
+//
+// 用法：
+//   ./cert-suite --impl libss-sim.so
+//   ./cert-suite --impl ss-sim.dll --dt 0.001
+
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#if defined(_WIN32)
+#  define WIN32_LEAN_AND_MEAN
+#  include <windows.h>
+#  define DL_HANDLE  HMODULE
+#  define DL_OPEN(p) LoadLibraryA(p)
+#  define DL_SYM(h,s) GetProcAddress((h),(s))
+#  define DL_CLOSE(h) FreeLibrary((h))
+#else
+#  include <dlfcn.h>
+#  define DL_HANDLE  void *
+#  define DL_OPEN(p) dlopen((p), RTLD_NOW)
+#  define DL_SYM(h,s) dlsym((h),(s))
+#  define DL_CLOSE(h) dlclose((h))
+#endif
+
+// specs 宪法接口声明（与 specs/*.h 保持一致，此处直接 include）
+#include "aicu_neuron_interface.h"
+#include "aicu_synapse_interface.h"
+
+#include "cert_stimulus.h"
+
+// ---- 被测实现的函数指针表 ----
+
+struct hal_funcs {
+    // 神经元 HAL
+    void  (*aic_hal_init)(const struct aic_neuron_cfg *);
+    void  (*aic_hal_feed_input)(float);
+    int   (*aic_hal_check_spike)(void);
+    void  (*aic_hal_reset)(void);
+    float (*aic_hal_read_membrane)(void);
+
+    // 突触 HAL
+    void    (*aic_syn_hal_init)(const struct aic_synapse_cfg *);
+    void    (*aic_syn_hal_fire)(void);
+    int8_t  (*aic_syn_hal_get_weight)(void);
+    void    (*aic_syn_hal_set_weight)(int8_t);
+};
+
+// ---- 加载 + 解析符号 ----
+
+static int load_hal(const char *impl_path, DL_HANDLE *h_out, struct hal_funcs *f) {
+    memset(f, 0, sizeof(*f));
+    *h_out = DL_OPEN(impl_path);
+    if (!*h_out) {
+#if defined(_WIN32)
+        fprintf(stderr, "  [错误] LoadLibrary 失败 (%lu)\n", GetLastError());
+#else
+        fprintf(stderr, "  [错误] dlopen 失败: %s\n", dlerror());
+#endif
+        return -1;
+    }
+
+    // 逐个解析（NULL 说明实现没导出，打印警告但不立即失败——只在被测测试项需要时报错）
+    f->aic_hal_init         = (decltype(f->aic_hal_init))         DL_SYM(*h_out, "aic_hal_init");
+    f->aic_hal_feed_input   = (decltype(f->aic_hal_feed_input))   DL_SYM(*h_out, "aic_hal_feed_input");
+    f->aic_hal_check_spike  = (decltype(f->aic_hal_check_spike))  DL_SYM(*h_out, "aic_hal_check_spike");
+    f->aic_hal_reset        = (decltype(f->aic_hal_reset))        DL_SYM(*h_out, "aic_hal_reset");
+    f->aic_hal_read_membrane= (decltype(f->aic_hal_read_membrane))DL_SYM(*h_out, "aic_hal_read_membrane");
+    f->aic_syn_hal_init     = (decltype(f->aic_syn_hal_init))     DL_SYM(*h_out, "aic_syn_hal_init");
+    f->aic_syn_hal_fire     = (decltype(f->aic_syn_hal_fire))     DL_SYM(*h_out, "aic_syn_hal_fire");
+    f->aic_syn_hal_get_weight=(decltype(f->aic_syn_hal_get_weight))DL_SYM(*h_out, "aic_syn_hal_get_weight");
+    f->aic_syn_hal_set_weight=(decltype(f->aic_syn_hal_set_weight))DL_SYM(*h_out, "aic_syn_hal_set_weight");
+
+    // 打印已解析的符号
+    int ok = 0;
+    #define SHOW(name) if (f->name) { ok++; printf("    ✅ %s\n", #name); } else { printf("    ⚠ %s (未导出)\n", #name); }
+    SHOW(aic_hal_init)
+    SHOW(aic_hal_feed_input)
+    SHOW(aic_hal_check_spike)
+    SHOW(aic_hal_reset)
+    SHOW(aic_hal_read_membrane)
+    SHOW(aic_syn_hal_init)
+    SHOW(aic_syn_hal_fire)
+    SHOW(aic_syn_hal_get_weight)
+    SHOW(aic_syn_hal_set_weight)
+    #undef SHOW
+
+    printf("  共 %d / 9 个符号已解析\n", ok);
+    return 0;
+}
+
+// ---- 测试辅助：记录 spike 时间戳 ----
+
+#define MAX_SPIKES 1024
+
+struct spike_log {
+    float ts_s[MAX_SPIKES];
+    int   count;
+};
+
+static void run_simulation(const struct hal_funcs *f, float dt, int steps,
+                           const float *stimulus, struct spike_log *log) {
+    log->count = 0;
+    for (int i = 0; i < steps; i++) {
+        if (f->aic_hal_feed_input) f->aic_hal_feed_input(stimulus[i]);
+        if (f->aic_hal_check_spike) {
+            if (f->aic_hal_check_spike()) {
+                if (log->count < MAX_SPIKES) {
+                    log->ts_s[log->count++] = i * dt;
+                }
+                if (f->aic_hal_reset) f->aic_hal_reset();
+            }
+        }
+    }
+}
+
+// ---- T1：Threshold 行为验证 ----
+
+static int t1_threshold(const struct hal_funcs *f, float dt) {
+    printf("\n--- T1 Threshold 行为验证 ---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike || !f->aic_hal_reset) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return 0;  // 不计入 pass/fail
+    }
+
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f };
+    f->aic_hal_init(&cfg);
+
+    int passed = 0, total = 2;
+
+    // --- T1a：超阈值阶跃 → 必须 spike ---
+    // t0=0.1s 时阶跃从 0V 跳到 2.8V；观测 spike 是否在 t0 之后出现
+    {
+        float duration = 0.5f;
+        int steps = (int)(duration / dt);
+        float *stim = (float *)calloc(steps, sizeof(float));
+        int n = stimulus_generate_step(0.1f, 0.0f, 2.8f, dt, duration, stim, steps);
+        struct spike_log log;
+        run_simulation(f, dt, n, stim, &log);
+        free(stim);
+
+        // spike 必须出现且在 0.1s 之后
+        int found = 0;
+        for (int i = 0; i < log.count; i++) {
+            if (log.ts_s[i] >= 0.1f && log.ts_s[i] <= 0.1f + 0.1f) {   // 100ms 窗口（5τ）
+                float delay_ms = (log.ts_s[i] - 0.1f) * 1000.0f;
+                printf("[%s] 超阈值 spike 延迟 %.1f ms (窗口 ≤ %.1f ms)\n",
+                       delay_ms <= 50.0f ? "PASS" : "FAIL",
+                       delay_ms, 50.0f);
+                if (delay_ms <= 50.0f) passed++;
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            printf("[FAIL] 超阈值刺激下未观测到 spike\n");
+        }
+    }
+
+    // --- T1b：低阈值阶跃 → 不应 spike ---
+    {
+        float duration = 1.0f;
+        int steps = (int)(duration / dt);
+        float *stim = (float *)calloc(steps, sizeof(float));
+        int n = stimulus_generate_step(0.0f, 0.0f, 1.6f, dt, duration, stim, steps);
+        struct spike_log log;
+        f->aic_hal_reset();
+        run_simulation(f, dt, n, stim, &log);
+        free(stim);
+
+        if (log.count == 0) {
+            printf("[PASS] 低阈值 (1.6V < 2.0V) 零 spike（跑了 %d 步）\n", n);
+            passed++;
+        } else {
+            printf("[FAIL] 低阈值刺激下出现了 %d 次 spike\n", log.count);
+        }
+    }
+
+    printf("  → T1 %s (%d/%d)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
+// ---- T2：正弦刺激延迟验证 ----
+
+static int t2_sine_delay(const struct hal_funcs *f, float dt) {
+    printf("\n--- T2 正弦刺激延迟验证 ---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike || !f->aic_hal_reset) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return 0;
+    }
+
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f };
+    f->aic_hal_init(&cfg);
+
+    // 正弦波：1Hz，offset=1.65V，amplitude=1.15V → 峰值 2.8V，谷值 0.5V
+    // 阈值 2.0V 会在每个上升沿扫过一次
+    float amplitude = 1.15f, offset = 1.65f, freq = 1.0f;
+    float duration = 5.0f;
+    int steps = (int)(duration / dt);
+    float *stim = (float *)calloc(steps, sizeof(float));
+    int n = stimulus_generate_sine(amplitude, offset, freq, 0.0f, dt, duration, stim, steps);
+
+    struct spike_log log;
+    run_simulation(f, dt, n, stim, &log);
+    free(stim);
+
+    if (log.count < 2) {
+        printf("[FAIL] spike 太少（只有 %d 个，至少要 2 个做间隔分析）\n", log.count);
+        printf("  → T2 FAIL\n");
+        return 0;
+    }
+
+    // 理论：正弦波每个半周扫过 threshold 一次，周期 1s → 每秒约 1 spike
+    // 检查前 3 个 spike 的间隔（应该 ≈ 1s）
+    int checked = log.count < 4 ? log.count - 1 : 3;
+    float sum_err = 0.0f;
+    int ok = 0;
+    for (int i = 1; i <= checked; i++) {
+        float interval = log.ts_s[i] - log.ts_s[i - 1];
+        float err = fabsf(interval - 1.0f);  // 目标间隔 = 1s
+        sum_err += err;
+        if (err < 0.1f) ok++;
+        printf("  spike[%d..%d] 间隔 %.3fs  误差 %.3fs %s\n",
+               i - 1, i, interval, err, err < 0.1f ? "✅" : "⚠");
+    }
+    float avg_err = sum_err / (float)checked;
+    printf("  平均间隔误差 %.4fs\n", avg_err);
+
+    int pass = ok == checked;
+    printf("  → T2 %s (%d/%d)\n", pass ? "PASS" : "FAIL", ok, checked);
+    return pass ? 1 : 0;
+}
+
+// ---- T3：权重钳制 ----
+
+static int t3_weight_clamp(const struct hal_funcs *f) {
+    printf("\n--- T3 权重钳制验证 ---\n");
+
+    if (!f->aic_syn_hal_get_weight) {
+        printf("[SKIP] 未导出 aic_syn_hal_get_weight\n");
+        return 0;
+    }
+
+    int passed = 0, total = 4;
+
+    // --- T3a：set_weight(+10) → 读回 +7 ---
+    if (f->aic_syn_hal_set_weight) {
+        f->aic_syn_hal_set_weight(10);
+        int8_t w = f->aic_syn_hal_get_weight();
+        if (w == 7) { printf("[PASS] set_weight(+10) → get_weight() = +7\n"); passed++; }
+        else        { printf("[FAIL] set_weight(+10) → get_weight() = %d\n", w); }
+    } else {
+        // 没有 set_weight，跳过该项
+        printf("[SKIP] aic_syn_hal_set_weight 未导出，跳过超正值钳制\n");
+        total--;
+    }
+
+    // --- T3b：set_weight(-10) → 读回 -7 ---
+    if (f->aic_syn_hal_set_weight) {
+        f->aic_syn_hal_set_weight(-10);
+        int8_t w = f->aic_syn_hal_get_weight();
+        if (w == -7) { printf("[PASS] set_weight(-10) → get_weight() = -7\n"); passed++; }
+        else         { printf("[FAIL] set_weight(-10) → get_weight() = %d\n", w); }
+    } else {
+        total--;
+    }
+
+    // --- T3c：init 时传入超范围 ---
+    if (f->aic_syn_hal_init) {
+        struct aic_synapse_cfg scfg = { .weight = 20, .unit_current = 1.0f };
+        f->aic_syn_hal_init(&scfg);
+        int8_t w = f->aic_syn_hal_get_weight();
+        if (w == 7) { printf("[PASS] init(+20) → get_weight() = +7\n"); passed++; }
+        else        { printf("[FAIL] init(+20) → get_weight() = %d\n", w); }
+
+        scfg.weight = -20;
+        f->aic_syn_hal_init(&scfg);
+        w = f->aic_syn_hal_get_weight();
+        if (w == -7) { printf("[PASS] init(-20) → get_weight() = -7\n"); passed++; }
+        else         { printf("[FAIL] init(-20) → get_weight() = %d\n", w); }
+    } else {
+        total -= 2;
+    }
+
+    printf("  → T3 %s (%d/%d)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return (total > 0 && passed == total) ? 1 : 0;
+}
+
+// ---- 主程序 ----
+
+static void print_help(void) {
+    printf("用法: cert-suite --impl <path.so|path.dll> [--dt 0.001]\n");
+    printf("  --impl <path>   被测 HAL 动态库路径\n");
+    printf("  --dt <秒>       仿真步长（缺省 0.001）\n");
+    printf("  -h, --help      显示帮助\n");
+}
+
+int main(int argc, char **argv) {
+    const char *impl_path = NULL;
+    float dt = 0.001f;
+
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--impl") == 0 && i + 1 < argc) {
+            impl_path = argv[++i];
+        } else if (strcmp(argv[i], "--dt") == 0 && i + 1 < argc) {
+            dt = (float)atof(argv[++i]);
+        } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            print_help(); return 0;
+        } else {
+            fprintf(stderr, "未知参数: %s\n", argv[i]);
+            print_help(); return 1;
+        }
+    }
+
+    if (!impl_path) {
+        fprintf(stderr, "缺少 --impl 参数\n");
+        print_help(); return 1;
+    }
+
+    printf("===== AICU-Ready Cert Suite v0.2 =====\n");
+    printf("加载被测实现: %s\n", impl_path);
+
+    DL_HANDLE h;
+    struct hal_funcs f;
+    if (load_hal(impl_path, &h, &f) != 0) {
+        return 2;
+    }
+
+    int pass = 0, run = 0;
+
+    int r1 = t1_threshold(&f, dt);   if (r1 >= 0) { run++; if (r1) pass++; }
+    int r2 = t2_sine_delay(&f, dt);  if (r2 >= 0) { run++; if (r2) pass++; }
+    int r3 = t3_weight_clamp(&f);    if (r3 >= 0) { run++; if (r3) pass++; }
+
+    printf("\n===== 汇总 =====\n");
+    if (run == 0) {
+        printf("所有测试项均因缺少必要 HAL 而跳过\n");
+    } else {
+        printf("通过: %d / %d  %s\n", pass, run, pass == run ? "✅ AICU-Ready" : "❌ 未达标");
+    }
+
+    DL_CLOSE(h);
+    return (pass == run && run > 0) ? 0 : 1;
+}
