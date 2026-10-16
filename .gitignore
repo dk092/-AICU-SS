@@ -4,6 +4,8 @@
 /tools/ss-sim/cert-suite
 /tools/ss-sim/run_tests
 /tools/ss-sim/build/
+# 构建产物（firmware/ss-balance-v1：make lib / make cert）
+/firmware/ss-balance-v1/cert-suite
 # KiCad 自动生成的临时文件 / 缓存文件
 *.000
 *.bak
