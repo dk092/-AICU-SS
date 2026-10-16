@@ -324,8 +324,8 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S1 | ss-sim 构建脚本 + 导出 HAL 符号为动态库 | 🟡 **进行中** | Makefile / CMakeLists.txt，编译产物 `libss-sim.so` / `ss-sim.dll` |
-| S2 | cert-suite 在 ss-sim 上跑通 T1/T2/T3 | ⚪ 未开始 | `./cert-suite --impl libss-sim.so` → 三项全 pass 报告 |
+| S1 | ss-sim 构建脚本 + 导出 HAL 符号为动态库 | ✅ **v0.3 完成** | Makefile / CMakeLists.txt，编译产物 `libss-sim.so` / `ss-sim.dll` |
+| S2 | cert-suite 在 ss-sim 上跑通 T1/T2/T3 | 🟡 **阻塞中**（Windows 无 gcc） | cert_runner.c dlopen 就绪 + S2_TEST_REPORT.md 预期结果 + decltype bug 修复；需 Linux/WSL 端到端验证；T2 期望间隔 bug 待确认 |
 | S3 | cert-suite 扩展 T4（权重钳制边界 + 参数校验） | ⚪ 未开始 | T4: weight=±8 / ±127 钳制、tau≤0 拒绝 |
 | S4 | ss-sim 内部单元测试 | ⚪ 未开始 | `tests/` 目录：LIF 稳态、spike 计数、环形缓冲区溢出、权重钳制 |
 
