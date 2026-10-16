@@ -81,23 +81,23 @@ static void aic_ss_neuron_reset(aic_ss_neuron_state *st) {
 // 仅实现的全局状态
 static aic_ss_neuron_state g_neuron;
 
-void aic_hal_init(const struct aic_neuron_cfg *cfg) {
+AIC_EXPORT void aic_hal_init(const struct aic_neuron_cfg *cfg) {
     aic_ss_neuron_init_state(&g_neuron, cfg, 0.001f);
 }
 
-void aic_hal_feed_input(float voltage) {
+AIC_EXPORT void aic_hal_feed_input(float voltage) {
     float i_in = aic_ss_voltage_to_current(voltage, g_neuron.cfg.tau);
     aic_ss_neuron_step(&g_neuron, i_in);
 }
 
-int aic_hal_check_spike(void) {
+AIC_EXPORT int aic_hal_check_spike(void) {
     return g_neuron.spiked;
 }
 
-void aic_hal_reset(void) {
+AIC_EXPORT void aic_hal_reset(void) {
     aic_ss_neuron_reset(&g_neuron);
 }
 
-float aic_hal_read_membrane(void) {
+AIC_EXPORT float aic_hal_read_membrane(void) {
     return aic_ss_neuron_read(&g_neuron);
 }

@@ -17,6 +17,7 @@
 #define AIC_NEURON_INTERFACE_H
 
 #include <stdint.h>
+#include "aicu_export.h"
 
 // SS 神经元配置（物理参数，由硬件 RC 确定）
 struct aic_neuron_cfg {
@@ -26,10 +27,10 @@ struct aic_neuron_cfg {
 };
 
 // 厂商必须实现的 HAL（宪法级，单阈值 LIF）
-void   aic_hal_init(const struct aic_neuron_cfg *cfg); // 载入配置，复位膜电位
-void   aic_hal_feed_input(float voltage);   // 喂入连续模拟输入（积分到膜电位）
-int    aic_hal_check_spike(void);           // 膜电位超阈值则发放并返回 1，否则 0
-void   aic_hal_reset(void);                 // 复位到 reset_level
-float  aic_hal_read_membrane(void);         // （推荐）观测当前膜电位 (V)
+AIC_EXPORT void   aic_hal_init(const struct aic_neuron_cfg *cfg); // 载入配置，复位膜电位
+AIC_EXPORT void   aic_hal_feed_input(float voltage);   // 喂入连续模拟输入（积分到膜电位）
+AIC_EXPORT int    aic_hal_check_spike(void);           // 膜电位超阈值则发放并返回 1，否则 0
+AIC_EXPORT void   aic_hal_reset(void);                 // 复位到 reset_level
+AIC_EXPORT float  aic_hal_read_membrane(void);         // （推荐）观测当前膜电位 (V)
 
 #endif // AIC_NEURON_INTERFACE_H

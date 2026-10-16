@@ -12,6 +12,7 @@
 #define AIC_HAL_H
 
 #include <stdint.h>
+#include "aicu_export.h"
 #include "aicu_neuron_interface.h"
 #include "aicu_synapse_interface.h"
 

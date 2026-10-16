@@ -1,0 +1,44 @@
+# tools/ss-sim/Makefile — AICU-SS PC 模拟器：构建脚本
+#
+# 目标（同时支持 Linux gcc 和 macOS clang）：
+#   make sim   → 编译主程序 ss-sim（链接静态 HAL 实现）
+#   make lib   → 编译动态库 libss-sim.so（仅 ss_neuron.c + ss_synapse.c）
+#   make cert  → 编译 cert-suite 动态加载模式下的可执行文件
+#   make clean → 删除构建产物
+#
+# 设计：
+#   - 动态库只需要 ss_neuron.c + ss_synapse.c，因为它们实现了全部 9 个
+#     aic_hal_* + aic_syn_hal_* 全局函数（见 specs/aicu_*_interface.h）。
+#   - main.c / net_load.c / ss_ringbuf.c 是应用层，不进动态库。
+#   - AIC_BUILD_DLL 宏打开 dllexport（Windows 需要，Linux 无效但无害）。
+
+CC      ?= gcc
+CFLAGS  := -std=c99 -Wall -Wextra -O2
+INCLUDES := -I ../../specs
+
+# ---- 源文件 ----
+HAL_SRCS  := ss_neuron.c ss_synapse.c
+APP_SRCS  := main.c net_load.c ss_ringbuf.c
+CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
+
+.PHONY: all sim lib cert clean
+
+all: sim lib cert
+
+# --- 主程序（链接静态 HAL 实现）---
+sim: $(HAL_SRCS) $(APP_SRCS)
+	$(CC) $(CFLAGS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) -lm -o $@
+
+# --- 动态库（仅 HAL 实现，AIC_BUILD_DLL 打开符号导出）---
+lib: libss-sim.so
+
+libss-sim.so: $(HAL_SRCS)
+	$(CC) $(CFLAGS) $(INCLUDES) -DAIC_BUILD_DLL -shared -fPIC \
+	    $(HAL_SRCS) -o $@
+
+# --- cert-suite（动态加载 libss-sim.so）---
+cert: $(CERT_SRCS)
+	$(CC) $(CFLAGS) $(INCLUDES) $(CERT_SRCS) -lm -ldl -o $@
+
+clean:
+	rm -f ss-sim libss-sim.so cert-suite *.o

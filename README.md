@@ -304,9 +304,61 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 - **v1.0**：与国内主流芯片设计厂商合作，推出首批原生支持 AICU-SS 标准的商用芯片。
 
   `| EN: v1.0: Collaborate with major domestic chip design manufacturers to launch the first batch of commercial chips natively supporting the AICU-SS standard.`
-- **未来**：建立 AICU-SS 标准联盟，推动其成为行业与国家推荐标准，并开始与量子计算研究机构对接，定义“量子-边缘”协同计算协议。
+- **未来**：建立 AICU-SS 标准联盟，推动其成为行业与国家推荐标准，并开始与量子计算研究机构对接，定义"量子-边缘"协同计算协议。
 
   `| EN: Future: Establish the AICU-SS Standards Alliance, promote it as an industry and national recommended standard, and begin interfacing with quantum computing research institutions to define "Quantum-Edge" collaborative computing protocols.`
+
+***
+
+## 纯软件开发路线（硬件暂不可用时）
+
+`| EN: Pure-Software Roadmap (when hardware development is paused)`
+
+硬件暂时不能开发时，优先完成 **AICU-Ready 认证闭环自证**——让任何外部消费者（硬件厂商、研究者、创客）在 0 硬件的情况下，能走通 "实现 HAL → 通过认证 → 拿到 AICU-Ready" 的完整价值链。
+
+`| EN: When hardware development is paused, priority is closing the AICU-Ready certification loop — so any external consumer can go HAL → cert → AICU-Ready with zero hardware.`
+
+### S1–S4：认证闭环（第一优先级）
+
+`| EN: S1–S4: Certification Loop (highest priority)`
+
+| # | 事项 | 进度 | 交付 |
+|---|------|------|------|
+| S1 | ss-sim 构建脚本 + 导出 HAL 符号为动态库 | 🟡 **进行中** | Makefile / CMakeLists.txt，编译产物 `libss-sim.so` / `ss-sim.dll` |
+| S2 | cert-suite 在 ss-sim 上跑通 T1/T2/T3 | ⚪ 未开始 | `./cert-suite --impl libss-sim.so` → 三项全 pass 报告 |
+| S3 | cert-suite 扩展 T4（权重钳制边界 + 参数校验） | ⚪ 未开始 | T4: weight=±8 / ±127 钳制、tau≤0 拒绝 |
+| S4 | ss-sim 内部单元测试 | ⚪ 未开始 | `tests/` 目录：LIF 稳态、spike 计数、环形缓冲区溢出、权重钳制 |
+
+### S5–S8：参考实现对外部可用（第二优先级）
+
+`| EN: S5–S8: Reference Implementation Usability (second priority)`
+
+| # | 事项 | 进度 | 交付 |
+|---|------|------|------|
+| S5 | firmware/ss-balance-v1 重构为参考实现库 | ⚪ 未开始 | `ss_ref_impl.c/h`：MCU 上实现 AICU-Ready HAL 的完整代码 |
+| S6 | ss-sim 增加 device mismatch 模拟（±5% τ、±10mV threshold） | ⚪ 未开始 | `--mismatch` 开关，模拟制造公差 |
+| S7 | main.c 增加多神经元 SNN 模式（fan-in / fan-out） | ⚪ 未开始 | 4 输入 → 2 隐藏 → 1 输出，spatio-temporal 模式识别 |
+| S8 | 固件硬件 HAL mock 层（RC 延迟 + 比较器失调） | ⚪ 未开始 | `hal_mock.c`：Arduino 固件无硬件也能烧录验证 |
+
+### S9–S12：宪法边界前瞻性验证（第三优先级）
+
+`| EN: S9–S12: Boundary Validation (third priority, feeds into v0.5 constitution)`
+
+| # | 事项 | 进度 | 交付 |
+|---|------|------|------|
+| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ⚪ 未开始 | `--dual-threshold` 实验模式，对比单阈值/双阈值 spike 差异 |
+| S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ⚪ 未开始 | 高精度定时器模拟 spike→DMA→环形缓冲区写入延迟 |
+| S11 | kicad-extract 对 Tarski-Schematics 验证 | ⚪ 未开始 | 从 Project Tarski KiCad 自动提取 τ / threshold |
+| S12 | SS 互连标准预研（实验性 aic_net_* API） | ⚪ 未开始 | sleep staging 最小原型：4 SS 单元识别 3 种睡眠状态 |
+
+### S13–S14：基础设施（第四优先级）
+
+`| EN: S13–S14: Infrastructure (fourth priority)`
+
+| # | 事项 | 进度 | 交付 |
+|---|------|------|------|
+| S13 | GitHub/Gitee Actions CI | ⚪ 未开始 | push 自动编译 ss-sim → 编译 cert-suite → 加载动态库 → 跑 T1-T3 |
+| S14 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
 
 ***
 

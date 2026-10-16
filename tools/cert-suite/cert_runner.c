@@ -72,15 +72,15 @@ static int load_hal(const char *impl_path, DL_HANDLE *h_out, struct hal_funcs *f
     }
 
     // 逐个解析（NULL 说明实现没导出，打印警告但不立即失败——只在被测测试项需要时报错）
-    f->aic_hal_init         = (decltype(f->aic_hal_init))         DL_SYM(*h_out, "aic_hal_init");
-    f->aic_hal_feed_input   = (decltype(f->aic_hal_feed_input))   DL_SYM(*h_out, "aic_hal_feed_input");
-    f->aic_hal_check_spike  = (decltype(f->aic_hal_check_spike))  DL_SYM(*h_out, "aic_hal_check_spike");
-    f->aic_hal_reset        = (decltype(f->aic_hal_reset))        DL_SYM(*h_out, "aic_hal_reset");
-    f->aic_hal_read_membrane= (decltype(f->aic_hal_read_membrane))DL_SYM(*h_out, "aic_hal_read_membrane");
-    f->aic_syn_hal_init     = (decltype(f->aic_syn_hal_init))     DL_SYM(*h_out, "aic_syn_hal_init");
-    f->aic_syn_hal_fire     = (decltype(f->aic_syn_hal_fire))     DL_SYM(*h_out, "aic_syn_hal_fire");
-    f->aic_syn_hal_get_weight=(decltype(f->aic_syn_hal_get_weight))DL_SYM(*h_out, "aic_syn_hal_get_weight");
-    f->aic_syn_hal_set_weight=(decltype(f->aic_syn_hal_set_weight))DL_SYM(*h_out, "aic_syn_hal_set_weight");
+    f->aic_hal_init         = (void   (*)(const struct aic_neuron_cfg *)) DL_SYM(*h_out, "aic_hal_init");
+    f->aic_hal_feed_input   = (void   (*)(float))                          DL_SYM(*h_out, "aic_hal_feed_input");
+    f->aic_hal_check_spike  = (int    (*)(void))                           DL_SYM(*h_out, "aic_hal_check_spike");
+    f->aic_hal_reset        = (void   (*)(void))                           DL_SYM(*h_out, "aic_hal_reset");
+    f->aic_hal_read_membrane= (float  (*)(void))                           DL_SYM(*h_out, "aic_hal_read_membrane");
+    f->aic_syn_hal_init     = (void    (*)(const struct aic_synapse_cfg *))DL_SYM(*h_out, "aic_syn_hal_init");
+    f->aic_syn_hal_fire     = (void    (*)(void))                          DL_SYM(*h_out, "aic_syn_hal_fire");
+    f->aic_syn_hal_get_weight=(int8_t  (*)(void))                          DL_SYM(*h_out, "aic_syn_hal_get_weight");
+    f->aic_syn_hal_set_weight=(void    (*)(int8_t))                        DL_SYM(*h_out, "aic_syn_hal_set_weight");
 
     // 打印已解析的符号
     int ok = 0;

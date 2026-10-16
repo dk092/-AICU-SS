@@ -1,0 +1,64 @@
+# tools/ss-sim/CMakeLists.txt — AICU-SS PC 模拟器：跨平台构建
+#
+# 使用：
+#   mkdir build && cd build
+#   cmake ..
+#   cmake --build .
+#
+# Windows 上会生成 ss-sim.exe / ss-sim.dll / cert-suite.exe；
+# Linux / macOS 上生成 ss-sim / libss-sim.so / cert-suite。
+
+cmake_minimum_required(VERSION 3.15)
+project(ss-sim C)
+
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# ---- 动态库：HAL 实现（9 个 aic_hal_* + aic_syn_hal_* 全局函数）----
+add_library(ss-sim SHARED
+    ss_neuron.c
+    ss_synapse.c
+)
+target_include_directories(ss-sim PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
+)
+# 打开 AIC_BUILD_DLL 让 ss_neuron.c / ss_synapse.c 的 AIC_EXPORT 展开
+# 成 __declspec(dllexport)（Windows）或 default visibility（Linux/macOS）。
+target_compile_definitions(ss-sim PRIVATE AIC_BUILD_DLL)
+# Linux/macOS 额外兜底：所有符号默认可见
+set_target_properties(ss-sim PROPERTIES
+    C_VISIBILITY_PRESET default
+    VISIBILITY_INLINES_HIDDEN OFF
+)
+
+# ---- 主程序（应用层 + 链接到 ss-sim 动态库）----
+add_executable(ss-sim
+    main.c
+    net_load.c
+    ss_ringbuf.c
+)
+target_include_directories(ss-sim PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
+)
+target_link_libraries(ss-sim PRIVATE ss-sim m)
+# 让 ss-sim.exe 运行时能找到同目录的 ss-sim.dll / libss-sim.so
+set_target_properties(ss-sim PROPERTIES
+    BUILD_RPATH "$ORIGIN"
+    INSTALL_RPATH "$ORIGIN"
+)
+
+# ---- cert-suite（动态加载 ss-sim 动态库做 AICU-Ready 验证）----
+add_executable(cert-suite
+    ${CMAKE_CURRENT_SOURCE_DIR}/../cert-suite/cert_runner.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../cert-suite/cert_stimulus.c
+)
+target_include_directories(cert-suite PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
+    ${CMAKE_CURRENT_SOURCE_DIR}/../cert-suite
+)
+target_link_libraries(cert-suite PRIVATE ss-sim m ${CMAKE_DL_LIBS})
+# BUILD_RPATH：让 cert-suite 运行时找到同目录的 ss-sim 动态库
+set_target_properties(cert-suite PROPERTIES
+    BUILD_RPATH "$ORIGIN"
+    INSTALL_RPATH "$ORIGIN"
+)

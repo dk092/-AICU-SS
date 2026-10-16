@@ -58,20 +58,20 @@ static void aic_ss_syn_set_weight(aic_ss_synapse_state *st, int8_t weight) {
 
 static aic_ss_synapse_state g_synapse;
 
-void aic_syn_hal_init(const struct aic_synapse_cfg *cfg) {
+AIC_EXPORT void aic_syn_hal_init(const struct aic_synapse_cfg *cfg) {
     aic_ss_syn_init_state(&g_synapse, cfg);
 }
 
-void aic_syn_hal_fire(void) {
+AIC_EXPORT void aic_syn_hal_fire(void) {
     // 全局单实例版本：fire() 是事件信号，真实注入电流由上层通过 aic_ss_syn_inject 获取。
     // 这里的调用确保权重已被锁存（返回值忽略，语义与 hardware 层的 fire 事件一致）。
     (void)aic_ss_syn_inject(&g_synapse);
 }
 
-int8_t aic_syn_hal_get_weight(void) {
+AIC_EXPORT int8_t aic_syn_hal_get_weight(void) {
     return aic_ss_syn_get_weight(&g_synapse);
 }
 
-void aic_syn_hal_set_weight(int8_t weight) {
+AIC_EXPORT void aic_syn_hal_set_weight(int8_t weight) {
     aic_ss_syn_set_weight(&g_synapse, weight);
 }

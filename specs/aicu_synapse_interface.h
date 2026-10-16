@@ -15,6 +15,7 @@
 #define AIC_SYNAPSE_INTERFACE_H
 
 #include <stdint.h>
+#include "aicu_export.h"
 
 // 权重范围（参考 Tarski 电流镜突触）：符号 + 幅度
 // 幅度 0..7 由 ×1/×2/×4 二进制加权电流镜覆盖；符号由 PNP/NPN 拓扑决定。
@@ -31,16 +32,16 @@ struct aic_synapse_cfg {
 
 // 厂商必须实现的 HAL（宪法级）
 // 锁存权重到移位寄存器；之后每次 fire 都按该权重注入电流。
-void   aic_syn_hal_init(const struct aic_synapse_cfg *cfg);
+AIC_EXPORT void   aic_syn_hal_init(const struct aic_synapse_cfg *cfg);
 
 // 前神经元脉冲事件：向后神经元膜电位积分器注入 weight×unit_current。
 // 若 weight=0，则等效开路（无注入）。weight 为负表示反向注入（PNP/NPN 拓扑）。
-void   aic_syn_hal_fire(void);
+AIC_EXPORT void   aic_syn_hal_fire(void);
 
 // 读取当前已编程权重。
-int8_t aic_syn_hal_get_weight(void);
+AIC_EXPORT int8_t aic_syn_hal_get_weight(void);
 
 // 在线重编程权重：写入新权重后需再次调用 aic_syn_hal_init 以重新锁存到移位寄存器。
-void   aic_syn_hal_set_weight(int8_t weight);
+AIC_EXPORT void   aic_syn_hal_set_weight(int8_t weight);
 
 #endif // AIC_SYNAPSE_INTERFACE_H
