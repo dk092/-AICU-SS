@@ -58,7 +58,7 @@ Project Tarski 在 AICU-SS 体系里扮演三个角色：
 
 ### 状态（2026-10-16）
 - `aicu-ss-ref-tarski` 已 git init 并提交骨架；三个上游子仓已通过 git submodule **pin 到固定 commit**（Gilgamesh `2dfa952` / Tarski-Emulator `051da0f` / Tarski-Schematics `66de881`）。
-- 对应宪法印证：`specs/aicu_synapse_interface.h`（可编程突触）已起草；`specs/aicu_neuron_interface.h`（LIF 神经元）待创建文件。
+- 对应宪法印证：`specs/aicu_synapse_interface.h`（可编程突触）已起草；`specs/aicu_neuron_interface.h`（LIF 神经元，v0.1 宪法核心）已创建文件；`specs/aicu_hal.h` 总入口已创建（含双原语 + 平台宏）。
 - 仍为 PoC 参考、未成品；独立验证义务不变。
 
 ## 6. 参考链接
@@ -75,7 +75,7 @@ Tarski（本仓 pin 的三个上游子仓）用真实分立元件 PCB 证明：A
 > 验证边界（必须始终带着）：Tarski 是**概念验证（PoC）**，端到端 MNIST 尚未在板子跑通，精度 / 功耗数字来自训练模型 + 硬件精确模拟器，**非 bench 实测**。下方方向均应以"独立验证"为前提。
 
 ### 7.2 SS 在当前状态下的可能进行方向
-1. **宪法固化（标准方向，最优先）**：把"神经元 + 突触"双原语正式写入 `specs/`。神经元头 `specs/aicu_neuron_interface.h`（S-01，目前仅 ADR §4 草案、文件未建）、HAL 总入口 `specs/aicu_hal.h`（S-02）、以及已起草的 `specs/aicu_synapse_interface.h`（C 项）。把"被验证可行的东西"变成"任何厂商可复现的规范"。
+1. **宪法固化（标准方向，已完成大半）**：把"神经元 + 突触"双原语正式写入 `specs/`。神经元头 `specs/aicu_neuron_interface.h`（S-01，v0.1 单阈值 LIF 原语，已创建）、HAL 总入口 `specs/aicu_hal.h`（S-02，已创建）、以及已起草的 `specs/aicu_synapse_interface.h`（C 项，已创建）。"被验证可行的东西"已成为"任何厂商可复现的规范"。
 2. **参考工具链桥接（验证方向）**：以 Tarski 的 Gilgamesh / Tarski-Emulator 作为 AICU-SS 的"硬件精确"golden reference——`tools/ss-sim/`（PC 模拟器）与未来的 `tools/cert-suite/` 应以其物理模型为准，确保标准语义与真实模拟电路一致。落实 DEVELOPMENT_PLAN §5"模拟器先行"原则。
 3. **应用落地（demo 方向）**：`ss-balance-v1` 不应只做单反射（RC + LM358），而应按"已验证的神经元 + 突触"重做成**最小 SNN**（多路传感器 → 神经元 → 突触权重 → 判决），让 demo 同时验证 AICU-SS 标准与 Tarski 范式。
 4. **认证前置（生态方向）**：把 AICU-Ready 认证刺激集（tau / threshold / reset + 权重精度）定义得与 Tarski 物理参数对齐，使"认证"在物理上可测；提前 v0.3 cert-suite 的物理锚点。
