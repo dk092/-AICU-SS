@@ -212,11 +212,11 @@
 |---|---|
 | S-01 aicu_neuron_interface.h 文件（宪法核心，v0.1 单阈值 LIF） | ✅ |
 | S-02 aicu_hal.h 总入口 | ✅ |
-| S-03 降 bal.h / S-04 删 features.h | ⚠️ 仍在 specs/ |
+| S-03 降 bal.h（删 specs 版）/ S-04 删 features.h | ✅ |
 | F-01~F-03 firmware 重构 + 真实 bal_weigh | ❌ |
 | H-01 KiCad 补实 | ❌ |
-| D-01 README 重写 / D-02 删旧 Readme / D-03 SchematicDiagram | ❌ / ⚠️ / ❌ |
-| D-04 删孤儿 core/ reference_impl/ | ⚠️ |
+| D-01 README 重写 / D-02 删旧 Readme / D-03 SchematicDiagram | ❌ / ✅ / ❌ |
+| D-04 删孤儿 core/ reference_impl/ | ✅ |
 | 首次 tag v0.1.0 | ❌ |
 
 ### 8.3 进度判断

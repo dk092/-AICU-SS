@@ -166,14 +166,14 @@ AICU-SS 标准本身不含实现，但制定标准需要至少一个可工作的
 |---|---|
 | S-01 创建 specs/aicu_neuron_interface.h（宪法核心，v0.1 单阈值 LIF 原语） | ✅ 已创建 |
 | S-02 创建 specs/aicu_hal.h 总入口（含神经元+突触双原语 + 平台宏） | ✅ 已创建 |
-| S-03 将 specs/aicu_bal.h 降为 firmware 应用头 | ⚠️ 仍在 specs/ |
-| S-04 删除 specs/aicu_features.h | ⚠️ 仍在 specs/ |
+| S-03 从 specs/ 删除 aicu_bal.h（firmware 副本保留为应用头） | ✅ 已删除 |
+| S-04 删除 specs/aicu_features.h | ✅ 已删除 |
 | F-01~F-03 firmware/ss-balance-v1 重构 + 真实 bal_weigh | ❌ 未做 |
 | H-01 hardware/ss-balance-v1 KiCad 补实 | ❌ 空壳 |
 | D-01 README 重写（LICENSE 链接仍错、引用不存在文件） | ❌ 未改 |
-| D-02 删除旧 doc/Readme.md | ⚠️ 仍存在 |
+| D-02 删除旧 doc/Readme.md | ✅ 已删除 |
 | D-03 补建 doc/SchematicDiagram.md | ❌ 未建 |
-| D-04 删除孤儿 core/、reference_impl/ | ⚠️ 仍 untracked |
+| D-04 删除孤儿 core/、reference_impl/ | ✅ 已删除 |
 | 首次 git tag v0.1.0 + Gitee Release | ❌ 未打 |
 
 ### 8.3 进度判断
