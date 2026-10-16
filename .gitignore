@@ -1,4 +1,8 @@
 .history/
+# 构建产物（tools/ss-sim：make sim / make lib / make cert / CMake）
+/tools/ss-sim/ss-sim
+/tools/ss-sim/cert-suite
+/tools/ss-sim/build/
 # KiCad 自动生成的临时文件 / 缓存文件
 *.000
 *.bak

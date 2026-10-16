@@ -27,7 +27,7 @@ all: sim lib cert
 
 # --- 主程序（链接静态 HAL 实现）---
 sim: $(HAL_SRCS) $(APP_SRCS)
-	$(CC) $(CFLAGS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) -lm -o $@
+	$(CC) $(CFLAGS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) -lm -o ss-sim
 
 # --- 动态库（仅 HAL 实现，AIC_BUILD_DLL 打开符号导出）---
 lib: libss-sim.so
@@ -38,7 +38,7 @@ libss-sim.so: $(HAL_SRCS)
 
 # --- cert-suite（动态加载 libss-sim.so）---
 cert: $(CERT_SRCS)
-	$(CC) $(CFLAGS) $(INCLUDES) $(CERT_SRCS) -lm -ldl -o $@
+	$(CC) $(CFLAGS) $(INCLUDES) $(CERT_SRCS) -lm -ldl -o cert-suite
 
 clean:
 	rm -f ss-sim libss-sim.so cert-suite *.o

@@ -81,6 +81,7 @@ struct aic_neuron_cfg {
     float tau;          // 膜电位时间常数 (s)，由 RC = R*C 决定
     float threshold;    // 发放阈值 (V)
     float reset_level;  // 复位电平 (V)
+    float dt;           // 积分步长 (s)，<= 0 时实现取默认值（建议 0.001）
 };
 
 // 厂商必须实现的 HAL（宪法级）

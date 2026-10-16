@@ -50,7 +50,7 @@ void aic_lif_reset(aic_lif_state *st) {
 
 // ---- 宪法全局单神经元实例 ----
 void aic_hal_init(const struct aic_neuron_cfg *cfg) {
-    aic_lif_init_state(&g, cfg, 0.001f);
+    aic_lif_init_state(&g, cfg, cfg ? cfg->dt : 0.0f);
 }
 
 void aic_hal_feed_input(float voltage) {

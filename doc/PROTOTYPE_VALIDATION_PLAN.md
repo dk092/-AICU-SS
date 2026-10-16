@@ -299,6 +299,7 @@ struct aic_neuron_cfg {
     float tau;          // RC 时间常数
     float threshold;    // 发放阈值
     float reset_level;  // 复位电平
+    float dt;           // 积分步长 (s)，<= 0 时实现取默认值
 };
 
 void aic_hal_init(const struct aic_neuron_cfg *cfg);

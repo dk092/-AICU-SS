@@ -39,7 +39,7 @@ typedef struct aic_ss_neuron_state aic_ss_neuron_state;
 struct ss_net {
     int neuron_count;                   // 神经元数量
     int synapse_count;                  // 突触数量
-    struct aic_neuron_cfg *neuron_cfgs; // [neuron_count] 每个神经元的宪法配置（τ/threshold/reset）
+    struct aic_neuron_cfg *neuron_cfgs; // [neuron_count] 每个神经元的宪法配置（tau/threshold/reset_level/dt）
     aic_ss_neuron_state   *neurons;     // [neuron_count] 神经元运行时状态
     struct ss_syn_node    *synapses;    // [synapse_count] 突触连接
 };

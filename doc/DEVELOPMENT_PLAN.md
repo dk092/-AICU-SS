@@ -29,7 +29,7 @@
 
 | # | 交付物 | 说明 |
 |---|--------|------|
-| S-01 | `specs/aicu_neuron_interface.h` | **核心原语**：`aic_neuron_cfg(tau, threshold, reset_level)` + `aic_hal_init / feed_input / check_spike / reset / read_membrane` 五个 HAL 函数（详见 ADR-001 第 4 节） |
+| S-01 | `specs/aicu_neuron_interface.h` | **核心原语**：`aic_neuron_cfg(tau, threshold, reset_level, dt)` + `aic_hal_init / feed_input / check_spike / reset / read_membrane` 五个 HAL 函数（详见 ADR-001 第 4 节） |
 | S-02 | `specs/aicu_hal.h` | HAL 总入口头，include `aicu_neuron_interface.h` + 平台无关宏（`AIC_MAX_INPUTS` 等） |
 | S-03 | 移除 `specs/aicu_bal.h` | 降为参考实现应用层头，移入 `firmware/ss-balance-v1/` |
 | S-04 | 清理 `specs/aicu_features.h` | v0.1 阶段直接删除（整体注释且引用未定义符号）；特征提取层纳入 v0.5 |

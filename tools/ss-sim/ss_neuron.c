@@ -21,7 +21,7 @@
 
 // 软件 LIF 神经元状态（PC 模拟器版，名称带 ss_ 以与 firmware 版区分）
 typedef struct {
-    struct aic_neuron_cfg cfg;  // 宪法配置（tau / threshold / reset_level）
+    struct aic_neuron_cfg cfg;  // 宪法配置（tau / threshold / reset_level / dt）
     float membrane;             // 当前膜电位 (V)
     float v_rest;               // 静息电位 (V)，默认 0.0
     float dt;                   // 离散步长 (s)
@@ -82,7 +82,7 @@ static void aic_ss_neuron_reset(aic_ss_neuron_state *st) {
 static aic_ss_neuron_state g_neuron;
 
 AIC_EXPORT void aic_hal_init(const struct aic_neuron_cfg *cfg) {
-    aic_ss_neuron_init_state(&g_neuron, cfg, 0.001f);
+    aic_ss_neuron_init_state(&g_neuron, cfg, cfg ? cfg->dt : 0.0f);
 }
 
 AIC_EXPORT void aic_hal_feed_input(float voltage) {

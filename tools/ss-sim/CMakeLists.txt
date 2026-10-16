@@ -32,17 +32,20 @@ set_target_properties(ss-sim PROPERTIES
 )
 
 # ---- 主程序（应用层 + 链接到 ss-sim 动态库）----
-add_executable(ss-sim
+# 注意：目标名必须与动态库目标 ss-sim 区分（CMake 不允许重名），
+# 通过 OUTPUT_NAME 保持产出二进制名为 ss-sim。
+add_executable(ss-sim-app
     main.c
     net_load.c
     ss_ringbuf.c
 )
-target_include_directories(ss-sim PRIVATE
+target_include_directories(ss-sim-app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
 )
-target_link_libraries(ss-sim PRIVATE ss-sim m)
-# 让 ss-sim.exe 运行时能找到同目录的 ss-sim.dll / libss-sim.so
-set_target_properties(ss-sim PROPERTIES
+target_link_libraries(ss-sim-app PRIVATE ss-sim m)
+# 让 ss-sim 运行时能找到同目录的 ss-sim.dll / libss-sim.so
+set_target_properties(ss-sim-app PROPERTIES
+    OUTPUT_NAME ss-sim
     BUILD_RPATH "$ORIGIN"
     INSTALL_RPATH "$ORIGIN"
 )

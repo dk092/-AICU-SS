@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #if defined(_WIN32)
 #  define WIN32_LEAN_AND_MEAN
@@ -135,7 +136,7 @@ static int t1_threshold(const struct hal_funcs *f, float dt) {
         return 0;  // 不计入 pass/fail
     }
 
-    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f };
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
     f->aic_hal_init(&cfg);
 
     int passed = 0, total = 2;
@@ -193,6 +194,16 @@ static int t1_threshold(const struct hal_funcs *f, float dt) {
 }
 
 // ---- T2：正弦刺激延迟验证 ----
+//
+// 判据设计（2026-10-16 修订，替代原「间隔 ≈ 1.0s」判据）：
+//   原判据假设 1Hz 正弦每周期只 spike 一次。但标准 LIF 在 spike 后复位到
+//   reset_level，只要输入仍高于 threshold 就会以 ≈τ 的时标反复充电再放电，
+//   表现为每个周期一段 burst（实测每周期 25 个 spike），原判据必然 FAIL。
+//   新判据验证 burst 的三个物理不变量，任何正确的 LIF 实现（含带不应期的
+//   变体）均应通过：
+//     T2a 周期性  ：每个 1s 周期的 spike 数稳定（极差 ≤ 2）
+//     T2b 响应延迟：首个 spike 出现于输入首次越过 threshold 后 ≤ 5τ
+//     T2c 阈值因果：spike 只发生于输入高于 threshold 的采样步（±1 步容差）
 
 static int t2_sine_delay(const struct hal_funcs *f, float dt) {
     printf("\n--- T2 正弦刺激延迟验证 ---\n");
@@ -202,11 +213,13 @@ static int t2_sine_delay(const struct hal_funcs *f, float dt) {
         return 0;
     }
 
-    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f };
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
     f->aic_hal_init(&cfg);
+    const float tau = cfg.tau;
+    const float threshold = cfg.threshold;
 
     // 正弦波：1Hz，offset=1.65V，amplitude=1.15V → 峰值 2.8V，谷值 0.5V
-    // 阈值 2.0V 会在每个上升沿扫过一次
+    // 阈值 2.0V 每周期被扫过两次（上升沿 / 下降沿）
     float amplitude = 1.15f, offset = 1.65f, freq = 1.0f;
     float duration = 5.0f;
     int steps = (int)(duration / dt);
@@ -215,33 +228,92 @@ static int t2_sine_delay(const struct hal_funcs *f, float dt) {
 
     struct spike_log log;
     run_simulation(f, dt, n, stim, &log);
-    free(stim);
+
+    int passed = 0, total = 3;
 
     if (log.count < 2) {
-        printf("[FAIL] spike 太少（只有 %d 个，至少要 2 个做间隔分析）\n", log.count);
-        printf("  → T2 FAIL\n");
+        printf("[FAIL] spike 太少（只有 %d 个，至少要 2 个做分析）\n", log.count);
+        free(stim);
+        printf("  → T2 FAIL (0/%d)\n", total);
         return 0;
     }
 
-    // 理论：正弦波每个半周扫过 threshold 一次，周期 1s → 每秒约 1 spike
-    // 检查前 3 个 spike 的间隔（应该 ≈ 1s）
-    int checked = log.count < 4 ? log.count - 1 : 3;
-    float sum_err = 0.0f;
-    int ok = 0;
-    for (int i = 1; i <= checked; i++) {
-        float interval = log.ts_s[i] - log.ts_s[i - 1];
-        float err = fabsf(interval - 1.0f);  // 目标间隔 = 1s
-        sum_err += err;
-        if (err < 0.1f) ok++;
-        printf("  spike[%d..%d] 间隔 %.3fs  误差 %.3fs %s\n",
-               i - 1, i, interval, err, err < 0.1f ? "✅" : "⚠");
-    }
-    float avg_err = sum_err / (float)checked;
-    printf("  平均间隔误差 %.4fs\n", avg_err);
+    // spike 时间戳（秒）→ 刺激采样步索引（四舍五入避免浮点回换算 off-by-one）
+    #define TS_TO_IDX(ts) ((int)((ts) / dt + 0.5f))
 
-    int pass = ok == checked;
-    printf("  → T2 %s (%d/%d)\n", pass ? "PASS" : "FAIL", ok, checked);
-    return pass ? 1 : 0;
+    // --- T2a：周期性 —— 每 1s 周期的 spike 数应稳定 ---
+    {
+        int period = (int)(1.0f / dt + 0.5f);   // 每周期的步数
+        int counts[8] = {0};
+        int n_periods = 0;
+        for (int p = 0; p * period < n && p < 8; p++) {
+            int lo = p * period;
+            int hi = (p + 1) * period < n ? (p + 1) * period : n;
+            for (int i = 0; i < log.count; i++) {
+                int idx = TS_TO_IDX(log.ts_s[i]);
+                if (idx >= lo && idx < hi) counts[p]++;
+            }
+            n_periods++;
+        }
+        int cmin = counts[0], cmax = counts[0];
+        for (int p = 1; p < n_periods; p++) {
+            if (counts[p] < cmin) cmin = counts[p];
+            if (counts[p] > cmax) cmax = counts[p];
+        }
+        if (n_periods >= 2 && cmax - cmin <= 2) {
+            printf("[PASS] 周期性稳定：%d 个周期 spike 数 %d~%d（极差 ≤ 2）\n",
+                   n_periods, cmin, cmax);
+            passed++;
+        } else {
+            printf("[FAIL] 周期性不稳定：%d 个周期 spike 数 %d~%d（共 %d 个 spike）\n",
+                   n_periods, cmin, cmax, log.count);
+        }
+    }
+
+    // --- T2b：响应延迟 —— 首个 spike 应在输入首次越阈值后 ≤ 5τ 出现 ---
+    {
+        int cross = -1;
+        for (int i = 0; i < n; i++) {
+            if (stim[i] > threshold) { cross = i; break; }
+        }
+        if (cross < 0) {
+            printf("[FAIL] 刺激从未超过 threshold（测试配置错误）\n");
+        } else {
+            float delay = log.ts_s[0] - (float)cross * dt;
+            if (delay >= -dt && delay <= 5.0f * tau) {
+                printf("[PASS] 首个 spike 延迟 %.1f ms（输入越阈值后 ≤ 5τ = %.0f ms）\n",
+                       delay * 1000.0f, 5.0f * tau * 1000.0f);
+                passed++;
+            } else {
+                printf("[FAIL] 首个 spike 延迟 %.1f ms（窗口 [-1dt, 5τ = %.0f ms]）\n",
+                       delay * 1000.0f, 5.0f * tau * 1000.0f);
+            }
+        }
+    }
+
+    // --- T2c：阈值因果 —— spike 只发生于输入高于 threshold 的步 ---
+    // （±1 步容差：兼容在步内做半步步积分的实现）
+    {
+        int bad = 0;
+        for (int i = 0; i < log.count; i++) {
+            int idx = TS_TO_IDX(log.ts_s[i]);
+            int above = (idx >= 0 && idx < n && stim[idx] > threshold) ||
+                        (idx - 1 >= 0 && idx - 1 < n && stim[idx - 1] > threshold);
+            if (!above) bad++;
+        }
+        if (bad == 0) {
+            printf("[PASS] 全部 %d 个 spike 均发生于输入 > threshold 的步（阈值因果成立）\n",
+                   log.count);
+            passed++;
+        } else {
+            printf("[FAIL] %d / %d 个 spike 发生于输入 ≤ threshold 时\n", bad, log.count);
+        }
+    }
+
+    #undef TS_TO_IDX
+    free(stim);
+    printf("  → T2 %s (%d/%d)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
 }
 
 // ---- T3：权重钳制 ----

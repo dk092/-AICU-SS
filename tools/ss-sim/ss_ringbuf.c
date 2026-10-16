@@ -77,17 +77,6 @@ static int ss_ringbuf_write(ss_ringbuf *rb, const ss_ring_event *ev) {
     return 0;
 }
 
-// 从指定块/偏移读取（调试用）。
-static int ss_ringbuf_read(const ss_ringbuf *rb, uint32_t block,
-                           uint32_t offset, ss_ring_event *out) {
-    if (!rb || !rb->initialized || !out) return -1;
-    if (block >= SS_RING_NUM_BLOCKS || offset + SS_RING_EVENT_SIZE > SS_RING_BLOCK_SIZE)
-        return -1;
-    uint32_t addr = block * SS_RING_BLOCK_SIZE + offset;
-    memcpy(out, &rb->storage[addr], SS_RING_EVENT_SIZE);
-    return 0;
-}
-
 // ===== 公开 API（与 NOR Flash 版接口等价） =====
 // 注：本模块为 aicu-bus 协议层验证模块，不参与 main.c 的默认示例流程。
 // 若外部使用，请自行在 ss_ringbuf.h 中声明 ss_ringbuf_create / ss_ringbuf_push /

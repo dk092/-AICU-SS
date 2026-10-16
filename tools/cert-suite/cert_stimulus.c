@@ -29,8 +29,7 @@ float stimulus_chirp(float t_s, float amplitude, float offset,
                      float phase) {
     if (duration <= 0.0f) duration = 1.0f;
     float t = (t_s < 0.0f) ? 0.0f : (t_s > duration ? duration : t_s);
-    // 瞬时频率线性扫描：f(t) = f0 + (f1-f0) * t/T
-    float f_t = freq_start + (freq_end - freq_start) * (t / duration);
+    // 瞬时频率线性扫描：f(t) = f0 + (f1-f0) * t/T（相位积分见下方 phi）
     // 相位是频率的积分：φ(t) = 2π ∫₀ᵗ f(τ)dτ = 2π [f0·t + (f1-f0)/2T · t²]
     float phi = 2.0f * (float)M_PI * (
         freq_start * t +

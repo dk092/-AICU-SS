@@ -349,7 +349,6 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
 
     int filled_aicu_cfg = 0;
     int filled_neurons  = 0;
-    int filled_synapses = 0;
 
     for (;;) {
         char *key = next_object_key(&cs);
@@ -376,6 +375,8 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
                         double v; parse_number(&cs, &v); cfg.threshold = (float)v;
                     } else if (strcmp(k2, "reset_level") == 0) {
                         double v; parse_number(&cs, &v); cfg.reset_level = (float)v;
+                    } else if (strcmp(k2, "dt") == 0) {
+                        double v; parse_number(&cs, &v); cfg.dt = (float)v;
                     } else if (strcmp(k2, "id") == 0) {
                         double v; parse_number(&cs, &v);
                         if ((int)v != idx) {
@@ -417,7 +418,7 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
                         if (ch == '{') depth++;
                         else if (ch == '}') depth--;
                         else if (ch == '"') {
-                            while (!cs_eof(cs) && cs_next(&cs) != '"')
+                            while (!cs_eof(&cs) && cs_next(&cs) != '"')
                                 if (cs_peek(&cs) == '\\') cs_next(&cs);
                         }
                     }
@@ -483,7 +484,6 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
             }
             cs_skip_ws(&cs);
             cs_expect(&cs, ']');
-            filled_synapses = 1;
         }
         else {
             skip_value(&cs);   // version 等未知字段
