@@ -65,3 +65,13 @@ set_target_properties(cert-suite PROPERTIES
     BUILD_RPATH "$ORIGIN"
     INSTALL_RPATH "$ORIGIN"
 )
+
+# ---- 单元测试（单文件包含方案：run_tests.c 直接 include 实现与测试源，
+#      与 Makefile 的 test 目标保持同一条编译命令）----
+add_executable(run_tests
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.c
+)
+target_include_directories(run_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
+)
+target_link_libraries(run_tests PRIVATE m)

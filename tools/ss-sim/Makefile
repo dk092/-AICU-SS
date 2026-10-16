@@ -43,7 +43,7 @@ cert: $(CERT_SRCS)
 
 # --- 单元测试（tests/ 目录，直接 include 源码的单文件链接方案）---
 test:
-	$(CC) $(CFLAGS) $(INCLUDES) tests/run_tests.c ss_neuron.c ss_synapse.c ss_ringbuf.c -lm -o run_tests
+	$(CC) $(CFLAGS) $(INCLUDES) tests/run_tests.c -lm -o run_tests
 	./run_tests
 
 test-clean:

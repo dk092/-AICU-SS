@@ -1,29 +1,11 @@
 // tests/test_ringbuf.c — 环形缓冲区单元测试
 //
-// ss_ringbuf.c 没有头文件，所以此处用 extern 声明公共 API。
-// ss_ringbuf_push 的 voltage_mv 参数是 uint16_t，测试里用 int 会隐式转换。
+// 类型与 API（ss_ringbuf / ss_ring_event typedef、SS_RING_* 宏、
+// ss_ringbuf_create / destroy / push）由 run_tests.c 先 include 的
+// ../ss_ringbuf.c 提供，此处不再重复声明，避免与实现定义冲突。
 
 #include "test_framework.h"
 #include <stdint.h>
-
-// ---- 外部 API（由 run_tests.c 直接 include ss_ringbuf.c 提供）----
-typedef struct ss_ringbuf ss_ringbuf;
-extern ss_ringbuf *ss_ringbuf_create(void);
-extern void        ss_ringbuf_destroy(ss_ringbuf *rb);
-extern int         ss_ringbuf_push(ss_ringbuf *rb, uint32_t ts_ms, uint8_t ch, uint16_t voltage_mv);
-
-// ---- 为验证 push 是否真的写入，我们需要 peek ----
-// 由于 ss_ringbuf.c 没有导出 read 接口，这里提供一个最小的 peek 函数。
-// 注意：run_tests.c 里直接 include ss_ringbuf.c，所以我们可以访问内部类型。
-
-#define SS_RING_NUM_BLOCKS  128
-#define SS_RING_BLOCK_SIZE  4096
-typedef struct {
-    uint32_t timestamp_ms;
-    uint16_t voltage_mv;
-    uint8_t  channel_id;
-    uint8_t  reserved[5];
-} ss_ring_event;
 
 // ---- test_ringbuf_create_destroy ----
 void test_ringbuf_create_destroy(void) {

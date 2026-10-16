@@ -13,12 +13,12 @@
 #include "../ss_ringbuf.c"
 
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
+// 注意：必须与实现源码编入同一个翻译单元——test_framework.h 的通过/失败
+// 计数器是 static 变量，分开编译会各自持有一份、汇总对不上。
 #include "test_framework.h"
-
-// 测试函数声明（test_*.c 里定义）
-extern void test_neuron_all(void);
-extern void test_synapse_all(void);
-extern void test_ringbuf_all(void);
+#include "test_neuron.c"
+#include "test_synapse.c"
+#include "test_ringbuf.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
