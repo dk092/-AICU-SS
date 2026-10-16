@@ -209,12 +209,16 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 1. **[AICU-SS](https://gitee.com/aicu-ss/aicu-ss)**​ （当前仓库）
 
    `| EN: (Current Repository)`
-   - **定位**：**架构标准定义库**。
+   - **定位**：**架构标准定义库（宪法）+ 非标准参考实现（EXAMPLE），双轨共仓**。
 
-     `| EN: Position: Architecture Standard Definition Library.`
-   - **内容**：定义 `aicu_neuron_interface.h`、`aicu_hal.h`等核心硬件抽象接口标准。不包含具体实现，旨在为硬件厂商和开发者提供必须遵循的“宪法”。
+     `| EN: Position: Architecture Standard Definition Library (Constitution) + Non-standard Reference Implementations (EXAMPLE), co-located with dual-track labeling.`
+   - **内容**：
+     - `specs/` — 宪法：`aicu_neuron_interface.h`（LIF 神经元）+ `aicu_synapse_interface.h`（可编程模拟突触）+ `aicu_hal.h`（HAL 总入口），AICU-Ready 强制遵循。
+     - `firmware/ss-balance-v1/` — EXAMPLE：天平异常检测应用（RC 积分 → 阈值 → spike → 判决），验证宪法语义，非强制。
+     - `hardware/ss-balance-v1/` — EXAMPLE：面包板原型硬件设计（BOM ~¥25），非强制。
+     - 完整架构说明见 [doc/ADR-001-ideal-design.md](doc/ADR-001-ideal-design.md)。
 
-     `| EN: Content: Defines core hardware abstraction interface standards such as aicu_neuron_interface.h, aicu_hal.h. Contains no implementations, aiming to provide the "constitution" that hardware vendors and developers must follow.`
+     `| EN: Content: specs/ holds the constitution (AICU-Ready mandatory); firmware/ss-balance-v1/ and hardware/ss-balance-v1/ hold EXAMPLE reference implementations (non-mandatory, labeled as such). See doc/ADR-001-ideal-design.md for the full architecture decision.`
 2. **[Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT)**​ （参考实现）
 
    `| EN: (Reference Implementation)`
@@ -291,9 +295,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Roadmap`
 
-- **v0.1 (当前)**：发布架构白皮书与核心接口标准草案。
+- **v0.1 (当前)**：宪法双原语（神经元+突触）定稿 + EXAMPLE ss-balance-v1 最小 SNN Demo（含真实判决固件、Arduino 主程序、KiCad 硬件设计）+ aicu-ss-ref-tarski 子仓 pin 上游 commit
 
-  `| EN: v0.1 (Current): Publish the architecture whitepaper and draft core interface standards.`
+  `| EN: v0.1 (Current): Constitution dual primitives (neuron + synapse) finalized; EXAMPLE ss-balance-v1 minimal SNN demo with real verdict firmware, Arduino sketch, KiCad hardware; aicu-ss-ref-tarski pinned to upstream commits.`
 - **v0.5**：完善“AICU-Ready”认证测试套件，并发布首个通过认证的参考硬件设计。
 
   `| EN: v0.5: Refine the "AICU-Ready" certification test suite and release the first certified reference hardware design.`

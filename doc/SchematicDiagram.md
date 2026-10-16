@@ -1,187 +1,278 @@
-# 原理图与物料清单 — SS-Balance v1（天平寻宝电路）
+# ss-balance-v1 原理图说明 + 宪法映射
 
-`| EN: Schematic & BOM — SS-Balance v1 (Balance Treasure-Hunt Circuit)`
+`| EN: ss-balance-v1 Schematic Note + Constitution Mapping`
 
-> 本文件集中记录 `hardware/ss-balance-v1/` 下的原理图与 BOM，作为 `ss-balance-v1`
-> 参考实现的硬件说明。该电路是 AICU-SS "组织期"前的最小 SNN 原型雏形，用 8 路热敏
-> 分压 + LM358 滞回比较器演示"天平找钥匙"式的异常检测。
+> 本文档把 `hardware/ss-balance-v1/` 的物理电路（LM358 滞回比较器 + RC 积分 + 8 路热敏分压）
+> 与 AICU-SS 宪法（`specs/aicu_neuron_interface.h` + `specs/aicu_synapse_interface.h`）做
+> **逐字段的设计层印证**，明确区分"物理实现"和"宪法抽象"的对应关系。物理实现在硬件层
+> 已经存在（¥25 手工板），宪法抽象是 v0.1 种子期的稳定接口。两者的映射是 F-01~F-03 重构
+> 的设计依据。
 >
-> `| EN: This file consolidates the schematic and BOM under hardware/ss-balance-v1/ as the
-> hardware note for the ss-balance-v1 reference implementation. The circuit is an early
-> minimal-SNN prototype demonstrating "balance finds the key" anomaly detection via
-> 8-channel thermistor dividers + an LM358 hysteresis comparator.`
+> `| EN: This document provides field-level design corroboration between the physical circuit
+> under hardware/ss-balance-v1/ (LM358 hysteresis comparator + RC integrator + 8-channel
+> thermistor divider) and the AICU-SS constitution (specs/). It clearly distinguishes physical
+> implementation from constitutional abstraction. The mapping below is the design basis for
+> the F-01~F-03 refactor.`
 
-> 说明：本电路当前为**纯硬件判决**演示（LM358 + RC + 分压），尚未接入 `specs/` 宪法
-> 的神经元/突触原语。F-01~F-03 的重构目标是把该应用重做为"神经元 + 突触"最小 SNN，
-> 详见 `doc/DEVELOPMENT_PLAN.md` 与 `doc/reference-tarski.md` 第 7 节（方向③）。
->
-> `| EN: Note: this circuit is currently a pure-hardware-decision demo and does not yet
-> use the specs/ constitution. F-01~F-03 refactors it into a neuron+synapse minimal SNN.`
+> 参考：`hardware/ss-balance-v1/BOM.md`（元件清单）、
+> `hardware/ss-balance-v1/schematic.md`（电路拓扑）、
+> `firmware/ss-balance-v1/aicu_bal.c`（固件实现的交叉判决）、
+> `doc/SYNAPSE_SPEC_MAPPING.md`（突触映射参照）。
 
-## 一、电路拓扑
+---
 
-`| EN: 1. Circuit Topology`
+## 1. 电路总览
+
+`| EN: 1. Circuit Overview`
+
+ss-balance-v1 是一个最小 SNN 原型，由**8 路传感器分压** + **RC 积分膜电位** +
+**LM358 滞回比较器** + **多路选通** + **ESP32 观测** 组成：
 
 ```
-┌─────────────────────────────────┐
-│ 8路传感器分压网络                │
-│ 热敏电阻R1 ──┬── 10kΩ ── GND 分压点1 → 手动跳线 │
-│ 热敏电阻R2 ──┬── 10kΩ ── GND 分压点2 → 手动跳线 │
-│ ... ... ...                                  │
-│ 热敏电阻R8 ──┬── 10kΩ ── GND 分压点8 → 手动跳线 │
-└──── VCC(3.3V) ───────────────────────────────┘
-        │
-┌───────┴───────┐
-│ 8选1手动跳线   │ ← 依次触碰8个分压点
-└───────┬───────┘
-        │
-┌───────┴───────┐
-│ RC膜电位       │
-│ R17(100kΩ)     │
-│ + C1(0.1μF)    │
-└───────┬───────┘
-        │
-┌───────┴───────┐
-│ LM358 滞回     │ ← 同相端：RC输出
-│ 比较器         │ ← 反相端：R18+R19分压(≈2.0V)
-│               │ ← R20正反馈(滞回)
-└───────┬───────┘
-        │
-┌───────┴───────┐
-│ LED指示        │ ← 比较器输出直接驱动
-│ (异常路亮)     │
-└───────────────┘
+  NTC 10kΩ × 8 ─┬─ 10kΩ × 8 ── GND     (8 路分压，每路输出 ~1.65V 正常 / ~2.2V 发热)
+                 │
+          CD4051 8 选 1 模拟开关        (自动选通，替代手动跳线)
+                 │
+         ┌───────┴───────┐
+         │  RC 积分膜电位  │            R17(100kΩ 可调) + C1(0.1μF)
+         │  τ = R·C ≈ 10ms │           (决定膜电位惯性)
+         └───────┬───────┘
+                 │ (+ 端)
+         ┌───────┴───────┐
+         │  LM358 滞回比较 │            R18+R19 分压 → V_ref ≈ 2.0V (- 端)
+         │  正反馈 R20     │            滞回宽度由 R20 设定
+         └───────┬───────┘
+                 │
+          spike 数字脉冲               (超阈值翻高 → 触发 LED/MOSFET)
+                 │
+          ESP32 ADC 观测               (GPIO34 读比较器输出，不参与判决)
 ```
 
-## 二、关键参数计算
+硬件路径（LM358 直接翻）和软件路径（firmware/aicu_bal.c 里的 bal_weigh 模型）
+**并行运行**，做交叉验证。
 
-`| EN: 2. Key Parameter Calculations`
+---
 
-### 分压网络（正常 vs 发热）
+## 2. 物理元件 ↔ 宪法接口逐字段映射（核心）
 
-`| EN: Divider Network (normal vs heated)`
+`| EN: 2. Field-level Mapping: Physical Components ↔ Constitution Interface (core)`
 
-- **正常体温（热敏≈10kΩ）：** V_out = 10k/(10k+10k)×3.3V = **1.65V**
-- **发热（被手捏热，热敏≈5kΩ）：** V_out = 10k/(5k+10k)×3.3V = **2.2V**
+> 宪法结构参考 `specs/aicu_neuron_interface.h` 中的 `struct aic_neuron_cfg`
+> （`tau` / `threshold` / `reset_level` 三字段）和 `aic_hal_*` 五函数。
 
-### 参考电压（LM358 反相端）
+### 2.1 `aic_neuron_cfg` 三字段的物理实现
 
-`| EN: Reference Voltage (LM358 inverting input)`
+`| EN: 2.1 Physical Implementation of aic_neuron_cfg`
 
-- R18=33kΩ(接3.3V)，R19=51kΩ(接GND)
-- V_ref = 51k/(33k+51k)×3.3V ≈ **2.0V**
+| 宪法字段 | 物理实现 | 计算 / 说明 |
+|---------|---------|------------|
+| **`tau`** | R17（100kΩ 可调电阻） + C1（0.1μF 陶瓷电容） | τ = R17 × C1 ≈ 100kΩ × 0.1μF = **10ms**。调 R17 可以改变膜电位惯性：调大 τ → 更平滑但反应慢；调小 τ → 反应快但易抖动。这是 RC 电路的一阶特性，**完全由物理元件决定**。 |
+| **`threshold`** | R18（33kΩ 上臂） + R19（51kΩ 下臂）分压 | V_ref = 51kΩ / (33kΩ + 51kΩ) × 3.3V ≈ **2.0V**。正常体温（NTC≈10kΩ）分压点 1.65V < 2.0V → 不触发；发热（NTC≈5kΩ）分压点 2.2V > 2.0V → 触发。改 R18/R19 比例可以调阈值。 |
+| **`reset_level`** | GND（0V，LM358 输出低电平） | 发放后，LM358 输出翻回低 → 膜电位通过 RC 电路向 GND 衰减 → **自然复位到 0V**。宪法约定默认值，硬件上由电源轨直接提供。 |
 
-### 判决逻辑
+### 2.2 `aic_hal_*` 五函数的物理实现
 
-`| EN: Decision Logic`
+`| EN: 2.2 Physical Implementation of aic_hal_* Five Functions`
 
-| 分压点电压 | 与 V_ref 比较 | LM358 输出 | LED |
-|-----------|--------------|-----------|-----|
-| 1.65V(正常) | < 2.0V | 低(0V) | 灭 |
-| 2.2V(发热) | > 2.0V | 高(3.3V) | 亮 |
+| 宪法函数 | 物理实现 | 等价行为 |
+|---------|---------|---------|
+| `aic_hal_init(cfg)` | 上电 → RC 电容 C1 放电 → 膜电位归零 | 载入配置等价于焊接时选定 R17/C1/R18/R19；运行期无动态重编程。 |
+| `aic_hal_feed_input(voltage)` | CD4051 选通一路 → 分压电压注入 RC 积分电路 → C1 充/放电 | **连续积分**：dv/dt = (0 − v)/τ + I_in，其中 I_in 由传感器电压通过分压网络换算。 |
+| `aic_hal_check_spike()` | LM358 输出引脚电平读取（数字 0/1） | 同相端（RC 膜电位）> 反相端（V_ref=2.0V）→ 输出翻高（spike=1）；否则低（spike=0）。 |
+| `aic_hal_reset()` | 硬件：断电或等待自然衰减；软件：firmware 提供 GPIO 强制放电（预留） | 把膜电位强制拉回 reset_level（0V）。 |
+| `aic_hal_read_membrane()` | ESP32 ADC 读 RC 积分输出引脚电压 | 观测膜电位实际波形（调试用）。 |
 
-## 三、操作流程（天平称两次找钥匙）
+### 2.3 应用层滞回 ≠ 宪法 threshold
 
-`| EN: 3. Operating Procedure (balance weighs twice to find the key)`
+`| EN: 2.3 Application-layer Hysteresis ≠ Constitution threshold`
 
-### 第一次称量（粗筛）
+宪法 v0.1 采用**单阈值**模型（`struct aic_neuron_cfg` 只有 `threshold` 一个阈值字段）。
+ss-balance-v1 硬件上用 LM358 的正反馈电阻 R20（100kΩ）引入**滞回**——这是物理电路的
+**容错增强**，属于"应用层附加"，不是宪法接口的一部分。
 
-`| EN: First weighing (coarse)`
+| 实体 | 作用 | 层级 |
+|------|------|------|
+| R20 正反馈电阻 | LM358 滞回宽度 ≈ 0.2V（上阈值 2.1V / 下阈值 1.9V） | **物理容错**（硬件层） |
+| `bal_config.hysteresis` | 应用层复位余量（margin 计算用） | **软件容错**（firmware 层） |
+| `aic_neuron_cfg.threshold`（仅 1 个） | 宪法抽象的单阈值 | **宪法接口**（specs 层） |
 
-1. 用手捏住第 3 个热敏电阻（模拟第 3 路异常）
-2. 用跳线依次触碰 8 个分压点
-3. 观察 LED 在哪一路亮起
-4. 预期：只有第 3 路 LED 亮
+三者关系：**硬件滞回 + 软件 hysteresis 共同构成"宪法单阈值模型上的双阈值容错"**。
+这是种子期的务实选择——先让宪法保持简单，容错由各实现层自主增强。
 
-### 第二次称量（验证）
+### 2.4 传感器分压网络 → `aic_hal_feed_input` 的电压源
 
-`| EN: Second weighing (verify)`
+`| EN: 2.4 Sensor Divider → Voltage Source for aic_hal_feed_input`
 
-1. 松开第 3 个，改捏第 6 个
-2. 重新走一遍 8 路
-3. 预期：只有第 6 路 LED 亮
+每路由一个 NTC 10kΩ B=3950（上接 VCC 3.3V）和一个 10kΩ 固定电阻（下接 GND）组成：
 
-## 四、数学对应
+| 状态 | NTC 阻值 | 分压点电压 | 行为 |
+|------|---------|-----------|------|
+| 正常体温（~36°C） | ≈ 10kΩ | V = 10k/(10k+10k) × 3.3V = **1.65V** | 低于 threshold 2.0V → 不触发 |
+| 发热（被手捏热，~45°C） | ≈ 5kΩ | V = 10k/(5k+10k) × 3.3V = **2.2V** | 高于 threshold 2.0V → 触发 |
 
-`| EN: 4. Mathematical Mapping`
+这个分压点的电压就是 `aic_hal_feed_input(voltage)` 的 `voltage` 参数。CD4051 模拟开关
+在 8 路之间轮询，实现"手动跳线"的自动化替代。
 
-| 天平问题 | 电路实现 |
-|---------|---------|
-| 8 个球 | 8 个热敏电阻 |
-| 天平（比较轻重） | LM358 滞回比较器（比较电压高低） |
-| 砝码（参考重量） | R18+R19 分压（参考电压 2.0V） |
-| 第一次称量 | LM358 第一次比较（超过 2.0V？） |
-| 第二次称量 | 滞回复位确认（低于低阈值才解除） |
-| 找到钥匙 | 异常路 LED 亮 |
+---
 
-## 五、容错机制
+## 3. 信号流
 
-`| EN: 5. Fault Tolerance`
+`| EN: 3. Signal Flow`
 
-- **RC 膜电位：** 过滤瞬时尖峰（手碰触时的短暂温度跳变）
-- **滞回宽度：** 温度在 2.0V 附近抖动时，LED 不会闪烁
-- **低阈值复位：** 温度降到 1.8V 以下（约松开 3 秒后）LED 才灭
+```
+[物理世界]
+  ├── NTC 温度变化 → 分压点电压 (0~3.3V 连续模拟)
+  │
+  ├── CD4051 选通第 k 路 → 注入 RC 积分
+  │                         │
+  │                         ▼
+[膜电位积分]            RC 电路 C1 充/放电 → v(t)
+  │                        │
+  │                        │ dv/dt = -v/τ + I_in
+  │                        │ I_in ≈ v_divider / τ
+  │                        │
+  │                        ▼
+[阈值判决]               LM358 同相端 (+) ← v(t)
+  │                     LM358 反相端 (-) ← V_ref = 2.0V
+  │                        │
+  │                  v(t) > V_ref ? 输出翻高 spike=1
+  │                  v(t) < V_ref ? 输出保持低 spike=0
+  │                        │
+  ├── spike 脉冲 → LED 亮 / 2N7000 MOSFET 驱动外部负载
+  │
+  └── spike 脉冲 → ESP32 GPIO34 观测 → aic_hal_read_membrane() 交叉验证 ADC 读数
+                                        │
+                                        ▼
+                              firmware/aicu_bal.c
+                              bal_weigh() 执行宪法模型判决
+                              ← 结果与硬件 LED 交叉比对
+```
 
-## 六、物料清单（BOM）
+---
 
-`| EN: 6. Bill of Materials`
+## 4. 双判决路径：硬件 LM358 vs 软件 bal_weigh
 
-### 核心元件
+`| EN: 4. Dual Decision Path: Hardware LM358 vs Software bal_weigh`
 
-| 编号 | 元件 | 规格/型号 | 数量 | 用途 |
-|------|------|----------|------|------|
-| U1 | 双运放 | LM358 DIP-8 | 1 | 滞回比较器 |
-| Q1-Q8 | N 沟道 MOSFET | 2N7000 TO-92 | 8 | 驱动 LED（可选，LM358 可直接驱动） |
-| D1-D8 | LED | 红色 5mm | 8 | 异常指示 |
-| R1-R8 | 热敏电阻 | NTC 10kΩ B=3950 | 8 | 温度传感器（模拟 8 个球） |
-| R9-R16 | 固定电阻 | 10kΩ 1/4W | 8 | 分压电阻（与热敏配对） |
-| R17 | 可调电阻 | 100kΩ 3296W | 1 | 调节 RC 时间常数（膜电位惯性） |
-| R18 | 固定电阻 | 33kΩ 1/4W | 1 | 参考电压分压（上臂） |
-| R19 | 固定电阻 | 51kΩ 1/4W | 1 | 参考电压分压（下臂） |
-| R20 | 固定电阻 | 100kΩ 1/4W | 1 | 正反馈电阻（设定滞回宽度） |
-| R21-R28 | 限流电阻 | 220Ω 1/4W | 8 | LED 限流 |
-| C1 | 陶瓷电容 | 0.1μF | 1 | RC 膜电位电容 |
-| C2 | 电解电容 | 100μF 16V | 1 | 电源去耦 |
+ss-balance-v1 的关键设计是**两条判决路径并行运行**，互不阻塞：
 
-### 辅助元件
+| 路径 | 判决者 | 原理 | 延迟 | 代码位置 |
+|------|--------|------|------|---------|
+| **硬件路径** | LM358 滞回比较器（纯模拟） | v_RC > V_ref → 数字脉冲直接驱动 LED | τ(10ms) + RC + 比较器传播 < 12ms | `hardware/ss-balance-v1/`（物理实现） |
+| **软件路径** | `bal_weigh()`（宪法 LIF 模型） | 数值积分 dv/dt = -v/τ + I_in → 超阈值 spike | 取决于循环步数（~400 × dt=0.01s ≈ 4s 扫描） | `firmware/ss-balance-v1/aicu_bal.c` |
 
-| 编号 | 元件 | 规格/型号 | 数量 | 用途 |
-|------|------|----------|------|------|
-| - | 面包板 | 830 孔 | 1 | 实验平台 |
-| - | 杜邦线 | 公母各 20 根 | 若干 | 连接 |
-| - | 排针 | 2.54mm 单排 | 若干 | 接插件 |
-| - | 电池盒 | 2 节 AA(3V) 或 LiPo 3.7V | 1 | 供电 |
-| - | 万用表 | 数字 | 1 | 调试测量 |
+### 4.1 硬件路径（确定性物理）
 
-### 可选升级元件
+- **零 CPU 干预**：纯模拟电路，传感器变化 → RC 积分 → LM358 翻转 → LED 亮
+- **延迟确定**：主要由 τ = R·C 决定，约 10ms
+- **不需要固件**：即使不烧录 ESP32，硬件路径独立工作
+- **这就是 AICU-SS "物理确定性反射" 的实物证据**
 
-| 编号 | 元件 | 规格/型号 | 数量 | 用途 |
-|------|------|----------|------|------|
-| U2 | ESP32-S3 | 开发板 | 1 | 数据观测与记录（不参与判决） |
-| U3 | 模拟开关 | CD4051 DIP-16 | 1 | 8 路自动选通 |
-| U4 | 数字电位器 | X9C103 DIP-8 | 1 | 软件调节 RC 时间常数 |
+### 4.2 软件路径（宪法模拟）
 
-### 总成本估算
+`firmware/ss-balance-v1/aicu_bal.c` 的 `bal_weigh()` 函数做的事情：
 
-`| EN: Estimated Total Cost`
+```c
+// 把 bal_config 映射到宪法 aic_neuron_cfg
+bal_to_neuron_cfg(&cfg, &g_ncfg);   // ref_voltage→threshold, rc_tau→tau
 
-- 核心元件：约 15 元
-- 辅助元件：约 10 元
-- 可选升级：约 35 元
-- **基础版总计：约 25 元**
+// 对每一路都跑一遍 LIF 数值积分
+for (s = 0; s < BAL_STEPS; s++)
+    for (c = 0; c < nchannels; c++) {
+        inj = g_voltages[c] / tau;       // 电压 → 注入电流
+        aic_lif_step(&neurons[c], inj);   // Euler 积分一步
+        if (neurons[c].spiked)            // 超阈值 → spike
+            record_anomaly(c);
+    }
+```
 
-## 七、与宪法原语的对应关系（预研）
+- **验证宪法接口**：证明 `aic_hal_*` 五函数 + `aic_syn_hal_*` 四函数在软件模型里
+  行为正确
+- **支持多神经元**：8 路并行（硬件只有 1 个 LM358 + CD4051 轮询，软件同时处理 8 路）
 
-`| EN: 7. Mapping to Constitution Primitives (pre-research)`
+### 4.3 交叉验证
 
-该硬件演示与 `specs/` 宪法的映射（待 F-01~F-03 落实）：
+`bal_read_comparator()` 函数把 ESP32 ADC 读到的 LM358 实际输出电平返回，
+供上层程序对比：**硬件 LED 亮的那一路，软件 bal_weigh 也应该判定为异常**。
 
-| 硬件实体 | 宪法原语（specs/） | 说明 |
-|---------|------------------|------|
-| 单个分压点 + RC + 比较器 | `aic_hal_*`（LIF 神经元） | RC 膜电位积分 + 阈值发放 |
-| 8 路并行 + 权重 | `aic_syn_hal_*`（可编程突触） | 各路以权重注入后神经元膜电位 |
-| LM358 滞回阈值 | `aic_neuron_cfg.threshold` | 发放阈值 |
-| RC 时间常数 τ=R·C | `aic_neuron_cfg.tau` | 膜电位惯性 |
+| 场景 | 预期 | 不一致说明 |
+|------|------|----------|
+| 正常体温，无发热 | 硬件 8 路都灭；软件无异常 | 一致 |
+| 第 3 路被捏热 | 硬件第 3 路灯亮；软件 anomaly_index=3 | 一致 |
+| 温度在 2.0V 附近抖动 | 硬件不闪（滞回）；软件可能误判（单阈值） | **预期差异** → 滞回的价值 |
 
-详见 [reference-tarski.md](reference-tarski.md) 第 7 节与
-[DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) 的 F-01~F-03 项。
+---
+
+## 5. 元件清单摘要
+
+`| EN: 5. Component Summary`
+
+完整清单见 `hardware/ss-balance-v1/BOM.md`。以下是核心元件在宪法映射中的角色：
+
+| 编号 | 元件 | 宪法映射角色 | 成本 |
+|------|------|-------------|------|
+| U1 (LM358) | 滞回比较器 × 4 | 物理实现 `aic_hal_check_spike()` | ¥1.4 |
+| R17 + C1 | 可调电阻 100kΩ + 电容 0.1μF | **物理实现 `tau`**（RC 时间常数） | ¥0.5 |
+| R18 + R19 | 33kΩ + 51kΩ 分压 | **物理实现 `threshold`**（V_ref ≈ 2.0V） | ¥0.2 |
+| R20 | 正反馈 100kΩ | 硬件层滞回宽度（应用层容错） | ¥0.1 |
+| R1–R8 + R9–R16 | NTC 10kΩ × 8 + 10kΩ × 8 | 8 路分压网络 → **每路 `feed_input` 的电压源** | ¥3 |
+| Q1–Q8 (2N7000) | N-MOSFET × 8 | spike 脉冲驱动外部负载 | ¥1.6 |
+| D1–D8 + R21–R28 | LED × 8 + 220Ω × 8 | spike 脉冲指示 | ¥2 |
+| C2 | 100μF 电解 | 电源去耦 | ¥0.3 |
+| U2 (ESP32-S3) | 开发板（可选） | `aic_hal_read_membrane()` ADC 观测 + 软件 bal_weigh | ¥20 |
+| U3 (CD4051) | 模拟开关（可选） | 8 路自动选通，替代手动跳线 | ¥1.5 |
+| **合计** | | | **≈ ¥25 基础版 / ¥53 增强版** |
+
+---
+
+## 6. 从物理电路到宪法抽象：抽象层次一览
+
+`| EN: 6. Abstraction Layers: Physical Circuit → Constitution`
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ 物理层（hardware/ss-balance-v1/）                              │
+│   NTC + 10kΩ 分压 → CD4051 → R17·C1 RC 积分 → LM358 → LED     │
+│   ↓ 设计层印证                                                 │
+├──────────────────────────────────────────────────────────────┤
+│ 宪法接口层（specs/）                                           │
+│   aic_neuron_cfg { tau=R·C, threshold=V_ref, reset_level=GND } │
+│   aic_hal_* 五函数 + aic_syn_hal_* 四函数                       │
+│   ↓ 软件实现（firmware/ss-balance-v1/ + tools/ss-sim/）          │
+├──────────────────────────────────────────────────────────────┤
+│ 应用层（firmware/ss-balance-v1/aicu_bal.{c,h}）                 │
+│   bal_config → aic_neuron_cfg 映射                              │
+│   bal_feed_channel() → aic_hal_feed_input()                    │
+│   bal_weigh() → 8 路 LIF 并行 + synapse weight ×1              │
+│   bal_read_comparator() → ADC 交叉验证硬件判决                  │
+│   ↓ 交叉验证                                                   │
+└──────────────────────────────────────────────────────────────┘
+```
+
+> **核心承诺**：在种子期，"宪法接口层"是稳定的；物理层（BOM）和应用层（bal_weigh）
+> 可以独立演化，只要它们都实现同一个 `aic_hal_*` + `aic_syn_hal_*` 契约。
+
+---
+
+## 7. 后续 F-01~F-03 重构的设计依据
+
+`| EN: 7. Design Basis for Upcoming F-01~F-03 Refactor`
+
+- **F-01 突触接入**：把 8 路传感器分压改成"突触权重 × 预脉冲 → 注入后神经元膜电位"，
+  需要在 CD4051 选通后、RC 积分前插入一个电流镜突触块（参考 `doc/reference-tarski.md`）。
+- **F-02 多神经元级联**：增加第二组 RC + LM358 做 fan-in 汇聚，用可调电阻排实现权重。
+- **F-03 宪法 HAL 替换**：把 `aic_hal_*` 的实现从"纯软件数值积分"切换到"硬件中断 +
+  DMA 触发"，但接口签名不变——这就是宪法的价值。
+
+详见 `doc/DEVELOPMENT_PLAN.md` 与 `doc/STRATEGIC_ROADMAP.md`。
+
+---
+
+Sources:
+- `hardware/ss-balance-v1/BOM.md` — 完整元件清单与成本
+- `hardware/ss-balance-v1/schematic.md` — 电路拓扑 ASCII 图
+- `firmware/ss-balance-v1/aicu_bal.c` — 软件 bal_weigh 实现 + ESP32 ADC 观测
+- `firmware/ss-balance-v1/aicu_bal.h` — `bal_config` → `aic_neuron_cfg` 内联映射
+- `specs/aicu_neuron_interface.h` — 宪法五函数 + tau/threshold/reset_level 三字段
+- `specs/aicu_synapse_interface.h` — 宪法突触四函数 + weight ∈ [-7, +7]
+- `doc/SYNAPSE_SPEC_MAPPING.md` — 突触层的"物理 ↔ 宪法"映射参照（本文档神经元层参照同风格）

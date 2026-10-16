@@ -1,0 +1,103 @@
+// ss_neuron.c — AICU-SS 宪法 v0.1 的 PC 模拟器：LIF 神经元 HAL 实现
+//
+// 定位：实现 specs/aicu_neuron_interface.h 的全部 aic_hal_* 五函数（全局单实例），
+// 并提供可多实例复用的 aic_ss_neuron_state / aic_ss_neuron_step。纯标准 C（math.h +
+// stdint.h），不绑定任何平台，gcc -I specs 编译即可跑。
+//
+// 物理模型（与 hardware/ss-balance-v1 的 RC 积分电路数学等价）：
+//   dv/dt = (v_rest - v)/tau + I_in
+//   当 v >= threshold → spike → v = reset_level
+//
+// 电压→电流换算约定（与 firmware/ss-balance-v1/neuron_lif.c 一致）：
+//   稳态 membrane ≈ 输入 voltage，所以 I_in = voltage / tau。
+//   推导：稳态 dv/dt=0 → v/tau = I_in → 取 v = voltage → I_in = voltage/tau。
+//
+// 文件风格：参考 firmware/ss-balance-v1/neuron_lif.c，中文文件头，英文函数注释。
+
+#include <stdint.h>
+#include "aicu_neuron_interface.h"
+
+// ===== 多实例复用接口 =====
+
+// 软件 LIF 神经元状态（PC 模拟器版，名称带 ss_ 以与 firmware 版区分）
+typedef struct {
+    struct aic_neuron_cfg cfg;  // 宪法配置（tau / threshold / reset_level）
+    float membrane;             // 当前膜电位 (V)
+    float v_rest;               // 静息电位 (V)，默认 0.0
+    float dt;                   // 离散步长 (s)
+    int   spiked;               // 上一步是否发放（观测用）
+} aic_ss_neuron_state;
+
+// 把输入电压换算成注入电流，使稳态 membrane ≈ voltage。
+static float aic_ss_voltage_to_current(float voltage, float tau) {
+    if (tau <= 0.0f) tau = 1.0f;
+    return voltage / tau;
+}
+
+// 初始化一个 LIF 神经元状态实例。
+static void aic_ss_neuron_init_state(aic_ss_neuron_state *st,
+                                     const struct aic_neuron_cfg *cfg,
+                                     float dt) {
+    if (!st || !cfg) return;
+    st->cfg = *cfg;
+    st->membrane = cfg->reset_level;
+    st->v_rest = 0.0f;
+    st->dt = (dt > 0.0f) ? dt : 0.001f;
+    st->spiked = 0;
+}
+
+// 推进一步：Euler 积分膜电位，返回当前 membrane。
+// 等价于同时完成 aic_hal_feed_input + aic_hal_check_spike。
+static float aic_ss_neuron_step(aic_ss_neuron_state *st, float i_in) {
+    if (!st) return 0.0f;
+
+    // 泄漏项：膜电位向 v_rest 衰减
+    float leak = -(st->membrane - st->v_rest) / st->cfg.tau;
+    st->membrane += st->dt * (leak + i_in);
+
+    // 数值保护：膜电位不低于 reset_level
+    if (st->membrane < st->cfg.reset_level) st->membrane = st->cfg.reset_level;
+
+    st->spiked = 0;
+    if (st->membrane >= st->cfg.threshold) {
+        st->membrane = st->cfg.reset_level;  // 发放后复位
+        st->spiked = 1;
+    }
+    return st->membrane;
+}
+
+static float aic_ss_neuron_read(const aic_ss_neuron_state *st) {
+    return st ? st->membrane : 0.0f;
+}
+
+static void aic_ss_neuron_reset(aic_ss_neuron_state *st) {
+    if (!st) return;
+    st->membrane = st->cfg.reset_level;
+    st->spiked = 0;
+}
+
+// ===== 宪法全局单神经元实例（满足 aic_hal_* 契约） =====
+
+// 仅实现的全局状态
+static aic_ss_neuron_state g_neuron;
+
+void aic_hal_init(const struct aic_neuron_cfg *cfg) {
+    aic_ss_neuron_init_state(&g_neuron, cfg, 0.001f);
+}
+
+void aic_hal_feed_input(float voltage) {
+    float i_in = aic_ss_voltage_to_current(voltage, g_neuron.cfg.tau);
+    aic_ss_neuron_step(&g_neuron, i_in);
+}
+
+int aic_hal_check_spike(void) {
+    return g_neuron.spiked;
+}
+
+void aic_hal_reset(void) {
+    aic_ss_neuron_reset(&g_neuron);
+}
+
+float aic_hal_read_membrane(void) {
+    return aic_ss_neuron_read(&g_neuron);
+}
