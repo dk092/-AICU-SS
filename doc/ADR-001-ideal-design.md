@@ -31,6 +31,7 @@
 | D6 | features | `specs/aicu_features.h` **v0.1 直接删除**（当前为坏代码：整体注释 + 引用未定义符号）；v0.5 重新设计为可插拔特征码接口 | 用户四决策 Q3 |
 | D7 | 示例定位 | **ss-balance-v1 = 宪法具象化 demo**（本仓 firmware/hardware 目录下 EXAMPLE），**Watchdog4heart-BT = 上层应用消费标准的示例**（独立实现仓），双轨并行 | 用户四决策 Q4 |
 | D8 | 战略取向 | **标准优先**（A 选项），吸收 B（参考实现优先）精华：v0.1 以标准为核心交付，用 ss-balance-v1 作为具象化 demo | 战略层 ADR-001 |
+| D9 | 第三方代码 | **双仓隔离 + submodule pin**：标准仓（宪法）外，Project Tarski 衍生代码独立置于 `aicu-ss-ref-tarski/` 参考实现仓；通过 git submodule 固定引入上游 Gilgamesh / Tarski-Emulator / Tarski-Schematics 并 **pin 到固定 commit**；保留上游 Apache 2.0 LICENSE/NOTICE；PoC 须独立验证，不得当已验证模块 | 用户拍板（双仓方案） |
 
 ## 3. 理想架构：本仓 = 宪法 + EXAMPLE（双轨）
 
@@ -108,7 +109,25 @@ float aic_hal_read_membrane(void);        // （推荐）观测当前膜电位
 - v0.4：当 Watchdog4heart-BT 需要多 SS 单元级联时，迁移到 ESP-IDF
 - 迁移触发信号：Arduino 的 `analogReadResolution` / 定时器精度不够用
 
-## 6. 落地清单（v0.1 可执行）
+## 6. 参考实现与第三方代码管理（Project Tarski → aicu-ss-ref-tarski）
+
+AICU-SS 标准本身不含实现，但制定标准需要至少一个可工作的参考实现来印证抽象。经对比，Project Tarski（ETM-Code，Apache 2.0）与 AICU-SS 底层物理计算哲学一致，且其两块能力正好补上标准当前悬空的部分：**可编程模拟突触** 与 **硬件精确模拟器 / 训练链**。故采用"双仓隔离"方案将其作为参考实现来源，而非竞争对手。
+
+**管理规则（决策 D9）**：
+- **双仓隔离**：标准仓（宪法，`specs/`）之外，Tarski 衍生代码独立置于 `aicu-ss-ref-tarski/` 参考实现仓（独立 git 仓库，不通过 submodule 混入标准核心）。主仓仅以 `doc/reference-tarski.md` 记录其作者、经历与作用。
+- **submodule 固定引入**：在 `aicu-ss-ref-tarski/` 内以 git submodule 引入上游 `Gilgamesh` / `Tarski-Emulator` / `Tarski-Schematics`，并 **pin 到固定 commit**（上游重构频繁，禁止跟踪 `origin/main`）。命令与 pin 要求见该仓 `README.md` / `DERIVED.md`。
+- **许可证合规**：上游全家 Apache 2.0，与 AICU-SS 同许可证、无传染性。采用义务：保留上游 `LICENSE`；保留/追加 `NOTICE`（署 ETM-Code / Eoghan Collins / Mateusz Brucki + 原仓链接）；改动文件标注"改了什么"；不得用 "Tarski / Gilgamesh" 名称或商标暗示其背书。
+- **PoC 验证义务**：上游官方自评"这是概念验证（PoC），不是成品"——端到端 MNIST 尚未在板子跑通，精度/功耗数字来自训练模型 + 硬件精确模拟器，**非 bench 实测**。作为"参考"采纳，**必须独立验证**，不得当作已验证模块直接进标准。
+
+**与标准的映射**：
+
+| Tarski 能力 | AICU-SS 标准 | 状态 |
+|---|---|---|
+| 模拟 LIF 神经元（RC + 比较器） | `specs/aicu_neuron_interface.h` | 印证（D2 原语） |
+| 电流镜可编程突触 {−7…+7} | `specs/aicu_synapse_interface.h` | 本次新建（见第 7 节落地项 14） |
+| 模拟 NPU（异构计算单元） | aicu-bus 纳管的异构单元 | 架构示意 |
+
+## 7. 落地清单（v0.1 可执行）
 
 | # | 交付 | 目标 |
 |---|------|------|
@@ -125,5 +144,6 @@ float aic_hal_read_membrane(void);        // （推荐）观测当前膜电位
 | 11 | 新建 `doc/SchematicDiagram.md` 说明 ss-balance-v1 电路 | 补建 |
 | 12 | 新建 `tools/ss-sim/` PC 端 SS 行为模拟器（纯 C 实现 `aic_hal_*`） | 零硬件门槛 |
 | 13 | commit `refactor: align repo to ADR-001 v2 dual-track model` + `git tag v0.1.0` | 发布 |
+| 14 | 建立 `aicu-ss-ref-tarski/` 参考实现仓（git init + 骨架 README/NOTICE/DERIVED/.gitmodules/synapse_ref/emulator_ref）+ `doc/reference-tarski.md`（双仓方案） | 参考实现基线（已完成） |
 
 **验收标准**：见 `DEVELOPMENT_PLAN.md` 1.1.4 节。

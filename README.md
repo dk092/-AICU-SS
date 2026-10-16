@@ -206,6 +206,15 @@ Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid
    - **内容**：展示如何基于上述标准，构建一个具体的“心率硬件看门狗”。包含 CC2540/ESP32 的硬件抽象层实现、应用逻辑，是标准的最佳实践范例。
 
      `| EN: Content: Demonstrates how to build a concrete "Heart Rate Hardware Watchdog" based on the above standards. Includes HAL implementations for CC2540/ESP32 and application logic, serving as a best-practice example of the standard.`
+3. **[aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski)** （第三方参考实现）
+
+   `| EN: (Third-Party Reference Implementation)`
+   - **定位**：**Project Tarski 衍生参考实现仓**（Apache 2.0，原作者 ETM-Code / Eoghan Collins / Mateusz Brucki）。用于印证 AICU-SS 标准中的“模拟 LIF 神经元 + 可编程模拟突触”抽象，并提供硬件精确模拟器 / 训练链参考。
+
+     `| EN: Position: A derived reference implementation repository of Project Tarski (Apache 2.0, original authors ETM-Code / Eoghan Collins / Mateusz Brucki). It validates the "analog LIF neuron + programmable analog synapse" abstraction in AICU-SS standards and provides a hardware-exact emulator / training-chain reference.`
+   - **内容**：通过 git submodule 固定引入上游 Gilgamesh / Tarski-Emulator / Tarski-Schematics（pin 到固定 commit），派生实现位于 `synapse_ref/` 与 `emulator_ref/`。其作者经历、项目经历与在 AICU-SS 中的作用详见 [doc/reference-tarski.md](doc/reference-tarski.md)。
+
+     `| EN: Content: Pins upstream Gilgamesh / Tarski-Emulator / Tarski-Schematics via git submodule (fixed commit); derived implementations live in synapse_ref/ and emulator_ref/. See doc/reference-tarski.md for the authors' background, project history, and its role in AICU-SS.`
 
 ***
 
