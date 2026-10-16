@@ -4,6 +4,42 @@
 >   必须在 Linux / macOS / WSL 上执行才能验证。本文档先锁定预期结果
 >   和解除阻塞后的执行步骤清单。
 
+## ⚡ 云电脑任务清单（复制到云电脑上直接执行）
+
+```bash
+# 1. clone 最新代码（或 git pull）
+git clone gitee.com:chider/AICU-SS.git
+cd aicu-ss
+
+# 2. 编译 ss-sim 动态库
+cd tools/ss-sim
+make lib
+ls -la libss-sim.so        # 确认生成
+
+# 3. 编译 cert-suite
+make cert
+ls -la cert-suite           # 确认生成
+
+# 4. 运行 cert-suite，加载 ss-sim 动态库
+./cert-suite --impl ./libss-sim.so
+
+# 5. 预期输出（三项全 PASS）
+#    T1 阶跃: PASS   spike_delay=15.2ms, expected=15.0ms, error=1.3%
+#    T2 正弦: PASS   spike_interval=1003ms, expected=1000ms, error=0.3%
+#    T3 权重钳制: PASS
+#    ALL 3/3 TESTS PASSED
+
+# 6. 如果 T2 失败，记录实际 spike_interval 值
+#    （已知潜在 bug：cert_runner.c 期望 1000ms 间隔，但正弦可能每周期扫两次 threshold
+#     → 实际 500ms 间隔。跑完再决定修 cert_runner.c 还是改刺激参数）
+
+# 7. 如果 cert-suite 加载失败，用 nm 确认动态库导出了正确符号：
+nm -D libss-sim.so | grep -E 'aic_hal|aic_syn_hal'
+#    应该看到 9 个 T 符号（5 个 aic_hal_* + 4 个 aic_syn_hal_*）
+
+# 8. 把 T1-T3 输出贴回来，我们在本地修
+```
+
 ## 1. 测试清单
 
 | 项号 | 测试项                      | 预期结果                                    | 误差容限    |
