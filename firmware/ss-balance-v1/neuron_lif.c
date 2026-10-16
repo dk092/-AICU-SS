@@ -19,6 +19,7 @@ static float voltage_to_current(float voltage, float tau) {
 
 void aic_lif_init_state(aic_lif_state *st, const struct aic_neuron_cfg *cfg, float dt) {
     st->cfg = *cfg;
+    if (st->cfg.tau <= 0.0f) st->cfg.tau = 0.01f;
     st->membrane = cfg->reset_level;
     st->v_rest = 0.0f;
     st->dt = (dt > 0.0f) ? dt : 0.001f;
