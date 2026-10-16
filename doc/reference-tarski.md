@@ -56,6 +56,11 @@ Project Tarski 在 AICU-SS 体系里扮演三个角色：
 - 必须 **pin 到固定 commit**（上游重构频繁），且只引入真正需要的子仓（Gilgamesh / Tarski-Emulator / Tarski-Schematics），不要拉整个锚仓。
 - 它是 **PoC / 未成品**，精度来自模拟器而非 bench 实测——作为"参考"采纳，必须**独立验证**，不能当作已验证模块。
 
+### 状态（2026-10-16）
+- `aicu-ss-ref-tarski` 已 git init 并提交骨架；三个上游子仓已通过 git submodule **pin 到固定 commit**（Gilgamesh `2dfa952` / Tarski-Emulator `051da0f` / Tarski-Schematics `66de881`）。
+- 对应宪法印证：`specs/aicu_synapse_interface.h`（可编程突触）已起草；`specs/aicu_neuron_interface.h`（LIF 神经元）待创建文件。
+- 仍为 PoC 参考、未成品；独立验证义务不变。
+
 ## 6. 参考链接
 - 项目主页：https://eoghancollins.com/projects/tarski/
 - 锚仓：https://github.com/ETM-Code/Project-Tarski

@@ -147,3 +147,37 @@ AICU-SS 标准本身不含实现，但制定标准需要至少一个可工作的
 | 14 | 建立 `aicu-ss-ref-tarski/` 参考实现仓（git init + 骨架 README/NOTICE/DERIVED/.gitmodules/synapse_ref/emulator_ref）+ `doc/reference-tarski.md`（双仓方案） | 参考实现基线（已完成） |
 
 **验收标准**：见 `DEVELOPMENT_PLAN.md` 1.1.4 节。
+
+## 8. 进度追踪（v0.1 快照 · 2026-10-16）
+
+> 纳入 aicu-ss-ref-tarski 子仓（Tarski 三仓 pin @ 固定 commit）后，标准/参考层得到实质补充；但 v0.1 工程重构主体仍未启动。详见 `DEVELOPMENT_PLAN.md` 第 8 节与 `STRATEGIC_ROADMAP.md` 5.1.1。
+
+### 8.1 已完成（已提交）
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 双仓方案 + aicu-ss-ref-tarski 骨架 + 子仓 pin | ✅ | 落地清单第 14 项；参考仓 commit 3206837 |
+| doc/reference-tarski.md（作者/经历/作用） | ✅ | 主仓 c5806eb |
+| ADR-001 §6 参考实现管理 + D9 | ✅ | 主仓 0c5bef1 |
+| **specs/aicu_synapse_interface.h（新宪法原语：可编程突触）** | ✅ | 计划外补充；补齐标准悬空的"突触"层，印证自 Tarski 电流镜突触 |
+| README 项目构成交叉引用 | ✅ | 主仓 0c5bef1 |
+
+### 8.2 仍待办（v0.1 工程重构，基本未动）
+| 项（落地清单 1–13 / DEVELOPMENT_PLAN v0.1） | 状态 |
+|---|---|
+| S-01 创建 specs/aicu_neuron_interface.h（宪法核心，目前仅 ADR §4 草案，文件未建） | ❌ 未创建 |
+| S-02 创建 specs/aicu_hal.h 总入口 | ❌ 未创建 |
+| S-03 将 specs/aicu_bal.h 降为 firmware 应用头 | ⚠️ 仍在 specs/ |
+| S-04 删除 specs/aicu_features.h | ⚠️ 仍在 specs/ |
+| F-01~F-03 firmware/ss-balance-v1 重构 + 真实 bal_weigh | ❌ 未做 |
+| H-01 hardware/ss-balance-v1 KiCad 补实 | ❌ 空壳 |
+| D-01 README 重写（LICENSE 链接仍错、引用不存在文件） | ❌ 未改 |
+| D-02 删除旧 doc/Readme.md | ⚠️ 仍存在 |
+| D-03 补建 doc/SchematicDiagram.md | ❌ 未建 |
+| D-04 删除孤儿 core/、reference_impl/ | ⚠️ 仍 untracked |
+| 首次 git tag v0.1.0 + Gitee Release | ❌ 未打 |
+
+### 8.3 进度判断
+- 架构/治理层：≈ 90%（ADR v2 完整、双仓落地、参考实现治理明确）。
+- 宪法文件落地：突触 ✅ / 神经元 ❌ / hal 入口 ❌ ≈ 1/3。
+- v0.1 工程重构：≈ 5%（几乎未启动）。
+- **v0.1 里程碑整体完成度 ≈ 25–30%**。纳入子仓把"参考实现/工具链"从 0 拉到可用，但宪法核心文件（神经元）与工程清理仍是主体未完工作。
