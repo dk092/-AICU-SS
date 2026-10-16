@@ -15,6 +15,9 @@
 // 文件风格：参考 firmware/ss-balance-v1/neuron_lif.c，中文文件头，英文函数注释。
 
 #include <stdint.h>
+#include <math.h>
+#include <stdlib.h>
+#include <time.h>
 #include "aicu_neuron_interface.h"
 
 // ===== 多实例复用接口 =====
@@ -27,6 +30,69 @@ typedef struct {
     float dt;                   // 离散步长 (s)
     int   spiked;               // 上一步是否发放（观测用）
 } aic_ss_neuron_state;
+
+// ---- Device Mismatch（不进 specs/ 宪法，属于 PC 模拟器扩展）----
+// 模拟硬件制造公差：
+//   - τ（膜电位时间常数）：±5% 高斯抖动
+//   - threshold（比较器阈值）：±10mV 抖动 + 比较器失调 ±5mV
+//   - reset_level：±2% 抖动（影响复位后的膜电位基线）
+//   - dt 不抖动（是仿真参数，不是物理硬件参数）
+
+// 简易 Box-Muller 生成高斯随机数（均值 0、标准差 1）
+static float gauss_rand(void) {
+    float u1 = (float)(rand() + 1) / (float)RAND_MAX;
+    float u2 = (float)(rand() + 1) / (float)RAND_MAX;
+    return sqrtf(-2.0f * logf(u1)) * cosf(2.0f * 3.14159265358979f * u2);
+}
+
+// Mismatch 配置（初始全 0，ss-sim 不开 mismatch 时行为和之前完全一致）
+static struct {
+    float tau_stddev;        // τ 高斯抖动标准差（相对值，如 0.05 表示 ±5%）
+    float threshold_mv;      // threshold 失调（mV，如 10.0f 表示 ±10mV）
+    float threshold_ov_mv;   // 比较器失调（mV，如 5.0f）
+    float reset_pct;         // reset_level 抖动百分比（如 0.02 表示 ±2%）
+    int   enabled;           // 0 = 关闭（默认，完全向后兼容）
+    unsigned int seed;       // 随机种子（0 = 自动用 time，用于复现实验结果）
+} g_mismatch = {0};
+
+// 对外函数：ss-sim 主程序调用开启 mismatch（不进 specs/ 宪法）
+void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
+                         float threshold_ov_mv, float reset_pct,
+                         unsigned int seed) {
+    g_mismatch.tau_stddev      = tau_stddev;
+    g_mismatch.threshold_mv    = threshold_mv;
+    g_mismatch.threshold_ov_mv = threshold_ov_mv;
+    g_mismatch.reset_pct       = reset_pct;
+    g_mismatch.enabled         = (tau_stddev > 0.0f || threshold_mv > 0.0f
+                                || threshold_ov_mv > 0.0f || reset_pct > 0.0f);
+    g_mismatch.seed            = seed;
+    if (g_mismatch.enabled) {
+        srand(seed ? (int)seed : (int)time(NULL));
+    }
+}
+
+// 内部：在 aic_ss_neuron_init_state 里注入一次 mismatch
+static void apply_mismatch(aic_ss_neuron_state *st) {
+    if (!g_mismatch.enabled) return;
+
+    // τ 抖动（相对值）：cfg.tau *= 1 + gauss() * tau_stddev
+    if (g_mismatch.tau_stddev > 0.0f) {
+        st->cfg.tau *= (1.0f + gauss_rand() * g_mismatch.tau_stddev);
+        if (st->cfg.tau <= 0.0001f) st->cfg.tau = 0.0001f;  // 防止 τ 太离谱
+    }
+
+    // threshold 抖动（绝对值 mV + 比较器失调 mV）
+    float th_offset = 0.0f;
+    if (g_mismatch.threshold_mv > 0.0f)    th_offset += gauss_rand() * g_mismatch.threshold_mv    * 0.001f;
+    if (g_mismatch.threshold_ov_mv > 0.0f) th_offset += gauss_rand() * g_mismatch.threshold_ov_mv * 0.001f;
+    st->cfg.threshold += th_offset;
+
+    // reset_level 抖动
+    if (g_mismatch.reset_pct > 0.0f) {
+        st->cfg.reset_level *= (1.0f + gauss_rand() * g_mismatch.reset_pct);
+    }
+    st->membrane = st->cfg.reset_level;  // reset 也要跟着 reset_level 抖
+}
 
 // 把输入电压换算成注入电流，使稳态 membrane ≈ voltage。
 static float aic_ss_voltage_to_current(float voltage, float tau) {
@@ -50,6 +116,7 @@ static void aic_ss_neuron_init_state(aic_ss_neuron_state *st,
     st->v_rest = 0.0f;
     st->dt = (dt > 0.0f) ? dt : 0.001f;
     st->spiked = 0;
+    apply_mismatch(st);  // 注入硬件制造公差（若开启）
 }
 
 // 推进一步：Euler 积分膜电位，返回当前 membrane。

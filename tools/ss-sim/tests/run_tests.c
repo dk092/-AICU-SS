@@ -19,6 +19,7 @@
 #include "test_neuron.c"
 #include "test_synapse.c"
 #include "test_ringbuf.c"
+#include "test_mismatch.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -26,6 +27,7 @@ int main(void) {
     test_neuron_all();
     test_synapse_all();
     test_ringbuf_all();
+    test_mismatch_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);

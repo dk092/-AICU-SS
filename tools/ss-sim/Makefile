@@ -35,7 +35,7 @@ lib: libss-sim.so
 
 libss-sim.so: $(HAL_SRCS)
 	$(CC) $(CFLAGS) $(INCLUDES) -DAIC_BUILD_DLL -shared -fPIC \
-	    $(HAL_SRCS) -o $@
+	    $(HAL_SRCS) -lm -o $@
 
 # --- cert-suite（动态加载 libss-sim.so）---
 cert: $(CERT_SRCS)

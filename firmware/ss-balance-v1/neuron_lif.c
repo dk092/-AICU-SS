@@ -5,6 +5,7 @@
 // 从而阈值判决等价于"输入是否超过 threshold"。
 
 #include "neuron_lif.h"
+#include "mismatch.h"
 
 // 全局单神经元实例（满足宪法 aic_hal_* 契约）
 static aic_lif_state g;
@@ -24,6 +25,7 @@ void aic_lif_init_state(aic_lif_state *st, const struct aic_neuron_cfg *cfg, flo
     st->v_rest = 0.0f;
     st->dt = (dt > 0.0f) ? dt : 0.001f;
     st->spiked = 0;
+    aic_lif_apply_mismatch(st);  // 注入硬件制造公差（若开启）
 }
 
 float aic_lif_step(aic_lif_state *st, float i_in) {

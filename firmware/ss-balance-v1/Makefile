@@ -10,7 +10,7 @@ CC       ?= gcc
 CFLAGS   := -std=c99 -Wall -Wextra -O2
 INCLUDES := -I ../../specs
 
-HAL_SRCS := neuron_lif.c synapse_mock.c
+HAL_SRCS := neuron_lif.c synapse_mock.c mismatch.c
 
 .PHONY: all lib cert test clean
 
@@ -21,7 +21,7 @@ lib: libss-ref.so
 
 libss-ref.so: $(HAL_SRCS)
 	$(CC) $(CFLAGS) $(INCLUDES) -DAIC_BUILD_DLL -shared -fPIC \
-	    $(HAL_SRCS) -o $@
+	    $(HAL_SRCS) -lm -o $@
 
 # ---- cert-suite（动态加载 libss-ref.so）----
 cert: libss-ref.so

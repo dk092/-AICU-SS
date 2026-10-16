@@ -26,6 +26,11 @@
 
 #include "net_load.h"
 
+// ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
+extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
+                                float threshold_ov_mv, float reset_pct,
+                                unsigned int seed);
+
 // ---- 参数默认值 ----
 
 #define SIM_DT_DEFAULT        0.001f   // 仿真步长 1ms
@@ -76,13 +81,32 @@ typedef struct {
     float       bpm;
     float       threshold_override;  // < 0 = 不覆盖
     int         show_help;
+
+    // ---- Device Mismatch（硬件制造公差模拟，非宪法）----
+    int         mismatch_enable;     // 1 = 开启制造公差模拟
+    int         mismatch_seed;       // 0 = 自动（用 time）
+    float       mismatch_tau;        // τ 相对抖动标准差（默认 0.05）
+    float       mismatch_thresh_mv;  // threshold mV 抖动（默认 10.0）
+    float       mismatch_ov_mv;      // 比较器失调 mV（默认 5.0）
+    float       mismatch_reset_pct;  // reset_level 百分比抖动（默认 0.02）
 } cli_args_t;
+
+// mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
+#define MISMATCH_DEFAULT_TAU       0.05f
+#define MISMATCH_DEFAULT_THRESH_MV 10.0f
+#define MISMATCH_DEFAULT_OV_MV     5.0f
+#define MISMATCH_DEFAULT_RESET_PCT 0.02f
 
 static int parse_args(int argc, char **argv, cli_args_t *a) {
     memset(a, 0, sizeof(*a));
     a->duration          = SIM_DURATION_DEFAULT;
     a->bpm               = HEART_BPM_DEFAULT;
     a->threshold_override = -1.0f;
+    // mismatch 默认公差（先存默认值，--mismatch 出现时才真正启用）
+    a->mismatch_tau       = MISMATCH_DEFAULT_TAU;
+    a->mismatch_thresh_mv = MISMATCH_DEFAULT_THRESH_MV;
+    a->mismatch_ov_mv     = MISMATCH_DEFAULT_OV_MV;
+    a->mismatch_reset_pct = MISMATCH_DEFAULT_RESET_PCT;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -96,6 +120,18 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->bpm = (float)atof(argv[++i]);
         } else if (strcmp(p, "--threshold") == 0 && i + 1 < argc) {
             a->threshold_override = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--mismatch") == 0) {
+            a->mismatch_enable = 1;
+        } else if (strcmp(p, "--mismatch-seed") == 0 && i + 1 < argc) {
+            a->mismatch_seed = atoi(argv[++i]);
+        } else if (strcmp(p, "--mismatch-tau") == 0 && i + 1 < argc) {
+            a->mismatch_tau = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--mismatch-thresh-mv") == 0 && i + 1 < argc) {
+            a->mismatch_thresh_mv = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--mismatch-ov-mv") == 0 && i + 1 < argc) {
+            a->mismatch_ov_mv = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--mismatch-reset-pct") == 0 && i + 1 < argc) {
+            a->mismatch_reset_pct = (float)atof(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -114,6 +150,13 @@ static void print_help(void) {
     printf("  --threshold <V>        覆盖所有神经元的 threshold（缺省由网络定义）\n");
     printf("  --raster <path>        Spike Raster CSV 输出路径（缺省 stdout）\n");
     printf("  -h, --help             显示本帮助\n");
+    printf("\n制造公差模拟（不进入 AICU-Ready 宪法，仅 ss-sim 扩展）：\n");
+    printf("  --mismatch                 开启硬件制造公差模拟（使用默认值）\n");
+    printf("  --mismatch-seed <int>      固定随机种子（0 = 自动用 time，用于复现）\n");
+    printf("  --mismatch-tau <float>     τ 相对抖动标准差（缺省 0.05，即 ±5%%）\n");
+    printf("  --mismatch-thresh-mv <mV>  threshold 抖动（缺省 10.0mV）\n");
+    printf("  --mismatch-ov-mv <mV>      比较器失调（缺省 5.0mV）\n");
+    printf("  --mismatch-reset-pct <pct> reset_level 抖动百分比（缺省 0.02，即 ±2%%）\n");
 }
 
 // ---- 简易 spike 环形缓冲（避免用动态数组）----
@@ -162,6 +205,21 @@ int main(int argc, char **argv) {
     }
 
     printf("[仿真] duration=%.1fs  bpm=%.1f\n\n", args.duration, args.bpm);
+
+    // --- 2.5 制造公差模拟（在 HAL init 之前开启，init_state 时注入）---
+    if (args.mismatch_enable) {
+        printf("[Mismatch] 开启制造公差模拟:\n");
+        printf("    tau_stddev=%.4f  threshold_mv=%.1f  threshold_ov_mv=%.1f  reset_pct=%.4f\n",
+               args.mismatch_tau, args.mismatch_thresh_mv,
+               args.mismatch_ov_mv, args.mismatch_reset_pct);
+        if (args.mismatch_seed) printf("    seed=%d（固定，可复现）\n", args.mismatch_seed);
+        else                    printf("    seed=自动（time）\n");
+        aic_ss_set_mismatch(args.mismatch_tau, args.mismatch_thresh_mv,
+                            args.mismatch_ov_mv, args.mismatch_reset_pct,
+                            (unsigned int)args.mismatch_seed);
+    } else {
+        aic_ss_set_mismatch(0, 0, 0, 0, 0);  // 确保关闭（向后兼容）
+    }
 
     // --- 3. 配置 HAL（v0.1 全局单实例模式，使用第一个神经元的配置）---
     aic_hal_init(&net.neuron_cfgs[0]);
