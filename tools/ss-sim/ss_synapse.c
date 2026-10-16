@@ -12,6 +12,12 @@
 //
 // 文件风格：参考 firmware/ss-balance-v1/synapse_mock.c，中文文件头。
 
+// 注意：本文件被 ss_net.c / tests/run_tests.c 以 #include 方式编入其他翻译单元
+// （单 TU 技巧），因此带 include guard——直接编译时宏未定义、行为不变。
+
+#ifndef SS_SYNAPSE_C
+#define SS_SYNAPSE_C
+
 #include <stdint.h>
 #include "aicu_synapse_interface.h"
 
@@ -75,3 +81,5 @@ AIC_EXPORT int8_t aic_syn_hal_get_weight(void) {
 AIC_EXPORT void aic_syn_hal_set_weight(int8_t weight) {
     aic_ss_syn_set_weight(&g_synapse, weight);
 }
+
+#endif // SS_SYNAPSE_C

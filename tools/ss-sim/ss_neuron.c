@@ -14,6 +14,12 @@
 //
 // 文件风格：参考 firmware/ss-balance-v1/neuron_lif.c，中文文件头，英文函数注释。
 
+// 注意：本文件被 ss_net.c / tests/run_tests.c 以 #include 方式编入其他翻译单元
+// （单 TU 技巧），因此带 include guard——直接编译时宏未定义、行为不变。
+
+#ifndef SS_NEURON_C
+#define SS_NEURON_C
+
 #include <stdint.h>
 #include <math.h>
 #include <stdlib.h>
@@ -174,3 +180,5 @@ AIC_EXPORT void aic_hal_reset(void) {
 AIC_EXPORT float aic_hal_read_membrane(void) {
     return aic_ss_neuron_read(&g_neuron);
 }
+
+#endif // SS_NEURON_C

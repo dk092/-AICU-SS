@@ -12,7 +12,8 @@
 void test_network_fanin_propagation(void) {
     printf("  test_network_fanin_propagation\n");
 
-    // 构造 2 神经元网络：神经元 0 → 神经元 1（weight=+7, unit_current=0.5）
+    // 构造 2 神经元网络：神经元 0 → 神经元 1（weight=+7, unit_current=100.0）
+    // 单位约定见 ss_net.c：100 A/单位权重 ≈ 0.1 V/步膜电位 kicks，与外部驱动同标度
     struct ss_net net;
     memset(&net, 0, sizeof(net));
     net.neuron_count  = 2;
@@ -28,7 +29,7 @@ void test_network_fanin_propagation(void) {
     syns[0].pre_id       = 0;
     syns[0].post_id      = 1;
     syns[0].weight       = 7;
-    syns[0].unit_current = 0.5f;
+    syns[0].unit_current = 100.0f;
     net.synapses = syns;
 
     TEST_ASSERT(ss_net_init_states(&net) == 0);
@@ -78,9 +79,9 @@ void test_network_multilayer(void) {
     // 4 → 2 隐藏层（每个隐藏层接收全部 4 输入）
     // 2 → 1 输出层
     struct ss_syn_node syns[10] = {
-        {0, 4, 3, 1.0f}, {1, 4, 2, 1.0f}, {2, 4, -3, 1.0f}, {3, 4, 1, 1.0f},
-        {0, 5, -2, 1.0f}, {1, 5, 3, 1.0f}, {2, 5, 1, 1.0f}, {3, 5, 2, 1.0f},
-        {4, 6, 4, 1.0f}, {5, 6, 4, 1.0f}
+        {0, 4, 3, 100.0f}, {1, 4, 2, 100.0f}, {2, 4, -3, 100.0f}, {3, 4, 1, 100.0f},
+        {0, 5, -2, 100.0f}, {1, 5, 3, 100.0f}, {2, 5, 1, 100.0f}, {3, 5, 2, 100.0f},
+        {4, 6, 4, 100.0f}, {5, 6, 4, 100.0f}
     };
     net.synapses = syns;
 

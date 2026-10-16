@@ -337,7 +337,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 |---|------|------|------|
 | S5 | firmware/ss-balance-v1 重构为参考实现库 | ✅ **v0.4 完成** | 双 HAL 实现交叉验证：ss_neuron.c/ss_synapse.c（PC 版）+ neuron_lif.c/synapse_mock.c（固件版）均 **cert-suite 4/4 AICU-Ready**，所有数值完全一致（T1 11.0ms / T2 25 spike 周期 / 9.0ms 延迟）。tau≤0 钳制同步，T4b 无 NaN |
 | S6 | ss-sim 增加 device mismatch 模拟（±5% τ、±10mV threshold） | ✅ **v0.4 完成** | Box-Muller 高斯抖动 + `--mismatch` 命令行开关（seed 可复现）+ `test_mismatch.c` 100 trial；默认关闭（向后兼容：ss-sim 与固件双 HAL 均 cert-suite 4/4 AICU-Ready，数值与引入前一致 11.0ms / 25 spike / 9.0ms）；单测 23/23（mismatch 100 trial：spike_count 100/100、mean 0.011s、stddev 0.001s）；默认公差时序偏移亚毫秒级，放大公差标度正确 |
-| S7 | main.c 增加多神经元 SNN 模式（fan-in / fan-out） | ⚪ 未开始 | 4 输入 → 2 隐藏 → 1 输出，spatio-temporal 模式识别 |
+| S7 | main.c 增加多神经元 SNN 模式（fan-in / fan-out） | ✅ **v0.5 完成** | `ss_net.c` 网络引擎层：4 输入 → 2 隐藏 → 1 输出，`--mode network` / `--weight-file` JSON 双入口；事件驱动突触 + EPSP 衰减（突触后电流按膜时间常数指数衰减，时间总和）；修复 6 个 bug：① Makefile/CMake 把 HAL 实现与 ss_net.c 重复编入（符号双定义，构建即败）② run_tests.c 同一 TU 双 include ③ fan-in 标度失效（×tau 换算弱 2 个数量级 + 每步清零无时间总和 → 后神经元永不 spike；改为电流直注 + unit_current 重置 100.0 标度）④ net_load `next_object_key` 不消费 `}`（JSON 加载 100% 失败，潜伏 bug）⑤ raster off-by-one（幻影 0.000 行 + 末 spike 丢失）⑥ include guard/死代码/警告；验证：cert 4/4 数值不变（11.0ms / 25 spike / 9.0ms）、单测 36/36（network 13 断言含 fan-in 传播）、network 模式 7 神经元全 spike（143×4 / 91 / 130 / 312）、JSON 与内嵌网络统计一致、legacy 行为不变（150.3 bpm MATCH） |
 | S8 | 固件硬件 HAL mock 层（RC 延迟 + 比较器失调） | ⚪ 未开始 | `hal_mock.c`：Arduino 固件无硬件也能烧录验证 |
 
 ### S9–S12：宪法边界前瞻性验证（第三优先级）

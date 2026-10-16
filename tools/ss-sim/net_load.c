@@ -202,11 +202,14 @@ static int skip_array_and_count(char_source *cs) {
 
 // ---- 对象字段解析辅助 ----
 
-// 把 cs 停在 '{' 上，返回下一个键名（malloc 字符串），失败返回 NULL 且把 cs 停在 '}' 上。
+// 把 cs 停在 '{' 上，返回下一个键名（malloc 字符串），失败返回 NULL。
+// 对象字段耗尽（遇到 '}'）时返回 NULL 且**消费掉 '}'**——
+// 调用方的元素循环依赖这一点：退出内层键循环后，cs 必须已越过 '}'，
+// 否则外层数组循环会把 '}' 当作下一个元素导致解析失败。
 static char *next_object_key(char_source *cs) {
     cs_skip_ws(cs);
     if (cs_peek(cs) == ',') { cs->pos++; cs_skip_ws(cs); }
-    if (cs_peek(cs) == '}') return NULL;
+    if (cs_peek(cs) == '}') { cs->pos++; return NULL; }
     char *key = parse_string(cs);
     if (!key) return NULL;
     cs_skip_ws(cs);
@@ -252,7 +255,7 @@ static int skip_value(char_source *cs) {
 #define DEFAULT_TAU         0.01f
 #define DEFAULT_THRESHOLD   2.0f
 #define DEFAULT_RESET       0.0f
-#define DEFAULT_UNIT_CUR    1.0f
+#define DEFAULT_UNIT_CUR    100.0f
 
 int ss_net_load(const char *json_path, struct ss_net *net) {
     if (!json_path || !net) return -1;
@@ -308,7 +311,8 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
                 break;  // 出错会被主循环发现
             }
         }
-        cs = cs_peek;  // 预扫描走到底了，主解析直接复用这个位置
+        // 注意：预扫描只是数元素个数，cs_peek 已走到文件末尾——主解析
+        // 在第 7 步重新 cs_init 从头开始，这里不保留任何位置状态。
     }
 
     // 4. 神经元数 = neurons 数组长度（若没给就用 aicu_cfg 长度）
@@ -365,7 +369,17 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
                 cs_skip_ws(&cs);
                 if (!cs_expect(&cs, '{')) { free(key); free(json); return -1; }
 
-                struct aic_neuron_cfg cfg = net->neuron_cfgs[idx];   // 默认值起始
+                struct aic_neuron_cfg cfg;
+                if (idx < n_neurons) {
+                    cfg = net->neuron_cfgs[idx];   // 默认值起始
+                } else {
+                    // aicu_cfg 比 neurons 长（畸形文件）：用默认模板，
+                    // 避免越界读；下面写入处也有 idx < n_neurons 保护
+                    cfg.tau         = DEFAULT_TAU;
+                    cfg.threshold   = DEFAULT_THRESHOLD;
+                    cfg.reset_level = DEFAULT_RESET;
+                    cfg.dt          = 0.001f;
+                }
                 for (;;) {
                     char *k2 = next_object_key(&cs);
                     if (!k2) break;

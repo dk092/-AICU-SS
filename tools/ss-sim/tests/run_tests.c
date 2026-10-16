@@ -7,13 +7,13 @@
 // 先定义 AIC_BUILD_DLL 的反向——我们不构建动态库，所以让 AIC_EXPORT 为空
 // （aicu_export.h 在没定义 AIC_BUILD_DLL 时是 __declspec(dllimport)，
 // 但我们是单文件静态编译，这个符号根本不会被链接器看到，所以其实无所谓）
+//
+// ss_net.c 内部会 #include ss_neuron.c + ss_synapse.c（单 TU 技巧，为访问
+// static 多实例接口），因此这里**不能**再直接 include 那两个文件——否则同一
+// 翻译单元内符号双定义。ss_ringbuf.c 不被 ss_net.c 带入，需单独 include。
 
-#include "../ss_neuron.c"
-#include "../ss_synapse.c"
+#include "../ss_net.c"      // 带入 ss_neuron.c + ss_synapse.c + 网络引擎层
 #include "../ss_ringbuf.c"
-
-// ss_net.c 也在这个翻译单元里编译，这样 test_network.c 能调 ss_net 函数
-#include "../ss_net.c"
 
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
 // 注意：必须与实现源码编入同一个翻译单元——test_framework.h 的通过/失败

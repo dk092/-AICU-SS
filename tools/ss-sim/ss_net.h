@@ -32,18 +32,21 @@ void ss_net_free_states(struct ss_net *net);
 // 跑一步网络仿真。
 //   net:          已初始化状态的网络
 //   step:         当前时间步序号（0-based，预留，当前未使用）
-//   dt_s:         离散步长 (s)
+//   dt_s:         离散步长 (s)（预留，步长由各神经元 cfg.dt 携带）
 //   input_voltage: float[net->neuron_count]，每个神经元这一步的外部输入电压（V）
+//   fanin:        float[net->neuron_count]，每个神经元当前承受的突触后电流（A），
+//                 由 ss_net_run 维护；传 NULL 等效纯外部输入
 //   fire_count:   int[net->neuron_count]，输出：这一步每个神经元是否 spike（0 / 1）
 //
 // 工作流程（事件驱动突触）：
-//   1. 对每个神经元：计算积分步 feed_input → check_spike → 是否发放
-//   2. 这一步不处理 fan-in——fan-in 电流由调用方在上一轮 step 结束时
-//      根据 fire_count 算好、累加到下一轮的 input_voltage 里
+//   1. 对每个神经元：i_in = 外部输入/tau + fanin[i] → Euler 积分一步
+//   2. fan-in 电流的生命周期由 ss_net_run 管理：spike 时注入、
+//      随后按膜时间常数指数衰减（EPSP 时间总和）
 //
 // 返回这一步总 spike 数。
 int ss_net_step(struct ss_net *net, int step, float dt_s,
-                const float *input_voltage, int *fire_count);
+                const float *input_voltage, const float *fanin,
+                int *fire_count);
 
 // 跑完整网络仿真。
 //   net:         已加载 + 已初始化状态

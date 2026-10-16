@@ -27,10 +27,13 @@ CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 
 all: sim lib cert
 
-# --- 主程序（链接静态 HAL 实现 + 网络引擎层）---
-# ss_net.c 只编进主程序，不编进 libss-sim.so（否则 aic_hal_* 符号重复）
+# --- 主程序（静态链接 HAL 实现，经 ss_net.c 单 TU 编入）---
+# 注意：ss_net.c 内部 #include 了 ss_neuron.c + ss_synapse.c（单 TU 技巧，
+# 为访问 static 多实例接口），因此 HAL 全局符号（aic_hal_* 等）由 ss_net.c
+# 所在翻译单元唯一提供——**不能**再单独编 $(HAL_SRCS)，否则链接期符号重复定义。
+# $(HAL_SRCS) 保留在依赖列表里：HAL 实现改动也要触发主程序重编。
 sim: $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS)
-	$(CC) $(CFLAGS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
+	$(CC) $(CFLAGS) $(INCLUDES) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
 
 # --- 动态库（仅 HAL 实现，AIC_BUILD_DLL 打开符号导出）---
 lib: libss-sim.so

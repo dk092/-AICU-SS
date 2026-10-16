@@ -35,7 +35,7 @@ AICU-SS 的"宪法级原语"只有两个：**神经元**（膜电位 LIF）和 *
     { "id": 0, "label": "channel_0" }
   ],
   "synapses": [
-    { "id": 0, "pre": 0, "post": 1, "weight": 3, "unit_current": 0.001 }
+    { "id": 0, "pre": 0, "post": 1, "weight": 3, "unit_current": 100.0 }
   ]
 }
 ```
@@ -66,7 +66,7 @@ AICU-SS 的"宪法级原语"只有两个：**神经元**（膜电位 LIF）和 *
 | `pre` | int | 前神经元 `id` |
 | `post` | int | 后神经元 `id` |
 | `weight` | int | 权重 ∈ **[-7, +7]**（超出会被 loader 钳制） |
-| `unit_current` | float | 单位权重对应的注入电流 (A) |
+| `unit_current` | float | 单位权重对应的注入电流 (A)。仿真器电流标度由神经元输入路径确立（外部驱动 v V → I = v/tau A，如 2.8 V @ τ=0.01 s → 280 A），推荐取 **100.0**：单个突触事件 ≈ 0.1 V/步的膜电位 kicks，与外部驱动同量级；过小（如 0.001）的突触电流对膜电位无可见影响 |
 
 ### 2.2 示例：ss-balance-v1 8 路天平
 
@@ -96,14 +96,14 @@ AICU-SS 的"宪法级原语"只有两个：**神经元**（膜电位 LIF）和 *
     { "id": 7, "label": "channel_7" }
   ],
   "synapses": [
-    { "id": 0, "pre": 0, "post": 0, "weight": 1, "unit_current": 1.0 },
-    { "id": 1, "pre": 1, "post": 1, "weight": 1, "unit_current": 1.0 },
-    { "id": 2, "pre": 2, "post": 2, "weight": 1, "unit_current": 1.0 },
-    { "id": 3, "pre": 3, "post": 3, "weight": 1, "unit_current": 1.0 },
-    { "id": 4, "pre": 4, "post": 4, "weight": 1, "unit_current": 1.0 },
-    { "id": 5, "pre": 5, "post": 5, "weight": 1, "unit_current": 1.0 },
-    { "id": 6, "pre": 6, "post": 6, "weight": 1, "unit_current": 1.0 },
-    { "id": 7, "pre": 7, "post": 7, "weight": 1, "unit_current": 1.0 }
+    { "id": 0, "pre": 0, "post": 0, "weight": 1, "unit_current": 100.0 },
+    { "id": 1, "pre": 1, "post": 1, "weight": 1, "unit_current": 100.0 },
+    { "id": 2, "pre": 2, "post": 2, "weight": 1, "unit_current": 100.0 },
+    { "id": 3, "pre": 3, "post": 3, "weight": 1, "unit_current": 100.0 },
+    { "id": 4, "pre": 4, "post": 4, "weight": 1, "unit_current": 100.0 },
+    { "id": 5, "pre": 5, "post": 5, "weight": 1, "unit_current": 100.0 },
+    { "id": 6, "pre": 6, "post": 6, "weight": 1, "unit_current": 100.0 },
+    { "id": 7, "pre": 7, "post": 7, "weight": 1, "unit_current": 100.0 }
   ]
 }
 ```

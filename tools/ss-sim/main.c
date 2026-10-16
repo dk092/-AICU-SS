@@ -60,7 +60,7 @@ static void build_default_network(struct ss_net *net) {
         default_syns[i].pre_id       = i;
         default_syns[i].post_id      = i;
         default_syns[i].weight       = 1;
-        default_syns[i].unit_current = 1.0f;
+        default_syns[i].unit_current = 100.0f;
     }
 }
 
@@ -103,7 +103,7 @@ static void build_network_4in_fanin(struct ss_net *net) {
     net4in_syns[9].pre_id = 5; net4in_syns[9].post_id = 6; net4in_syns[9].weight = 4;
 
     for (int j = 0; j < 10; j++) {
-        net4in_syns[j].unit_current = 1.0f;
+        net4in_syns[j].unit_current = 100.0f;
     }
 }
 
@@ -261,9 +261,12 @@ static int run_legacy_mode(const cli_args_t *args, struct ss_net *net) {
                        spike_total, t_s, aic_hal_read_membrane(), v_in);
             }
 
-            if (spike_total < MAX_SPIKES) {
-                spike_buf[spike_total].timestamp_s = t_s;
-                spike_buf[spike_total].neuron_id   = 0;
+            // spike_total 已在上面自增，buffer 按 spike_total-1 索引
+            // （原先按 spike_total 索引：buffer[0] 永不写入 → raster 首行幻影 0.000，
+            //  且第 MAX_SPIKES 个真实 spike 被丢弃）
+            if (spike_total <= MAX_SPIKES) {
+                spike_buf[spike_total - 1].timestamp_s = t_s;
+                spike_buf[spike_total - 1].neuron_id   = 0;
             }
         }
     }
@@ -382,9 +385,10 @@ int main(int argc, char **argv) {
     printf("===== AICU-SS PC Simulator v0.5.0 =====\n\n");
 
     // --- 1. 加载网络 ---
+    // 注：内嵌网络（build_default_network / build_network_4in_fanin）的内存是
+    // 文件级静态数组，退出时不需要 free；只有 JSON 加载的网络需要 ss_net_free。
     struct ss_net net;
     int   net_loaded_from_json = 0;
-    int   net_is_static = 0;  // 1 = 内嵌静态网络（不调用 ss_net_free）
     if (args.weight_file) {
         printf("[加载] 权重文件: %s\n", args.weight_file);
         if (ss_net_load(args.weight_file, &net) != 0) {
@@ -395,11 +399,9 @@ int main(int argc, char **argv) {
     } else if (args.mode == MODE_NETWORK) {
         printf("[加载] 使用内嵌 fan-in/fan-out 网络 (4in→2hid→1out)\n");
         build_network_4in_fanin(&net);
-        net_is_static = 1;
     } else {
         printf("[加载] 使用内嵌默认网络 (8 路天平, legacy 全局单实例模式)\n");
         build_default_network(&net);
-        net_is_static = 1;
     }
 
     ss_net_print(&net);
@@ -441,7 +443,7 @@ int main(int argc, char **argv) {
 
         struct aic_synapse_cfg scfg;
         scfg.weight       = 1;
-        scfg.unit_current = 1.0f;
+        scfg.unit_current = 100.0f;
         if (net.synapse_count > 0) {
             int pick = 0;
             for (int i = 0; i < net.synapse_count; i++) {

@@ -31,18 +31,17 @@ set_target_properties(ss-sim PROPERTIES
     VISIBILITY_INLINES_HIDDEN OFF
 )
 
-# ---- 主程序（应用层 + 网络引擎层，静态编进 ss_neuron.c/ss_synapse.c/ss_net.c）----
+# ---- 主程序（应用层 + 网络引擎层）----
 # 注意：目标名必须与动态库目标 ss-sim 区分（CMake 不允许重名），
 # 通过 OUTPUT_NAME 保持产出二进制名为 ss-sim。
-# ss_net.c **不**进 SHARED ss-sim 目标（否则 aic_hal_* 符号重复），
-# 只编进 ss-sim-app 主程序。
+# ss_net.c 内部 #include ss_neuron.c + ss_synapse.c（单 TU 技巧），
+# HAL 符号由 ss_net.c 所在 TU 唯一提供，**不能**在此再列 ss_neuron.c /
+# ss_synapse.c（否则 aic_hal_* 符号重复定义，与 Makefile sim 目标同理）。
 add_executable(ss-sim-app
     main.c
     net_load.c
     ss_ringbuf.c
     ss_net.c
-    ss_neuron.c
-    ss_synapse.c
 )
 target_include_directories(ss-sim-app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../specs

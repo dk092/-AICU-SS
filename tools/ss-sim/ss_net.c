@@ -68,20 +68,25 @@ void ss_net_free_states(struct ss_net *net) {
 }
 
 // ---- ss_net_step：一步网络仿真 ----
+//   fanin: float[net->neuron_count]，每个神经元当前承受的突触后电流 (A)，
+//          由 ss_net_run 维护（上一步 spike 注入、之后按膜时间常数衰减）。
+//          传 NULL 等效纯外部输入（用于单神经元场景）。
 int ss_net_step(struct ss_net *net, int step, float dt_s,
-                const float *input_voltage, int *fire_count) {
-    (void)step;  // 预留参数
+                const float *input_voltage, const float *fanin,
+                int *fire_count) {
+    (void)step;    // 预留参数
+    (void)dt_s;    // 步长已由各神经元 cfg.dt 携带，此处不使用
     if (!net || !input_voltage || !fire_count) return 0;
     if (!net->neurons) return 0;
 
     int total_fires = 0;
 
     for (int i = 0; i < net->neuron_count; i++) {
-        // 电压 → 电流：I_in = v / tau（与 aic_ss_voltage_to_current 一致）
+        // 外部输入电压 → 电流（与 aic_ss_voltage_to_current 一致），
+        // 再加上突触后电流 fanin[i]（单位 A，直接进膜电位积分器）
         float tau = net->neurons[i].cfg.tau;
         if (tau <= 0.0f) tau = 1.0f;
-        float v = input_voltage[i];
-        float i_in = v / tau;
+        float i_in = input_voltage[i] / tau + (fanin ? fanin[i] : 0.0f);
 
         aic_ss_neuron_step(&net->neurons[i], i_in);
 
@@ -94,15 +99,20 @@ int ss_net_step(struct ss_net *net, int step, float dt_s,
 
 // ---- ss_net_run：完整网络仿真 ----
 //
-// fan-in 传播策略：
-//   step N 开头：input = 外部输入（input_fn） + 上一轮积累的 fanin[N-1] × tau
-//   step N 中间：ss_net_step → fire_count
-//   step N 末尾：根据 fire_count 计算这一步产生的 fanin[N]
-//                fanin[N][post] += weight × unit_current（若 pre 在 step N spike 了）
-//   step N+1 开头：fanin[N] × tau 累加到 input_voltage
+// fan-in 传播策略（事件驱动突触 + EPSP 衰减）：
+//   step N 开头：input_voltage[i] = 外部输入（input_fn）
+//   step N 中间：ss_net_step → i_in = 外部输入/tau + fanin[i] → fire_count
+//   step N 末尾：fanin[i] 先按膜时间常数衰减（fanin *= 1 - dt/tau），
+//                再根据 fire_count 累加本步 spike 的注入
+//                （fanin[post] += weight × unit_current，若 pre 在 step N spike）
 //
-// 电流 → 电压换算：v_in = I_in × tau
-//   因为 ss_net_step 内部会 v/tau → I，和 fanin × tau 抵消回去。
+// 单位约定（重要）：
+//   仿真器的电流标度由神经元输入路径确立——外部驱动 v (V) 换算为
+//   I = v / tau (A)，例如 2.8 V @ tau=0.01 s → 280 A。突触 unit_current
+//   必须落在同一标度上才能对膜电位产生可见影响：100 A/单位权重 ≈
+//   0.1 V/步的膜电位 kicks（与外部驱动的 0.28 V/步同量级）。
+//   单个 weight=7 的突触事件（700 A）不足以一次越过 2.0 V 阈值——
+//   需要多个突触事件的时间总和，这正是 LIF 神经元应有的行为。
 
 int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
                float (*input_fn)(int, int, float),
@@ -123,17 +133,13 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
     if (spike_total) memset(spike_total, 0, sizeof(int) * (size_t)net->neuron_count);
 
     for (int step = 0; step < total_steps; step++) {
-        // 1. 计算每个神经元这一步的输入 = 外部输入 + fan-in（从上一步 spike 来的）
+        // 1. 计算每个神经元这一步的外部输入电压（fan-in 不走电压域，见下）
         for (int i = 0; i < net->neuron_count; i++) {
-            float external = input_fn ? input_fn(i, step, dt_s) : 0.0f;
-            float tau = net->neurons[i].cfg.tau;
-            if (tau <= 0.0f) tau = 1.0f;
-            // fanin[i] 存的是注入电流 (A)，换算回电压 × tau
-            input_voltage[i] = external + fanin[i] * tau;
+            input_voltage[i] = input_fn ? input_fn(i, step, dt_s) : 0.0f;
         }
 
-        // 2. 跑一步
-        int fires = ss_net_step(net, step, dt_s, input_voltage, fire_count);
+        // 2. 跑一步（fanin 作为突触后电流直接进入积分器）
+        int fires = ss_net_step(net, step, dt_s, input_voltage, fanin, fire_count);
         total_fires += fires;
 
         // 3. 记录 fire_log
@@ -148,8 +154,15 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
             }
         }
 
-        // 4. 清零 fanin，然后根据 fire_count 计算**这一步 spike 产生的 fan-in**
-        memset(fanin, 0, sizeof(float) * (size_t)net->neuron_count);
+        // 4. 突触后电流按膜时间常数指数衰减（Euler：fanin *= 1 - dt/tau），
+        //    再累加本步 spike 产生的注入——形成 EPSP 时间总和
+        for (int i = 0; i < net->neuron_count; i++) {
+            float tau = net->neurons[i].cfg.tau;
+            if (tau <= 0.0f) tau = 1.0f;
+            float decay = 1.0f - dt_s / tau;
+            if (decay < 0.0f) decay = 0.0f;   // dt > tau 时一步耗尽
+            fanin[i] *= decay;
+        }
         for (int j = 0; j < net->synapse_count; j++) {
             const struct ss_syn_node *syn = &net->synapses[j];
             if (syn->pre_id >= 0 && syn->pre_id < net->neuron_count
@@ -163,8 +176,6 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
                 fanin[syn->post_id] += aic_ss_syn_inject(&tmp_state);
             }
         }
-        // 此时 fanin[i] 存的是"step 这一步 spike → 注入后神经元的总电流"
-        // 下一轮 step=step+1 开头会用
     }
 
     free(fanin);
