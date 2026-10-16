@@ -4,6 +4,7 @@
 #   make sim   → 编译主程序 ss-sim（链接静态 HAL 实现）
 #   make lib   → 编译动态库 libss-sim.so（仅 ss_neuron.c + ss_synapse.c）
 #   make cert  → 编译 cert-suite 动态加载模式下的可执行文件
+#   make test  → 编译并运行单元测试（tests/ 目录）
 #   make clean → 删除构建产物
 #
 # 设计：
@@ -21,7 +22,7 @@ HAL_SRCS  := ss_neuron.c ss_synapse.c
 APP_SRCS  := main.c net_load.c ss_ringbuf.c
 CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 
-.PHONY: all sim lib cert clean
+.PHONY: all sim lib cert test test-clean clean
 
 all: sim lib cert
 
@@ -40,5 +41,13 @@ libss-sim.so: $(HAL_SRCS)
 cert: $(CERT_SRCS)
 	$(CC) $(CFLAGS) $(INCLUDES) $(CERT_SRCS) -lm -ldl -o cert-suite
 
+# --- 单元测试（tests/ 目录，直接 include 源码的单文件链接方案）---
+test:
+	$(CC) $(CFLAGS) $(INCLUDES) tests/run_tests.c ss_neuron.c ss_synapse.c ss_ringbuf.c -lm -o run_tests
+	./run_tests
+
+test-clean:
+	rm -f run_tests
+
 clean:
-	rm -f ss-sim libss-sim.so cert-suite *.o
+	rm -f ss-sim libss-sim.so cert-suite run_tests *.o

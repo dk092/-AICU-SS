@@ -34,12 +34,18 @@ static float aic_ss_voltage_to_current(float voltage, float tau) {
     return voltage / tau;
 }
 
+// 默认 tau（s），用于 cfg.tau <= 0 时回落。
+#define SS_NEURON_DEFAULT_TAU  0.01f
+
 // 初始化一个 LIF 神经元状态实例。
+// 若 cfg.tau <= 0 或 cfg.dt <= 0，自动回落默认值，保证后续数值计算不崩溃。
 static void aic_ss_neuron_init_state(aic_ss_neuron_state *st,
                                      const struct aic_neuron_cfg *cfg,
                                      float dt) {
     if (!st || !cfg) return;
     st->cfg = *cfg;
+    // tau 合法性保护：<= 0 会导致泄漏项符号错误 / 除零，回落默认
+    if (st->cfg.tau <= 0.0f) st->cfg.tau = SS_NEURON_DEFAULT_TAU;
     st->membrane = cfg->reset_level;
     st->v_rest = 0.0f;
     st->dt = (dt > 0.0f) ? dt : 0.001f;

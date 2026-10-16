@@ -371,6 +371,141 @@ static int t3_weight_clamp(const struct hal_funcs *f) {
     return (total > 0 && passed == total) ? 1 : 0;
 }
 
+// ---- T4：参数合法性验证 ----
+//
+// 覆盖宪法接口的边界条件：
+//   T4a 权重边界值扩展（比 T3 更细的 weight 边界）
+//   T4b tau / dt 回落默认（tau<=0 或 dt<=0 不应崩溃，行为应正常）
+//   T4c threshold < reset_level（反常配置下的 spike 行为）
+
+static int t4_param_validation(const struct hal_funcs *f, float dt) {
+    printf("\n--- T4 参数合法性验证 ---\n");
+
+    int passed = 0, total = 0;
+
+    // ====== T4a：权重边界值扩展 ======
+    if (f->aic_syn_hal_get_weight && f->aic_syn_hal_set_weight) {
+        total += 6;
+
+        // +7 应保持 +7（合法值）
+        f->aic_syn_hal_set_weight(7);
+        int8_t w = f->aic_syn_hal_get_weight();
+        if (w == 7) { printf("[PASS] set_weight(+7) → get_weight() = +7\n"); passed++; }
+        else        { printf("[FAIL] set_weight(+7) → get_weight() = %d\n", w); }
+
+        // -7 应保持 -7（合法值）
+        f->aic_syn_hal_set_weight(-7);
+        w = f->aic_syn_hal_get_weight();
+        if (w == -7) { printf("[PASS] set_weight(-7) → get_weight() = -7\n"); passed++; }
+        else         { printf("[FAIL] set_weight(-7) → get_weight() = %d\n", w); }
+
+        // +8 应钳到 +7（刚超边界）
+        f->aic_syn_hal_set_weight(8);
+        w = f->aic_syn_hal_get_weight();
+        if (w == 7) { printf("[PASS] set_weight(+8) → get_weight() = +7\n"); passed++; }
+        else        { printf("[FAIL] set_weight(+8) → get_weight() = %d\n", w); }
+
+        // -8 应钳到 -7（刚超边界）
+        f->aic_syn_hal_set_weight(-8);
+        w = f->aic_syn_hal_get_weight();
+        if (w == -7) { printf("[PASS] set_weight(-8) → get_weight() = -7\n"); passed++; }
+        else         { printf("[FAIL] set_weight(-8) → get_weight() = %d\n", w); }
+
+        // +127（char 最大值）应钳到 +7
+        f->aic_syn_hal_set_weight(127);
+        w = f->aic_syn_hal_get_weight();
+        if (w == 7) { printf("[PASS] set_weight(+127) → get_weight() = +7\n"); passed++; }
+        else        { printf("[FAIL] set_weight(+127) → get_weight() = %d\n", w); }
+
+        // -128（char 最小值）应钳到 -7
+        f->aic_syn_hal_set_weight(-128);
+        w = f->aic_syn_hal_get_weight();
+        if (w == -7) { printf("[PASS] set_weight(-128) → get_weight() = -7\n"); passed++; }
+        else         { printf("[FAIL] set_weight(-128) → get_weight() = %d\n", w); }
+    } else {
+        printf("[SKIP] 缺少 aic_syn_hal_set_weight / aic_syn_hal_get_weight，跳过 T4a\n");
+    }
+
+    // ====== T4b：tau / dt 回落默认 ======
+    if (f->aic_hal_init && f->aic_hal_feed_input && f->aic_hal_check_spike && f->aic_hal_reset) {
+        total += 3;
+
+        // tau = -1.0f → HAL 不应崩溃，feed_input + check_spike 应正常返回
+        {
+            struct aic_neuron_cfg cfg = { .tau = -1.0f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+            f->aic_hal_init(&cfg);
+            // 喂一个低于阈值的输入（0V），跑 500 步 → spike 应始终为 0（tau 回落后行为正常）
+            int crash = 0, got_spike = 0;
+            for (int i = 0; i < 500; i++) {
+                f->aic_hal_feed_input(0.0f);
+                if (f->aic_hal_check_spike()) { got_spike = 1; f->aic_hal_reset(); }
+            }
+            // tau 回落正常的话，0V 不会 spike；如果崩溃了我们也到不了这里
+            if (!crash && !got_spike) {
+                printf("[PASS] tau=-1.0f 不崩溃 + 无异常 spike（tau 回落默认）\n"); passed++;
+            } else {
+                printf("[FAIL] tau=-1.0f：crash=%d, spike=%d\n", crash, got_spike);
+            }
+        }
+
+        // tau = 0.0f → 同上
+        {
+            struct aic_neuron_cfg cfg = { .tau = 0.0f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+            f->aic_hal_init(&cfg);
+            int crash = 0, got_spike = 0;
+            for (int i = 0; i < 500; i++) {
+                f->aic_hal_feed_input(0.0f);
+                if (f->aic_hal_check_spike()) { got_spike = 1; f->aic_hal_reset(); }
+            }
+            if (!crash && !got_spike) {
+                printf("[PASS] tau=0.0f 不崩溃 + 无异常 spike（tau 回落默认）\n"); passed++;
+            } else {
+                printf("[FAIL] tau=0.0f：crash=%d, spike=%d\n", crash, got_spike);
+            }
+        }
+
+        // dt = -0.001f → HAL 不应崩溃，feed_input + check_spike 正常
+        {
+            struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = -0.001f };
+            f->aic_hal_init(&cfg);
+            int crash = 0, got_spike = 0;
+            for (int i = 0; i < 500; i++) {
+                f->aic_hal_feed_input(0.0f);
+                if (f->aic_hal_check_spike()) { got_spike = 1; f->aic_hal_reset(); }
+            }
+            if (!crash && !got_spike) {
+                printf("[PASS] dt=-0.001f 不崩溃 + 无异常 spike（dt 回落默认）\n"); passed++;
+            } else {
+                printf("[FAIL] dt=-0.001f：crash=%d, spike=%d\n", crash, got_spike);
+            }
+        }
+    } else {
+        printf("[SKIP] 缺少 aic_hal_* 符号，跳过 T4b\n");
+    }
+
+    // ====== T4c：threshold < reset_level → 立即 spike ======
+    if (f->aic_hal_init && f->aic_hal_feed_input && f->aic_hal_check_spike && f->aic_hal_reset) {
+        total += 1;
+        // threshold=0.5V < reset_level=1.5V → 初始 membrane=1.5V 已高于 threshold → 应立即 spike
+        {
+            struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 0.5f, .reset_level = 1.5f, .dt = dt };
+            f->aic_hal_init(&cfg);
+            f->aic_hal_feed_input(0.0f);  // 输入 0V
+            int spiked = f->aic_hal_check_spike();
+            if (spiked) {
+                printf("[PASS] threshold(0.5V) < reset_level(1.5V) → 立即 spike（membrane 初始值已超阈值）\n"); passed++;
+            } else {
+                printf("[FAIL] threshold(0.5V) < reset_level(1.5V) → 未 spike\n");
+            }
+        }
+    } else {
+        printf("[SKIP] 缺少 aic_hal_* 符号，跳过 T4c\n");
+    }
+
+    printf("  → T4 %s (%d/%d)\n", (total > 0 && passed == total) ? "PASS" : "FAIL", passed, total);
+    return (total > 0 && passed == total) ? 1 : 0;
+}
+
 // ---- 主程序 ----
 
 static void print_help(void) {
@@ -416,6 +551,7 @@ int main(int argc, char **argv) {
     int r1 = t1_threshold(&f, dt);   if (r1 >= 0) { run++; if (r1) pass++; }
     int r2 = t2_sine_delay(&f, dt);  if (r2 >= 0) { run++; if (r2) pass++; }
     int r3 = t3_weight_clamp(&f);    if (r3 >= 0) { run++; if (r3) pass++; }
+    int r4 = t4_param_validation(&f, dt); if (r4 >= 0) { run++; if (r4) pass++; }
 
     printf("\n===== 汇总 =====\n");
     if (run == 0) {
