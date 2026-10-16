@@ -168,16 +168,16 @@ AICU-SS 标准本身不含实现，但制定标准需要至少一个可工作的
 | S-02 创建 specs/aicu_hal.h 总入口（含神经元+突触双原语 + 平台宏） | ✅ 已创建 |
 | S-03 从 specs/ 删除 aicu_bal.h（firmware 副本保留为应用头） | ✅ 已删除 |
 | S-04 删除 specs/aicu_features.h | ✅ 已删除 |
-| F-01~F-03 firmware/ss-balance-v1 重构 + 真实 bal_weigh | ❌ 未做 |
-| H-01 hardware/ss-balance-v1 KiCad 补实 | ❌ 空壳 |
-| D-01 README 重写（LICENSE 链接仍错、引用不存在文件） | ❌ 未改 |
+| F-01~F-03 firmware/ss-balance-v1 重构（神经元+突触模型 + 真实 bal_weigh） | ✅ 已重构 |
+| H-01 hardware/ss-balance-v1 KiCad 骨架（可打开空工程，待 EDA 布线） | ✅ 骨架 |
+| D-01 README 重写（修复损坏蓝图表格 + 失效转义） | ✅ 已修 |
 | D-02 删除旧 doc/Readme.md | ✅ 已删除 |
-| D-03 补建 doc/SchematicDiagram.md | ❌ 未建 |
+| D-03 补建 doc/SchematicDiagram.md | ✅ 已建 |
 | D-04 删除孤儿 core/、reference_impl/ | ✅ 已删除 |
-| 首次 git tag v0.1.0 + Gitee Release | ❌ 未打 |
+| 首次 git tag v0.1.0 + Gitee Release | ⏳ tag 待打 / Release 待网页 |
 
 ### 8.3 进度判断
-- 架构/治理层：≈ 90%（ADR v2 完整、双仓落地、参考实现治理明确）。
-  - 宪法文件落地：突触 ✅ / 神经元 ✅ / hal 入口 ✅ = 100%（S-01/S-02 已落地）。
-  - v0.1 工程重构：≈ 5%（几乎未启动）。
-  - **v0.1 里程碑整体完成度 ≈ 40%**（宪法核心已落地，剩余为工程清理 / firmware / hardware / README 修正 / 打 tag）。
+- 架构/治理层：≈ 95%（ADR v2 完整、双仓落地、参考实现治理明确、进度追踪闭环）。
+  - 宪法文件落地：突触 ✅ / 神经元 ✅ / hal 入口 ✅ = 100%（S-01/S-02/S-03/S-04 已落地）。
+  - v0.1 工程重构：≈ 60%（清仓✅、README✅、SchematicDiagram✅、firmware 对齐宪法✅、KiCad 骨架✅；真实 PCB 布线 / SNN cert-suite 归 v0.2+）。
+  - **v0.1 里程碑整体完成度 ≈ 80%**（剩余：打 tag v0.1.0 + Gitee Release + 真实硬件设计归 v0.2）。

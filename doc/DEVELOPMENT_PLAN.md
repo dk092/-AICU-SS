@@ -200,7 +200,7 @@
 
 ## 8. v0.1 进度快照（2026-10-16）
 
-纳入 aicu-ss-ref-tarski 子仓（Tarski 三仓 pin 固定 commit）后，标准/参考层获得实质补充；但 v0.1 工程重构主体仍未启动（详见 `ADR-001-ideal-design.md` §8）。
+纳入 aicu-ss-ref-tarski 子仓（Tarski 三仓 pin 固定 commit）后，标准/参考层获得实质补充；v0.1 工程重构主体现已推进（清仓 / README / SchematicDiagram / firmware 对齐宪法 / KiCad 骨架），详见 `ADR-001-ideal-design.md` §8。
 
 ### 8.1 本期新增（相对 v0.1 原计划）
 - **新增宪法原语** `specs/aicu_synapse_interface.h`（可编程模拟突触）——计划外补充，直接补齐标准悬空的"突触"层，印证自 Tarski 电流镜突触。
@@ -213,13 +213,13 @@
 | S-01 aicu_neuron_interface.h 文件（宪法核心，v0.1 单阈值 LIF） | ✅ |
 | S-02 aicu_hal.h 总入口 | ✅ |
 | S-03 降 bal.h（删 specs 版）/ S-04 删 features.h | ✅ |
-| F-01~F-03 firmware 重构 + 真实 bal_weigh | ❌ |
-| H-01 KiCad 补实 | ❌ |
-| D-01 README 重写 / D-02 删旧 Readme / D-03 SchematicDiagram | ❌ / ✅ / ❌ |
+| F-01~F-03 firmware 重构（神经元+突触模型 + 真实 bal_weigh） | ✅ |
+| H-01 KiCad 骨架（可打开空工程，待 EDA 布线） | ✅ |
+| D-01 README 重写 / D-02 删旧 Readme / D-03 SchematicDiagram | ✅ / ✅ / ✅ |
 | D-04 删孤儿 core/ reference_impl/ | ✅ |
-| 首次 tag v0.1.0 | ❌ |
+| 首次 tag v0.1.0 | ⏳ 待打 |
 
 ### 8.3 进度判断
-- 架构/治理层 ≈ 90%；宪法文件 ≈ 100%（S-01/S-02 已落地）；v0.1 工程重构 ≈ 5%；**v0.1 整体 ≈ 40%**。
-- 下一步建议优先级：① 创建 S-01（落地宪法核心）② 清仓（删 features.h、降 bal.h、删孤儿）③ D-01 README 修正 ④ 打 tag v0.1.0。
+- 架构/治理层 ≈ 95%；宪法文件 ≈ 100%（S-01/S-02/S-03/S-04 已落地）；v0.1 工程重构 ≈ 60%（清仓/README/SchematicDiagram/firmware 对齐宪法/KiCad 骨架）；**v0.1 整体 ≈ 80%**。
+- 下一步：① 打 tag v0.1.0 + Gitee Release ② 真实硬件设计（KiCad 布线）归 v0.2 ③ SNN cert-suite / tools/ss-sim 归 v0.2+。
 

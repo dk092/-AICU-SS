@@ -1,0 +1,56 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {
+        "track_width": "0.25",
+        "via_diameter": "0.8",
+        "via_drill": "0.4"
+      },
+      "diff_pair_dimensions": [],
+      "rule_severities": {
+        "lib_no_exist": "ignore",
+        "min_clearance": "ignore"
+      },
+      "net_classes": {}
+    },
+    "viewports": []
+  },
+  "schematic": {
+    "design_settings": {
+      "defaults": {},
+      "lib_symbols": {},
+      "junction_size": 0,
+      "pin_symbol_size": 0,
+      "text_size": 0,
+      "label_size": 0
+    },
+    "meta": {}
+  },
+  "meta": {
+    "filename": "",
+    "version": 1
+  },
+  "net_settings": {
+    "meta": {},
+    "net_classes": {
+      "Default": {
+        "bus_width": 12,
+        "clearance": 0.1524,
+        "color": "rgba(0, 0, 0, 0.000)",
+        "diff_pair_gap": 0.254,
+        "diff_pair_via_gap": 0.254,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pad_to_pad": 0,
+        "track_width": 0.254,
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 0.254,
+        "pairs": [],
+        "net_names": []
+      }
+    }
+  },
+  "text_variables": {}
+}

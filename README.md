@@ -84,19 +84,12 @@ AICU-SS 的演进是一个“生长”的过程：
 
 `| EN: The evolution of AICU-SS is a process of "growth":`
 
-\| 阶段 | 形态 | 描述 | 与量子 AI 的关系 |
-
-\`
-
-EN: Phase
-
-Form
-
-Description
-
-Relationship with Quantum AI
-
-\`
+| 阶段 / Phase | 形态 / Form | 描述 / Description | 与量子 AI 的关系 / Relationship with Quantum AI |
+|---|---|---|---|
+| 1. 种子期 / Seed Phase | 独立的 RC 膜电位电路 / Independent RC Membrane Potential Circuit | 完成特定边缘反射（如：心率 > 140 则报警）/ Performs specific edge reflexes (e.g., alert if heart rate > 140) | 无直接交互，但为其定义了标准硬件接口 / No direct interaction, but defines the standard hardware interface for it |
+| 2. 组织期 / Tissue Phase | SS 通过标准接口并联/级联 / SS Units Connected in Parallel/Cascade via Standard Interfaces | 形成局部专用处理网络，处理更复杂的模式（如：睡眠分期）/ Forms localized, dedicated processing networks for more complex patterns (e.g., sleep staging) | 量子 AI 可将其视为一个具有特定"反射"功能的"外设器官" / Quantum AI can view it as a "peripheral organ" with specific "reflex" functions |
+| 3. 器官期 / Organ Phase | 大规模 SS 集群 + 异构计算单元 / Large-scale SS Clusters + Heterogeneous Computing Units | 构成完整的"感官-效应"系统，可执行复杂任务 / Constitutes a complete "sensory-effector" system capable of executing complex tasks | 成为量子 AI 在物理世界的"身体"，负责高速、确定性执行 / Becomes the "body" of Quantum AI in the physical world, responsible for high-speed, deterministic execution |
+| 4. 共生体 / Symbiosis Phase | 百亿级 SS 构成的广域智能网络 / Global Intelligent Network of Tens of Billions of SS Units | 形成覆盖物理空间的"物理 AI"网络 / Forms a "Physical AI" network spanning physical space | 与量子 AI 深度融合，形成"量子-经典-物理"混合智能体 / Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid agent |
 
 **1. 种子期**​
 
@@ -106,7 +99,7 @@ Relationship with Quantum AI
 
 无直接交互，但为其定义了标准硬件接口。
 
-\`
+```
 
 EN: 1. Seed Phase
 
@@ -116,7 +109,7 @@ Performs specific edge reflexes (e.g., alert if heart rate > 140).
 
 No direct interaction, but defines the standard hardware interface for it.
 
-\`
+```
 
 **2. 组织期**​
 
@@ -126,7 +119,7 @@ SS 通过标准接口并联/级联
 
 量子 AI 可将其视为一个具有特定“反射”功能的“外设器官”。
 
-\`
+```
 
 EN: 2. Tissue Phase
 
@@ -136,7 +129,7 @@ Forms localized, dedicated processing networks for more complex patterns (e.g., 
 
 Quantum AI can view it as a "peripheral organ" with specific "reflex" functions.
 
-\`
+```
 
 **3. 器官期**​
 
@@ -146,7 +139,7 @@ Quantum AI can view it as a "peripheral organ" with specific "reflex" functions.
 
 成为量子 AI 在物理世界的“身体”，负责高速、确定性执行。
 
-\`
+```
 
 EN: 3. Organ Phase
 
@@ -156,7 +149,7 @@ Constitutes a complete "sensory-effector" system capable of executing complex ta
 
 Becomes the "body" of Quantum AI in the physical world, responsible for high-speed, deterministic execution.
 
-\`
+```
 
 **4. 共生体**​
 
@@ -166,7 +159,7 @@ Becomes the "body" of Quantum AI in the physical world, responsible for high-spe
 
 与**量子 AI**​ 深度融合，形成“量子-经典-物理”混合智能体。量子处理高维概率，SS 网络将概率坍缩为物理行动。
 
-\`
+```
 
 EN: 4. Symbiosis Phase
 
@@ -176,7 +169,7 @@ Forms a "Physical AI" network spanning physical space.
 
 Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid intelligent agent. Quantum handles high-dimensional probability, the SS network collapses probability into physical action.
 
-\`
+```
 
 ***
 
