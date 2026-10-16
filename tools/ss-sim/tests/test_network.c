@@ -1,0 +1,120 @@
+// tools/ss-sim/tests/test_network.c — ss_net 网络引擎层测试
+//
+// 测试项：
+//   1. test_network_fanin_propagation — 2 神经元网络，验证 fan-in 能正确传播 spike
+//
+// 编译：由 run_tests.c 统一 include。
+
+#include "test_framework.h"
+#include "../ss_net.h"
+
+// 用 ss_net_init_states + ss_net_run 跑简单 2 神经元网络，验证 fan-in 传播正确
+void test_network_fanin_propagation(void) {
+    printf("  test_network_fanin_propagation\n");
+
+    // 构造 2 神经元网络：神经元 0 → 神经元 1（weight=+7, unit_current=0.5）
+    struct ss_net net;
+    memset(&net, 0, sizeof(net));
+    net.neuron_count  = 2;
+    net.synapse_count = 1;
+
+    struct aic_neuron_cfg cfgs[2] = {
+        {0.01f, 2.0f, 0.0f, 0.001f},   // 神经元 0
+        {0.01f, 0.5f, 0.0f, 0.001f}    // 神经元 1（threshold 低，更容易 spike）
+    };
+    net.neuron_cfgs = cfgs;
+
+    struct ss_syn_node syns[1];
+    syns[0].pre_id       = 0;
+    syns[0].post_id      = 1;
+    syns[0].weight       = 7;
+    syns[0].unit_current = 0.5f;
+    net.synapses = syns;
+
+    TEST_ASSERT(ss_net_init_states(&net) == 0);
+
+    // 给神经元 0 喂阶跃 2.8V（肯定 spike），神经元 1 外部输入 0V（只能靠 fan-in spike）
+    float input_fn(int nid, int step, float dt_s) {
+        (void)dt_s;
+        if (nid == 0 && (float)step * dt_s < 0.1f) return 2.8f;
+        return 0.0f;
+    }
+
+    int fire_log[2000] = {0};  // 1000 步 × 2 神经元
+    int spike_total[2] = {0};
+    int total = ss_net_run(&net, 1000, 0.001f, input_fn, fire_log, spike_total);
+
+    // 断言：
+    // 1. 总 spike 数至少 2（神经元 0 肯定 spike 几次，神经元 1 也应该被 fan-in 触发）
+    TEST_ASSERT(total >= 2);
+    // 2. 神经元 0 有 spike
+    TEST_ASSERT(spike_total[0] > 0);
+    // 3. 神经元 1 也有 spike（证明 fan-in 传播了）
+    TEST_ASSERT(spike_total[1] > 0);
+
+    ss_net_free_states(&net);
+}
+
+// 完整 fan-in/fan-out 网络：4 输入 → 2 隐藏 → 1 输出
+// 验证多层网络能正确传播 spike 到输出层
+void test_network_multilayer(void) {
+    printf("  test_network_multilayer\n");
+
+    struct ss_net net;
+    memset(&net, 0, sizeof(net));
+    net.neuron_count  = 7;
+    net.synapse_count = 10;
+
+    // 所有神经元 threshold=2.0V
+    struct aic_neuron_cfg cfgs[7];
+    for (int i = 0; i < 7; i++) {
+        cfgs[i].tau         = 0.01f;
+        cfgs[i].threshold   = 2.0f;
+        cfgs[i].reset_level = 0.0f;
+        cfgs[i].dt          = 0.001f;
+    }
+    net.neuron_cfgs = cfgs;
+
+    // 4 → 2 隐藏层（每个隐藏层接收全部 4 输入）
+    // 2 → 1 输出层
+    struct ss_syn_node syns[10] = {
+        {0, 4, 3, 1.0f}, {1, 4, 2, 1.0f}, {2, 4, -3, 1.0f}, {3, 4, 1, 1.0f},
+        {0, 5, -2, 1.0f}, {1, 5, 3, 1.0f}, {2, 5, 1, 1.0f}, {3, 5, 2, 1.0f},
+        {4, 6, 4, 1.0f}, {5, 6, 4, 1.0f}
+    };
+    net.synapses = syns;
+
+    TEST_ASSERT(ss_net_init_states(&net) == 0);
+
+    // 给前 4 个输入神经元都喂 2.8V（足够 spike）
+    float input_fn(int nid, int step, float dt_s) {
+        (void)step; (void)dt_s;
+        if (nid >= 0 && nid <= 3) return 2.8f;
+        return 0.0f;
+    }
+
+    int spike_total[7] = {0};
+    int total = ss_net_run(&net, 1000, 0.001f, input_fn, NULL, spike_total);
+
+    // 断言：
+    // 1. 输入层（0-3）都有 spike
+    for (int i = 0; i < 4; i++) {
+        TEST_ASSERT(spike_total[i] > 0);
+    }
+    // 2. 隐藏层（4-5）应该也有 spike（fan-in 求和应该超 threshold）
+    TEST_ASSERT(spike_total[4] > 0);
+    TEST_ASSERT(spike_total[5] > 0);
+    // 3. 输出层（6）应该也有 spike（隐藏层 fan-in）
+    TEST_ASSERT(spike_total[6] > 0);
+    // 4. 总 spike 数合理（至少 7 个神经元各 spike 1 次以上）
+    TEST_ASSERT(total >= 7);
+
+    ss_net_free_states(&net);
+}
+
+void test_network_all(void) {
+    printf("\n---- test_network ----\n");
+    test_network_fanin_propagation();
+    test_network_multilayer();
+    TEST_SUMMARY();
+}

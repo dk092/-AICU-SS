@@ -12,6 +12,9 @@
 #include "../ss_synapse.c"
 #include "../ss_ringbuf.c"
 
+// ss_net.c 也在这个翻译单元里编译，这样 test_network.c 能调 ss_net 函数
+#include "../ss_net.c"
+
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
 // 注意：必须与实现源码编入同一个翻译单元——test_framework.h 的通过/失败
 // 计数器是 static 变量，分开编译会各自持有一份、汇总对不上。
@@ -20,6 +23,7 @@
 #include "test_synapse.c"
 #include "test_ringbuf.c"
 #include "test_mismatch.c"
+#include "test_network.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -28,6 +32,7 @@ int main(void) {
     test_synapse_all();
     test_ringbuf_all();
     test_mismatch_all();
+    test_network_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);

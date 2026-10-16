@@ -31,18 +31,23 @@ set_target_properties(ss-sim PROPERTIES
     VISIBILITY_INLINES_HIDDEN OFF
 )
 
-# ---- 主程序（应用层 + 链接到 ss-sim 动态库）----
+# ---- 主程序（应用层 + 网络引擎层，静态编进 ss_neuron.c/ss_synapse.c/ss_net.c）----
 # 注意：目标名必须与动态库目标 ss-sim 区分（CMake 不允许重名），
 # 通过 OUTPUT_NAME 保持产出二进制名为 ss-sim。
+# ss_net.c **不**进 SHARED ss-sim 目标（否则 aic_hal_* 符号重复），
+# 只编进 ss-sim-app 主程序。
 add_executable(ss-sim-app
     main.c
     net_load.c
     ss_ringbuf.c
+    ss_net.c
+    ss_neuron.c
+    ss_synapse.c
 )
 target_include_directories(ss-sim-app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
 )
-target_link_libraries(ss-sim-app PRIVATE ss-sim m)
+target_link_libraries(ss-sim-app PRIVATE m)
 # 让 ss-sim 运行时能找到同目录的 ss-sim.dll / libss-sim.so
 set_target_properties(ss-sim-app PROPERTIES
     OUTPUT_NAME ss-sim

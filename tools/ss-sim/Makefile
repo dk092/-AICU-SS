@@ -20,15 +20,17 @@ INCLUDES := -I ../../specs
 # ---- 源文件 ----
 HAL_SRCS  := ss_neuron.c ss_synapse.c
 APP_SRCS  := main.c net_load.c ss_ringbuf.c
+NET_SRCS  := ss_net.c                     # 网络引擎层（只编进主程序，不编进动态库）
 CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 
 .PHONY: all sim lib cert test test-clean clean
 
 all: sim lib cert
 
-# --- 主程序（链接静态 HAL 实现）---
-sim: $(HAL_SRCS) $(APP_SRCS)
-	$(CC) $(CFLAGS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) -lm -o ss-sim
+# --- 主程序（链接静态 HAL 实现 + 网络引擎层）---
+# ss_net.c 只编进主程序，不编进 libss-sim.so（否则 aic_hal_* 符号重复）
+sim: $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS)
+	$(CC) $(CFLAGS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
 
 # --- 动态库（仅 HAL 实现，AIC_BUILD_DLL 打开符号导出）---
 lib: libss-sim.so

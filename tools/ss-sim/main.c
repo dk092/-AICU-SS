@@ -1,19 +1,18 @@
-// tools/ss-sim/main.c — AICU-SS PC 模拟器 v0.2
+// tools/ss-sim/main.c — AICU-SS PC 模拟器 v0.5.0
 //
-// 与 v0.1 的区别：
-//   - 支持命令行参数：--weight-file / --duration / --bpm / --threshold / --raster
-//   - 指定 --weight-file 时从 JSON 加载完整网络（多神经元 + 多突触）
-//   - 没指定时，回退到内嵌的默认 8 路天平网络
-//   - 跑完后输出 Spike Raster CSV（符合 FORMAT.md §3 定义）
+// v0.5.0 变更：新增 --mode network 多神经元 SNN 模式（fan-in / fan-out）。
+//   不传 --mode / --weight-file 时走 legacy 全局单实例模式（v0.2 行为保持不变）。
+//   传 --mode network 或 --weight-file 时，启用 ss_net 网络引擎层。
 //
 // 编译：gcc -I specs tools/ss-sim/main.c tools/ss-sim/ss_neuron.c
-//            tools/ss-sim/ss_synapse.c tools/ss-sim/net_load.c -lm -o ss-sim
+//            tools/ss-sim/ss_synapse.c tools/ss-sim/net_load.c
+//            tools/ss-sim/ss_net.c -lm -o ss-sim
 //
 // 运行示例：
-//   ./ss-sim                                    # 默认内嵌网络，60s，150bpm
-//   ./ss-sim --duration 120 --bpm 180           # 改仿真时长和心率
-//   ./ss-sim --weight-file net.json --raster out.csv
-//   ./ss-sim --threshold 1.8                    # 覆盖默认阈值（单神经元模式）
+//   ./ss-sim                                    # legacy：8 路天平 + 全局单实例 HAL（v0.2 完全一样）
+//   ./ss-sim --mode network                     # network：4→2→1 fan-in/fan-out 内嵌网络
+//   ./ss-sim --mode network --duration 120      # 网络模式 + 改仿真时长
+//   ./ss-sim --weight-file net.json --raster out.csv   # 网络模式 + JSON 权重
 
 #include <math.h>
 #include <stdint.h>
@@ -25,6 +24,7 @@
 #include "aicu_synapse_interface.h"
 
 #include "net_load.h"
+#include "ss_net.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -40,8 +40,8 @@ extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
 #define HEART_VOLT_LOW        1.6f     // 舒张压分压
 #define REFRACTORY_MS_DEFAULT 200
 
-// ---- 内嵌默认网络（8 路天平，ss-balance-v1 等价）----
-// 不指定 --weight-file 时用这个。
+// ---- 内嵌默认网络（legacy 模式：8 路天平，ss-balance-v1 等价）----
+// 不传 --mode / --weight-file 时用这个。
 
 static struct aic_neuron_cfg  default_cfgs[8];
 static struct ss_syn_node    default_syns[8];
@@ -56,6 +56,7 @@ static void build_default_network(struct ss_net *net) {
         default_cfgs[i].tau          = 0.01f;
         default_cfgs[i].threshold    = 2.0f;
         default_cfgs[i].reset_level  = 0.0f;
+        default_cfgs[i].dt           = 0.001f;
         default_syns[i].pre_id       = i;
         default_syns[i].post_id      = i;
         default_syns[i].weight       = 1;
@@ -63,7 +64,50 @@ static void build_default_network(struct ss_net *net) {
     }
 }
 
-// ---- 模拟心率波形（与 v0.1 相同，方波简化）----
+// ---- 内嵌网络模式默认网络（fan-in/fan-out 多层 SNN）----
+// 4 输入 → 2 隐藏 → 1 输出
+
+static const int NETWORK_L4IN_NEURONS = 7;
+static const int NETWORK_L4IN_SYNAPSES = 10;
+
+static struct aic_neuron_cfg  net4in_cfgs[7];
+static struct ss_syn_node    net4in_syns[10];
+
+static void build_network_4in_fanin(struct ss_net *net) {
+    memset(net, 0, sizeof(*net));
+    net->neuron_count  = NETWORK_L4IN_NEURONS;
+    net->synapse_count = NETWORK_L4IN_SYNAPSES;
+    net->neuron_cfgs   = net4in_cfgs;
+    net->synapses      = net4in_syns;
+
+    for (int i = 0; i < 7; i++) {
+        net4in_cfgs[i].tau         = 0.01f;
+        net4in_cfgs[i].threshold   = 2.0f;
+        net4in_cfgs[i].reset_level = 0.0f;
+        net4in_cfgs[i].dt          = 0.001f;
+    }
+
+    // 4 → 2 隐藏层（每个隐藏层接收全部 4 输入的加权 fan-in）
+    net4in_syns[0].pre_id = 0; net4in_syns[0].post_id = 4; net4in_syns[0].weight = 3;
+    net4in_syns[1].pre_id = 1; net4in_syns[1].post_id = 4; net4in_syns[1].weight = 2;
+    net4in_syns[2].pre_id = 2; net4in_syns[2].post_id = 4; net4in_syns[2].weight = -3;
+    net4in_syns[3].pre_id = 3; net4in_syns[3].post_id = 4; net4in_syns[3].weight = 1;
+
+    net4in_syns[4].pre_id = 0; net4in_syns[4].post_id = 5; net4in_syns[4].weight = -2;
+    net4in_syns[5].pre_id = 1; net4in_syns[5].post_id = 5; net4in_syns[5].weight = 3;
+    net4in_syns[6].pre_id = 2; net4in_syns[6].post_id = 5; net4in_syns[6].weight = 1;
+    net4in_syns[7].pre_id = 3; net4in_syns[7].post_id = 5; net4in_syns[7].weight = 2;
+
+    // 2 → 1 输出层
+    net4in_syns[8].pre_id = 4; net4in_syns[8].post_id = 6; net4in_syns[8].weight = 4;
+    net4in_syns[9].pre_id = 5; net4in_syns[9].post_id = 6; net4in_syns[9].weight = 4;
+
+    for (int j = 0; j < 10; j++) {
+        net4in_syns[j].unit_current = 1.0f;
+    }
+}
+
+// ---- 模拟心率波形（方波简化）----
 
 static float heart_wave(float t_s, float bpm) {
     float period = 60.0f / bpm;
@@ -74,6 +118,9 @@ static float heart_wave(float t_s, float bpm) {
 
 // ---- 命令行参数解析 ----
 
+#define MODE_LEGACY  0   // 默认：全局单实例 HAL + 8 路天平
+#define MODE_NETWORK 1   // 多神经元网络引擎（fan-in / fan-out）
+
 typedef struct {
     const char *weight_file;   // NULL = 用内嵌默认网络
     const char *raster_file;   // NULL = 输出到 stdout
@@ -81,6 +128,7 @@ typedef struct {
     float       bpm;
     float       threshold_override;  // < 0 = 不覆盖
     int         show_help;
+    int         mode;         // MODE_LEGACY / MODE_NETWORK
 
     // ---- Device Mismatch（硬件制造公差模拟，非宪法）----
     int         mismatch_enable;     // 1 = 开启制造公差模拟
@@ -99,19 +147,20 @@ typedef struct {
 
 static int parse_args(int argc, char **argv, cli_args_t *a) {
     memset(a, 0, sizeof(*a));
-    a->duration          = SIM_DURATION_DEFAULT;
-    a->bpm               = HEART_BPM_DEFAULT;
-    a->threshold_override = -1.0f;
-    // mismatch 默认公差（先存默认值，--mismatch 出现时才真正启用）
-    a->mismatch_tau       = MISMATCH_DEFAULT_TAU;
-    a->mismatch_thresh_mv = MISMATCH_DEFAULT_THRESH_MV;
-    a->mismatch_ov_mv     = MISMATCH_DEFAULT_OV_MV;
-    a->mismatch_reset_pct = MISMATCH_DEFAULT_RESET_PCT;
+    a->mode                = MODE_LEGACY;   // 默认 legacy，向后兼容
+    a->duration            = SIM_DURATION_DEFAULT;
+    a->bpm                 = HEART_BPM_DEFAULT;
+    a->threshold_override  = -1.0f;
+    a->mismatch_tau        = MISMATCH_DEFAULT_TAU;
+    a->mismatch_thresh_mv  = MISMATCH_DEFAULT_THRESH_MV;
+    a->mismatch_ov_mv      = MISMATCH_DEFAULT_OV_MV;
+    a->mismatch_reset_pct  = MISMATCH_DEFAULT_RESET_PCT;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
         if (strcmp(p, "--weight-file") == 0 && i + 1 < argc) {
             a->weight_file = argv[++i];
+            a->mode        = MODE_NETWORK;   // 指定权重文件自动进网络模式
         } else if (strcmp(p, "--raster") == 0 && i + 1 < argc) {
             a->raster_file = argv[++i];
         } else if (strcmp(p, "--duration") == 0 && i + 1 < argc) {
@@ -120,6 +169,14 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->bpm = (float)atof(argv[++i]);
         } else if (strcmp(p, "--threshold") == 0 && i + 1 < argc) {
             a->threshold_override = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--mode") == 0 && i + 1 < argc) {
+            i++;
+            if (strcmp(argv[i], "legacy") == 0)    a->mode = MODE_LEGACY;
+            else if (strcmp(argv[i], "network") == 0) a->mode = MODE_NETWORK;
+            else {
+                fprintf(stderr, "未知 --mode 值: %s（可选 legacy / network）\n", argv[i]);
+                return -1;
+            }
         } else if (strcmp(p, "--mismatch") == 0) {
             a->mismatch_enable = 1;
         } else if (strcmp(p, "--mismatch-seed") == 0 && i + 1 < argc) {
@@ -144,12 +201,16 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
 
 static void print_help(void) {
     printf("用法: ss-sim [选项]\n");
-    printf("  --weight-file <path>   加载 JSON 权重文件（缺省用内嵌 8 路天平网络）\n");
-    printf("  --duration <秒>        仿真总时长（缺省 60）\n");
-    printf("  --bpm <次数/分>        模拟心率（缺省 150）\n");
-    printf("  --threshold <V>        覆盖所有神经元的 threshold（缺省由网络定义）\n");
-    printf("  --raster <path>        Spike Raster CSV 输出路径（缺省 stdout）\n");
-    printf("  -h, --help             显示本帮助\n");
+    printf("  --mode <legacy|network>  仿真模式（缺省 legacy，向后兼容 v0.2）\n");
+    printf("  --weight-file <path>     加载 JSON 权重文件（自动进 network 模式）\n");
+    printf("  --duration <秒>          仿真总时长（缺省 60）\n");
+    printf("  --bpm <次数/分>          模拟心率（缺省 150）\n");
+    printf("  --threshold <V>          覆盖所有神经元的 threshold（缺省由网络定义）\n");
+    printf("  --raster <path>          Spike Raster CSV 输出路径（缺省 stdout）\n");
+    printf("  -h, --help               显示本帮助\n");
+    printf("\nNetwork 模式（fan-in / fan-out 多神经元 SNN）：\n");
+    printf("  --mode network           启用多神经元网络引擎（4→2→1 fan-in/fan-out 内嵌网络）\n");
+    printf("  不传 --weight-file 时用内嵌网络，传了则加载 JSON\n");
     printf("\n制造公差模拟（不进入 AICU-Ready 宪法，仅 ss-sim 扩展）：\n");
     printf("  --mismatch                 开启硬件制造公差模拟（使用默认值）\n");
     printf("  --mismatch-seed <int>      固定随机种子（0 = 自动用 time，用于复现）\n");
@@ -159,7 +220,7 @@ static void print_help(void) {
     printf("  --mismatch-reset-pct <pct> reset_level 抖动百分比（缺省 0.02，即 ±2%%）\n");
 }
 
-// ---- 简易 spike 环形缓冲（避免用动态数组）----
+// ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
 
 #define MAX_SPIKES 8192
 
@@ -168,80 +229,8 @@ typedef struct {
     int   neuron_id;
 } spike_rec_t;
 
-// ---- 主程序 ----
-
-int main(int argc, char **argv) {
-    cli_args_t args;
-    if (parse_args(argc, argv, &args) < 0 || args.show_help) {
-        print_help();
-        return args.show_help ? 0 : 1;
-    }
-
-    printf("===== AICU-SS PC Simulator v0.2 =====\n\n");
-
-    // --- 1. 加载网络 ---
-    struct ss_net net;
-    int   net_loaded_from_json = 0;
-    if (args.weight_file) {
-        printf("[加载] 权重文件: %s\n", args.weight_file);
-        if (ss_net_load(args.weight_file, &net) != 0) {
-            fprintf(stderr, "[致命] 网络加载失败\n");
-            return 1;
-        }
-        net_loaded_from_json = 1;
-    } else {
-        printf("[加载] 使用内嵌默认网络 (8 路天平)\n");
-        build_default_network(&net);
-    }
-
-    ss_net_print(&net);
-
-    // --- 2. 阈值覆盖 ---
-    if (args.threshold_override > 0.0f) {
-        printf("[覆盖] 所有神经元 threshold 设为 %.2fV\n", args.threshold_override);
-        for (int i = 0; i < net.neuron_count; i++) {
-            net.neuron_cfgs[i].threshold = args.threshold_override;
-        }
-    }
-
-    printf("[仿真] duration=%.1fs  bpm=%.1f\n\n", args.duration, args.bpm);
-
-    // --- 2.5 制造公差模拟（在 HAL init 之前开启，init_state 时注入）---
-    if (args.mismatch_enable) {
-        printf("[Mismatch] 开启制造公差模拟:\n");
-        printf("    tau_stddev=%.4f  threshold_mv=%.1f  threshold_ov_mv=%.1f  reset_pct=%.4f\n",
-               args.mismatch_tau, args.mismatch_thresh_mv,
-               args.mismatch_ov_mv, args.mismatch_reset_pct);
-        if (args.mismatch_seed) printf("    seed=%d（固定，可复现）\n", args.mismatch_seed);
-        else                    printf("    seed=自动（time）\n");
-        aic_ss_set_mismatch(args.mismatch_tau, args.mismatch_thresh_mv,
-                            args.mismatch_ov_mv, args.mismatch_reset_pct,
-                            (unsigned int)args.mismatch_seed);
-    } else {
-        aic_ss_set_mismatch(0, 0, 0, 0, 0);  // 确保关闭（向后兼容）
-    }
-
-    // --- 3. 配置 HAL（v0.1 全局单实例模式，使用第一个神经元的配置）---
-    aic_hal_init(&net.neuron_cfgs[0]);
-
-    // 突触：对每个自连接（pre==post），用 weight=+1 的直通配置
-    // 注：ss_synapse.c 也是单实例，真实多突触场景需要在固件侧扩展。
-    // 这里挑第一个自连接（如果存在），否则挑第一个突触。
-    struct aic_synapse_cfg scfg;
-    scfg.weight       = 1;
-    scfg.unit_current = 1.0f;
-    if (net.synapse_count > 0) {
-        int pick = 0;
-        for (int i = 0; i < net.synapse_count; i++) {
-            if (net.synapses[i].pre_id == net.synapses[i].post_id) { pick = i; break; }
-        }
-        scfg.weight       = net.synapses[pick].weight;
-        scfg.unit_current = net.synapses[pick].unit_current;
-    }
-    aic_syn_hal_init(&scfg);
-
-    // --- 4. 跑仿真 ---
-    int total_steps = (int)(args.duration / SIM_DT_DEFAULT);
+static int run_legacy_mode(const cli_args_t *args, struct ss_net *net) {
+    int total_steps = (int)(args->duration / SIM_DT_DEFAULT);
     int refractory_steps = 0;
     int spike_total = 0;
     int spike_time_idx = 0;
@@ -250,8 +239,8 @@ int main(int argc, char **argv) {
     spike_rec_t spike_buf[MAX_SPIKES];
 
     for (int i = 0; i < total_steps; i++) {
-        float t_s   = i * SIM_DT_DEFAULT;
-        float v_in  = heart_wave(t_s, args.bpm);
+        float t_s  = i * SIM_DT_DEFAULT;
+        float v_in = heart_wave(t_s, args->bpm);
 
         if (refractory_steps > 0) {
             refractory_steps--;
@@ -272,7 +261,6 @@ int main(int argc, char **argv) {
                        spike_total, t_s, aic_hal_read_membrane(), v_in);
             }
 
-            // 多神经元模式下，这里简化为 channel 0（全局单实例 HAL 只能表示一个）
             if (spike_total < MAX_SPIKES) {
                 spike_buf[spike_total].timestamp_s = t_s;
                 spike_buf[spike_total].neuron_id   = 0;
@@ -280,11 +268,11 @@ int main(int argc, char **argv) {
         }
     }
 
-    // --- 5. 结果输出 ---
-    printf("\n--- 仿真摘要 ---\n");
-    printf("Duration: %.1fs  Steps: %d  Total spikes: %d\n", args.duration, total_steps, spike_total);
+    // --- 结果输出 ---
+    printf("\n--- 仿真摘要 (legacy 单实例模式) ---\n");
+    printf("Duration: %.1fs  Steps: %d  Total spikes: %d\n", args->duration, total_steps, spike_total);
     printf("Expected spikes (~%.0f bpm × %.1fs / 60): ~%.0f\n",
-           args.bpm, args.duration, args.bpm * args.duration / 60.0f);
+           args->bpm, args->duration, args->bpm * args->duration / 60.0f);
 
     if (spike_time_idx >= 2) {
         float avg = 0.0f;
@@ -292,30 +280,187 @@ int main(int argc, char **argv) {
         avg /= (float)(spike_time_idx - 1);
         float detected = 60.0f / avg;
         printf("Detected avg interval: %.3fs → %.1f bpm\n", avg, detected);
-        if (fabsf(detected - args.bpm) < 5.0f) {
+        if (fabsf(detected - args->bpm) < 5.0f) {
             printf("✅ MATCH (AICU-SS neuron mirrors heart rate correctly)\n");
         } else {
             printf("⚠ MISMATCH (检查 dt/tau/threshold 参数)\n");
         }
     }
 
-    // --- 6. Spike Raster CSV 输出（符合 FORMAT.md §3）---
-    FILE *out = args.raster_file ? fopen(args.raster_file, "w") : stdout;
+    // --- Spike Raster CSV 输出 ---
+    FILE *out = args->raster_file ? fopen(args->raster_file, "w") : stdout;
     if (out) {
-        if (args.raster_file) printf("\n[输出] Spike Raster → %s\n", args.raster_file);
+        if (args->raster_file) printf("\n[输出] Spike Raster → %s\n", args->raster_file);
         fprintf(out, "timestamp_s,neuron_id,spike\n");
         for (int i = 0; i < spike_total && i < MAX_SPIKES; i++) {
             fprintf(out, "%.3f,%d,1\n", spike_buf[i].timestamp_s, spike_buf[i].neuron_id);
         }
-        if (args.raster_file) fclose(out);
+        if (args->raster_file) fclose(out);
     }
 
-    // --- 7. 清理 ---
+    (void)net;
+    return 0;
+}
+
+// ---- Network 模式：ss_net 引擎层 + fan-in / fan-out ----
+
+// 文件级静态变量：network_input_fn 回调需要 bpm，通过这里传递（C 没有闭包）
+static const cli_args_t *g_network_args = NULL;
+
+static float network_input_fn(int neuron_id, int step_index, float dt_s) {
+    // 前 4 个输入神经元接 heart_wave，隐藏层和输出层接 0V（靠 fan-in 驱动）
+    float t_s = (float)step_index * dt_s;
+    float bpm = g_network_args ? g_network_args->bpm : HEART_BPM_DEFAULT;
+    if (neuron_id < 4) {
+        return heart_wave(t_s, bpm);
+    }
+    return 0.0f;
+}
+
+static int run_network_mode(const cli_args_t *args, struct ss_net *net) {
+    g_network_args = args;
+    // 1. 初始化网络运行时状态
+    if (ss_net_init_states(net) != 0) {
+        fprintf(stderr, "[致命] 网络状态初始化失败\n");
+        return 1;
+    }
+
+    int total_steps = (int)(args->duration / SIM_DT_DEFAULT);
+
+    // 2. 跑仿真
+    int *fire_log    = (int *)calloc((size_t)(total_steps * net->neuron_count), sizeof(int));
+    int *spike_total = (int *)calloc((size_t)net->neuron_count, sizeof(int));
+    if (!fire_log || !spike_total) {
+        fprintf(stderr, "[致命] 内存分配失败\n");
+        ss_net_free_states(net);
+        return 1;
+    }
+
+    int total = ss_net_run(net, total_steps, SIM_DT_DEFAULT,
+                           network_input_fn,
+                           fire_log, spike_total);
+
+    // 3. 输出每个神经元的 spike 统计
+    printf("\n--- 仿真摘要 (network fan-in/fan-out) ---\n");
+    printf("Duration: %.1fs  Steps: %d  Total spikes: %d\n\n",
+           args->duration, total_steps, total);
+    for (int i = 0; i < net->neuron_count; i++) {
+        printf("  neuron[%d]: %d spikes\n", i, spike_total[i]);
+    }
+
+    // 4. Spike Raster CSV 输出（符合 FORMAT.md §3）
+    FILE *out = args->raster_file ? fopen(args->raster_file, "w") : stdout;
+    if (out) {
+        if (args->raster_file) printf("\n[输出] Spike Raster → %s\n", args->raster_file);
+        fprintf(out, "timestamp_s,neuron_id,spike\n");
+        for (int step = 0; step < total_steps; step++) {
+            float t_s = (float)step * SIM_DT_DEFAULT;
+            for (int i = 0; i < net->neuron_count; i++) {
+                if (fire_log[step * net->neuron_count + i]) {
+                    fprintf(out, "%.3f,%d,1\n", t_s, i);
+                }
+            }
+        }
+        if (args->raster_file) fclose(out);
+    }
+
+    free(fire_log);
+    free(spike_total);
+    ss_net_free_states(net);
+    return 0;
+}
+
+// ---- 主程序 ----
+
+int main(int argc, char **argv) {
+    cli_args_t args;
+    if (parse_args(argc, argv, &args) < 0 || args.show_help) {
+        print_help();
+        return args.show_help ? 0 : 1;
+    }
+
+    printf("===== AICU-SS PC Simulator v0.5.0 =====\n\n");
+
+    // --- 1. 加载网络 ---
+    struct ss_net net;
+    int   net_loaded_from_json = 0;
+    int   net_is_static = 0;  // 1 = 内嵌静态网络（不调用 ss_net_free）
+    if (args.weight_file) {
+        printf("[加载] 权重文件: %s\n", args.weight_file);
+        if (ss_net_load(args.weight_file, &net) != 0) {
+            fprintf(stderr, "[致命] 网络加载失败\n");
+            return 1;
+        }
+        net_loaded_from_json = 1;
+    } else if (args.mode == MODE_NETWORK) {
+        printf("[加载] 使用内嵌 fan-in/fan-out 网络 (4in→2hid→1out)\n");
+        build_network_4in_fanin(&net);
+        net_is_static = 1;
+    } else {
+        printf("[加载] 使用内嵌默认网络 (8 路天平, legacy 全局单实例模式)\n");
+        build_default_network(&net);
+        net_is_static = 1;
+    }
+
+    ss_net_print(&net);
+
+    // --- 2. 阈值覆盖 ---
+    if (args.threshold_override > 0.0f) {
+        printf("[覆盖] 所有神经元 threshold 设为 %.2fV\n", args.threshold_override);
+        for (int i = 0; i < net.neuron_count; i++) {
+            net.neuron_cfgs[i].threshold = args.threshold_override;
+        }
+    }
+
+    printf("[仿真] mode=%s  duration=%.1fs  bpm=%.1f\n\n",
+           args.mode == MODE_NETWORK ? "network" : "legacy",
+           args.duration, args.bpm);
+
+    // --- 3. 制造公差模拟 ---
+    if (args.mismatch_enable) {
+        printf("[Mismatch] 开启制造公差模拟:\n");
+        printf("    tau_stddev=%.4f  threshold_mv=%.1f  threshold_ov_mv=%.1f  reset_pct=%.4f\n",
+               args.mismatch_tau, args.mismatch_thresh_mv,
+               args.mismatch_ov_mv, args.mismatch_reset_pct);
+        if (args.mismatch_seed) printf("    seed=%d（固定，可复现）\n", args.mismatch_seed);
+        else                    printf("    seed=自动（time）\n");
+        aic_ss_set_mismatch(args.mismatch_tau, args.mismatch_thresh_mv,
+                            args.mismatch_ov_mv, args.mismatch_reset_pct,
+                            (unsigned int)args.mismatch_seed);
+    } else {
+        aic_ss_set_mismatch(0, 0, 0, 0, 0);  // 确保关闭（向后兼容）
+    }
+
+    // --- 4. 分模式跑仿真 ---
+    int rc = 0;
+    if (args.mode == MODE_NETWORK) {
+        rc = run_network_mode(&args, &net);
+    } else {
+        // Legacy：配置宪法全局 HAL（用第一个神经元的配置）
+        aic_hal_init(&net.neuron_cfgs[0]);
+
+        struct aic_synapse_cfg scfg;
+        scfg.weight       = 1;
+        scfg.unit_current = 1.0f;
+        if (net.synapse_count > 0) {
+            int pick = 0;
+            for (int i = 0; i < net.synapse_count; i++) {
+                if (net.synapses[i].pre_id == net.synapses[i].post_id) { pick = i; break; }
+            }
+            scfg.weight       = net.synapses[pick].weight;
+            scfg.unit_current = net.synapses[pick].unit_current;
+        }
+        aic_syn_hal_init(&scfg);
+
+        rc = run_legacy_mode(&args, &net);
+    }
+
+    // --- 5. 清理 ---
     if (net_loaded_from_json) {
         ss_net_free(&net);
     }
     // 内嵌网络的内存是静态的，不需要 free
 
     printf("\nDone.\n");
-    return 0;
+    return rc;
 }
