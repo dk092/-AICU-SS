@@ -180,6 +180,31 @@ Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid
 
 ***
 
+## 现阶段验证状态与进行方向
+
+`| EN: Current-Stage Validation Status & Directions`
+
+AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜电位）+ 可编程模拟突触——已在设备层被参考实现 Project Tarski（分立元件模拟 SNN）验证为**可行且有用的原语**（µJ/推理量级功耗、MNIST 仿真 ~85%、含硬件精确模拟器 / 训练链）。SS 因此从"设想"转为"被验证的原语"；AICU-SS 当前阶段的核心任务，是把这个已验证原语**标准化、可复制、可认证**。
+
+`| EN: AICU-SS's SS physical paradigm—analog LIF neuron (RC membrane) + programmable analog synapse—has been validated at the device layer by the reference implementation Project Tarski (discrete-component analog SNN) as a feasible and useful primitive (µJ/inference, ~85% MNIST in simulation, with hardware-exact emulator/training chain). The current task is to standardize, replicate, and certify this validated primitive.`
+
+> 验证边界：Tarski 为概念验证（PoC），端到端 MNIST 尚未在板测，精度来自模拟器而非 bench 实测；下列方向均以"独立验证"为前提。
+
+`| EN: Validation boundary: Tarski is a PoC; end-to-end MNIST is not yet board-tested; figures are from simulation, not bench measurement. All directions below assume independent verification.`
+
+基于此，SS 在当前状态下的可能进行方向（详见 [doc/reference-tarski.md](doc/reference-tarski.md) 第 7 节）：
+
+`| EN: Based on this, possible directions for SS at the current stage (see doc/reference-tarski.md §7):`
+
+1. **宪法固化**：把"神经元 + 突触"双原语正式写入 `specs/`（神经元头 S-01、HAL 入口 S-02、已起草的突触头）。
+2. **参考工具链桥接**：以 Tarski 的 Gilgamesh / Tarski-Emulator 作为 AICU-SS 的硬件精确 golden reference，落实 `tools/ss-sim` 与 cert-suite。
+3. **应用落地**：`ss-balance-v1` 按"神经元 + 突触"重做为最小 SNN，同时验证标准与范式。
+4. **认证前置**：把 AICU-Ready 刺激集与 Tarski 物理参数对齐，使认证在物理上可测。
+5. **总线衔接**：把"SS 生成 spike"作为 aicu-bus 的确定性来源，去风险"边缘反射"主张。
+6. **组织期前移**：Tarski 已展示 SS 级联，可把 v0.5 的 SS 互连标准提前到 v0.2–v0.3 预研。
+
+`| EN: 1. Constitution hardening (write neuron+synapse primitives into specs/). 2. Reference toolchain bridging (Tarski's Gilgamesh/Emulator as hardware-exact golden reference). 3. Application landing (rebuild ss-balance-v1 as a minimal SNN). 4. Certification pre-positioning (align AICU-Ready stimuli with Tarski's physics). 5. Bus bridging (SS spike as aicu-bus deterministic source). 6. Tissue-phase pull-forward (pre-research SS interconnection standard).`
+
 ## 项目构成
 
 `| EN: Project Structure`
@@ -292,7 +317,7 @@ Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid
 
 `| EN: License`
 
-本项目采用 **Apache License 2.0**​ 开源协议。您可以自由地使用、修改和分发代码，详情请参阅 [LICENSE](https://tencent.yuanbao/LICENSE)文件。
+本项目采用 **Apache License 2.0**​ 开源协议。您可以自由地使用、修改和分发代码，详情请参阅 [LICENSE](LICENSE) 文件。
 
 `| EN: This project is licensed under the Apache License 2.0. You are free to use, modify, and distribute the code. See the [LICENSE](LICENSE) file for details.`
 

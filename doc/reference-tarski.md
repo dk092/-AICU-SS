@@ -66,3 +66,23 @@ Project Tarski 在 AICU-SS 体系里扮演三个角色：
 - 锚仓：https://github.com/ETM-Code/Project-Tarski
 - 训练/仿真：https://github.com/ETM-Code/Gilgamesh · https://github.com/ETM-Code/Tarski-Emulator
 - 原理图：https://github.com/ETM-Code/Tarski-Schematics
+
+## 7. 阶段性结论：SS 架构可行性已验证 → 进行方向
+
+### 7.1 结论：SS 在现阶段已不是设想，而是被设备级验证的原语
+Tarski（本仓 pin 的三个上游子仓）用真实分立元件 PCB 证明：AICU-SS 的 SS 物理范式——模拟 LIF 神经元（RC 膜电位）+ 可编程模拟突触（电流镜、权重 {−7..+7}）——在设备层是**可行且有用的**：µJ/推理量级功耗、MNIST 仿真 ~85%、并配有完整的硬件精确模拟器 / 训练链（Gilgamesh / Tarski-Emulator）。因此 AICU-SS 当前阶段的核心任务，从"证明 SS 能做"转为"把已验证的原语标准化、可复制、可认证"。
+
+> 验证边界（必须始终带着）：Tarski 是**概念验证（PoC）**，端到端 MNIST 尚未在板子跑通，精度 / 功耗数字来自训练模型 + 硬件精确模拟器，**非 bench 实测**。下方方向均应以"独立验证"为前提。
+
+### 7.2 SS 在当前状态下的可能进行方向
+1. **宪法固化（标准方向，最优先）**：把"神经元 + 突触"双原语正式写入 `specs/`。神经元头 `specs/aicu_neuron_interface.h`（S-01，目前仅 ADR §4 草案、文件未建）、HAL 总入口 `specs/aicu_hal.h`（S-02）、以及已起草的 `specs/aicu_synapse_interface.h`（C 项）。把"被验证可行的东西"变成"任何厂商可复现的规范"。
+2. **参考工具链桥接（验证方向）**：以 Tarski 的 Gilgamesh / Tarski-Emulator 作为 AICU-SS 的"硬件精确"golden reference——`tools/ss-sim/`（PC 模拟器）与未来的 `tools/cert-suite/` 应以其物理模型为准，确保标准语义与真实模拟电路一致。落实 DEVELOPMENT_PLAN §5"模拟器先行"原则。
+3. **应用落地（demo 方向）**：`ss-balance-v1` 不应只做单反射（RC + LM358），而应按"已验证的神经元 + 突触"重做成**最小 SNN**（多路传感器 → 神经元 → 突触权重 → 判决），让 demo 同时验证 AICU-SS 标准与 Tarski 范式。
+4. **认证前置（生态方向）**：把 AICU-Ready 认证刺激集（tau / threshold / reset + 权重精度）定义得与 Tarski 物理参数对齐，使"认证"在物理上可测；提前 v0.3 cert-suite 的物理锚点。
+5. **总线衔接（aicu-bus 方向）**：把"SS 生成 spike"作为 aicu-bus 的确定性行为来源——传感器 → SS spike → PMEM 直写。Tarski 证明了 spike 生成在 µJ / 确定性下可行，直接去风险 aicu-bus 的"边缘反射 / 法律级数据完整性"主张；可提前定义 aicu-bus 的 spike 语义。
+6. **组织期前移（网络方向）**：Tarski 已展示 SS 级联（突触网络），把 v0.5"组织期 SS 互连"标准（`specs/aicu_neuron_net.h`）的时间点前移——可在 v0.2–v0.3 预研权重 / 延迟 / fan-in / fan-out，不必等到 v0.5。
+
+### 7.3 边界（不进行方向）
+- 不把 Tarski 数字当 bench 实测结论，不宣称"已端到端验证"。
+- v1.0 前不自研芯片（见 STRATEGIC_ROADMAP 一、）。
+- 不把 Tarski 当 AICU-SS 的上游；AICU-SS 是标准层，Tarski 是被纳管的参考实现 / 异构单元。

@@ -135,6 +135,7 @@ SS 物理硬件层 (RC 电路 / 神经形态芯片)  ← 硬件厂商实现 (AIC
 - **标准层新增突触原语**：`specs/aicu_synapse_interface.h` 已起草（计划外），与神经元原语共同构成"神经元 + 突触"双原语基础——这是原 v0.1 Must 未涵盖、但被参考实现倒逼补齐的关键层。
 - **核心宪法文件仍缺**：`specs/aicu_neuron_interface.h` 仅存 ADR-001 §4 草案，文件未建；`specs/aicu_hal.h` 未建。
 - 整体 v0.1 里程碑完成度 ≈ 25–30%（详见 ADR-001 §8、DEVELOPMENT_PLAN 第 8 节）。
+- **SS 在当前状态下的具体进行方向**（宪法固化 / 工具链桥接 / 应用落地 / 认证前置 / 总线衔接 / 组织期前移）见 `doc/reference-tarski.md` §7，已同步写入 README「现阶段验证状态与进行方向」。
 
 ### 5.2 Next（v0.2–v0.3 周期）
 
