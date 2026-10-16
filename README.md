@@ -336,7 +336,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
 | S5 | firmware/ss-balance-v1 重构为参考实现库 | ✅ **v0.4 完成** | 双 HAL 实现交叉验证：ss_neuron.c/ss_synapse.c（PC 版）+ neuron_lif.c/synapse_mock.c（固件版）均 **cert-suite 4/4 AICU-Ready**，所有数值完全一致（T1 11.0ms / T2 25 spike 周期 / 9.0ms 延迟）。tau≤0 钳制同步，T4b 无 NaN |
-| S6 | ss-sim 增加 device mismatch 模拟（±5% τ、±10mV threshold） | ⚪ 未开始 | `--mismatch` 开关，模拟制造公差 |
+| S6 | ss-sim 增加 device mismatch 模拟（±5% τ、±10mV threshold） | 🟡 **待 Linux 验证** | Box-Muller 高斯抖动 + --mismatch 命令行开关 + test_mismatch.c 100 trial；默认关闭（cert-suite 行为不受影响）；需验证双 HAL 兼容 + mismatch 下 spike 延迟稳定性 |
 | S7 | main.c 增加多神经元 SNN 模式（fan-in / fan-out） | ⚪ 未开始 | 4 输入 → 2 隐藏 → 1 输出，spatio-temporal 模式识别 |
 | S8 | 固件硬件 HAL mock 层（RC 延迟 + 比较器失调） | ⚪ 未开始 | `hal_mock.c`：Arduino 固件无硬件也能烧录验证 |
 
