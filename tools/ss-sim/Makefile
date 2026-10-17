@@ -19,7 +19,7 @@ INCLUDES := -I ../../specs
 
 # ---- 源文件 ----
 HAL_SRCS  := ss_neuron.c ss_synapse.c
-APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c
+APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c
 NET_SRCS  := ss_net.c                     # 网络引擎层（只编进主程序，不编进动态库）
 CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 

@@ -30,6 +30,7 @@
 #include "net_load.h"
 #include "ss_net.h"
 #include "ss_dual.h"
+#include "ss_noise.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -47,6 +48,8 @@ extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
 
 // ---- 内嵌默认网络（legacy 模式：8 路天平，ss-balance-v1 等价）----
 // 不传 --mode / --weight-file 时用这个。
+// 注：threshold=2.0V / tau=0.01s 是与硬件标定一致的登记常量
+// （doc/AICU-SS-硬编码参考常量清单-F5-F12 C5/C12）。
 
 static struct aic_neuron_cfg  default_cfgs[8];
 static struct ss_syn_node    default_syns[8];
@@ -71,6 +74,7 @@ static void build_default_network(struct ss_net *net) {
 
 // ---- 内嵌网络模式默认网络（fan-in/fan-out 多层 SNN）----
 // 4 输入 → 2 隐藏 → 1 输出
+// 注：threshold=2.0V 同 C5 登记常量（doc/AICU-SS-硬编码参考常量清单-F5-F12）。
 
 static const int NETWORK_L4IN_NEURONS = 7;
 static const int NETWORK_L4IN_SYNAPSES = 10;
@@ -126,6 +130,7 @@ static float heart_wave(float t_s, float bpm) {
 #define MODE_LEGACY  0   // 默认：全局单实例 HAL + 8 路天平
 #define MODE_NETWORK 1   // 多神经元网络引擎（fan-in / fan-out）
 #define MODE_DUAL    2   // 番茄灯双阈值实验（非宪法扩展）
+#define MODE_NOISE   3   // 噪声/chatter 基线实验（非宪法扩展，审计 F11）
 
 // ---- 番茄灯实验模式默认参数（ORG_EVOLUTION_PLAN 阶段 1）----
 #define TOMATO_FOCUS_DEFAULT     1500.0f   // 专注段 25min
@@ -171,6 +176,11 @@ typedef struct {
     float       tomato_tau;          // 膜时间常数 (s)
     float       tomato_refractory;   // spike 后绝对不应期 (s)
     int         tomato_seed;         // 泊松种子
+
+    // ---- 噪声/chatter 基线实验（非宪法，--noise-baseline，审计 F11）----
+    int         noise_enable;        // 1 = 启用噪声基线实验
+    int         noise_trials;        // 每组试验次数（默认 20）
+    int         noise_seed;          // LCG 种子（默认 42，固定可复现）
 } cli_args_t;
 
 // mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
@@ -200,6 +210,8 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
     a->tomato_tau          = TOMATO_TAU_DEFAULT;
     a->tomato_refractory   = TOMATO_REFRACTORY_DEFAULT;
     a->tomato_seed         = TOMATO_SEED_DEFAULT;
+    a->noise_trials        = 20;
+    a->noise_seed          = 42;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -259,6 +271,13 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->tomato_refractory = (float)atof(argv[++i]);
         } else if (strcmp(p, "--tomato-seed") == 0 && i + 1 < argc) {
             a->tomato_seed = atoi(argv[++i]);
+        } else if (strcmp(p, "--noise-baseline") == 0) {
+            a->noise_enable = 1;
+            a->mode = MODE_NOISE;
+        } else if (strcmp(p, "--noise-trials") == 0 && i + 1 < argc) {
+            a->noise_trials = atoi(argv[++i]);
+        } else if (strcmp(p, "--noise-seed") == 0 && i + 1 < argc) {
+            a->noise_seed = atoi(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -301,6 +320,10 @@ static void print_help(void) {
     printf("  --tomato-tau <s>            膜时间常数（缺省 1.0，人活动级）\n");
     printf("  --tomato-refractory <s>      spike 后绝对不应期（缺省 0.2）\n");
     printf("  --tomato-seed <int>         泊松随机种子（缺省 42，固定可复现）\n");
+    printf("\n噪声/chatter 基线实验（非宪法扩展，审计 F11 / v2 延后计划 §5.2-5）：\n");
+    printf("  --noise-baseline             启用：T2 同构刺激 + ±50mV 噪声 / 制造公差 / 阈下稳定\n");
+    printf("  --noise-trials <n>           每组试验次数（缺省 20）\n");
+    printf("  --noise-seed <int>           LCG 随机种子（缺省 42，固定可复现）\n");
 }
 
 // ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
@@ -643,6 +666,17 @@ int main(int argc, char **argv) {
     }
 
     printf("===== AICU-SS PC Simulator v0.5.0 =====\n\n");
+
+    // --- 0. 噪声/chatter 基线实验（自包含，不走网络；非宪法，审计 F11）---
+    if (args.noise_enable) {
+        ss_noise_cfg_t nc = {
+            .trials     = args.noise_trials,
+            .noise_v    = 0.05f,   // v2 §5.2-5 规定的 ±50mV
+            .duration_s = 5.0f,    // 对齐 cert T2
+            .seed       = (unsigned int)args.noise_seed,
+        };
+        return ss_noise_run(&nc) == 0 ? 0 : 1;
+    }
 
     // --- 1. 加载网络 ---
     // 注：内嵌网络（build_default_network / build_network_4in_fanin）的内存是

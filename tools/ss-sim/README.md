@@ -149,6 +149,26 @@ StateManager 的动力学等价）与**模型 D**（双阈值 VT+/VT- 滞回 + s
 5. **reset 纪律**：`reset_level < VT-` 时滞回退化、chatter 回归——证明机制 A 下
    `reset_level >= VT-` 的必要性。
 
+## 噪声/chatter 基线实验模式（非宪法，`--noise-baseline`）
+
+`ss_noise.c` 是审计 F11 的落地：v2 延后计划 §5.2-5「噪声 chatter 基线实验
+（±0.05V 跑 cert T2）」的执行工具，与 `--dual-threshold` / `--mismatch` 同级——
+**只存在于 ss-sim，不进 specs/、不动 cert 路径、默认关闭**。
+
+```bash
+./ss-sim --noise-baseline                    # 默认 N=20/组，种子 42
+./ss-sim --noise-baseline --noise-trials 50 --noise-seed 7
+```
+
+四组实验（刺激与驱动循环均对齐 cert T2，数据可直接回填 v0.5 判据 T5b 校准）：
+R 无噪参考（125 spike = 25/周期 × 5）/ A 输入域 ±50mV 高斯噪声 /
+B 制造公差（`aic_ss_set_mismatch` 四参数）/ C 阈下稳定（1.6V + 噪声 → 零误
+spike）。实测结论与 T5b ≤10% 判据的校准建议见
+`doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md`。
+
+实验内核不变量由 `tests/test_noise.c` 锁定（参考确定性 / 阈下免疫 / 同种子
+可复现）。
+
 ## 扩展方向
 
 - 注入 device mismatch（电阻公差、比较器失调）→ 验证制造公差对 SNN 性能的影响
