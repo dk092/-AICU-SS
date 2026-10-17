@@ -346,7 +346,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)） |
+| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150；F11 噪声实验核并入后为 158/158）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)） |
 | S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ⚪ 未开始 | 高精度定时器模拟 spike→DMA→环形缓冲区写入延迟 |
 | S11 | kicad-extract 对 Tarski-Schematics 验证 | ⚪ 未开始 | 从 Project Tarski KiCad 自动提取 τ / threshold |
 | S12 | SS 互连标准预研（实验性 aic_net_* API） | ⚪ 未开始 | sleep staging 最小原型：4 SS 单元识别 3 种睡眠状态 |
@@ -376,11 +376,11 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | 批次 | 范围 | 状态 |
 |------|------|------|
-| **A 批** | v0.2 零成本项，**不动宪法**：T5d 判据（F2）/ check_spike 语义消歧（F1）/ hysteresis 补齐或删除（F12）/ SchematicDiagram 补比例式推理链（F6）/ 噪声基线实验（F11）/ 参考常量清单化（F5） | ⬜ 待开工（约 2 天） |
+| **A 批** | v0.2 零成本项，**不动宪法**：T5d 判据（F2）/ check_spike 语义消歧（F1）/ hysteresis 补齐或删除（F12）/ SchematicDiagram 补比例式推理链（F6）/ 噪声基线实验（F11）/ 参考常量清单化（F5） | ✅ **v0.2 完成**（2026-10-17，6 项全部落地：d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6；其中 check_spike 宪法层定夺留线二，实现层消歧记录在 `tools/ss-sim/README.md`） |
 | **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | 🔒 等线二拍板 |
 | **C 批** | 番茄灯硬件 SS 化：重绘模拟前端（现图纸不采信），传感→突触→膜积分→比较器 spike→ESP32 中断 | 🔒 等 v0.5 定稿 |
 
-`| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); pending start (~2 days). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; locked pending Track 2 decisions. Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
+`| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); completed 2026-10-17 (commits d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6; the constitution-level check_spike decision stays with Track 2, the implementation-layer disambiguation is recorded in tools/ss-sim/README.md). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; locked pending Track 2 decisions. Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
 
 ### 线二：架构完善 + 未决项拍板
 

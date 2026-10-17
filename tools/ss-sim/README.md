@@ -137,7 +137,9 @@ dv/dt = -(v - v_rest)/tau + I_in
 StateManager 的动力学等价）与**模型 D**（双阈值 VT+/VT- 滞回 + spike 后绝对
 不应期 + 专注段输入长门控）。实测（默认参数）：focus 段 1110 次干扰，模型 S
 响应 4444 次 spike（chatter 3546），模型 D 以不应期门控屏蔽全部、0 spike；
-总发放 4620 vs 88。这组数字即 v2 计划 §5.3 机制 A/B 的应用级证据。
+总发放 4620 vs 88。这组数字即 v2 计划 §5.3 机制 A/B 的应用级证据，完整
+记录见 `doc/AICU-SS-双阈值S_D对比实验-2026-10-17.md`（2026-10-17 在
+Windows/MinGW 本地复现，逐项一致）。
 
 实验证明的纪律（已固化进 `tests/test_dual.c`）：
 
