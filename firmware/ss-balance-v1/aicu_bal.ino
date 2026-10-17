@@ -3,7 +3,13 @@
 // 判决由"突触→神经元"软件模型完成（印证宪法 aic_hal_* / aic_syn_hal_*）；
 // LM358 + RC 为纯硬件并行实现，此处仅作观测与交叉验证，不参与判决。
 
+// 条件编译：PC 端走 shim，Arduino 端走真实 Arduino.h
+#ifdef __AICU_EMULATOR__
+#include "arduino_shim.h"
+#define Arduino_H_DEFINED
+#else
 #include <Arduino.h>
+#endif
 #include "aicu_bal.h"
 #include "neuron_lif.h"
 #include "synapse_mock.h"

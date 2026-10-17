@@ -3,16 +3,18 @@
 # 目标：
 #   make lib    → 编译动态库 libss-ref.so（仅 neuron_lif.c + synapse_mock.c，实现 9 个 HAL 函数）
 #   make cert   → 编译 cert-suite（动态加载 libss-ref.so 验证 AICU-Ready）
+#   make uno    → PC 完整 demo：编译 aicu_bal.ino + shim + mock，跑完整判决场景
+#   make uno-test → 同 uno，额外 -Wall -Wextra 开严格警告
 #   make test   → 编译并运行 aic_ref_test.c（基础自测）
 #   make clean  → 删除构建产物
 
 CC       ?= gcc
-CFLAGS   := -std=c99 -Wall -Wextra -O2
-INCLUDES := -I ../../specs
+CFLAGS   := -std=c99 -Wall -Wextra -O2 -D__AICU_EMULATOR__
+INCLUDES := -I ../../specs -I .
 
 HAL_SRCS := neuron_lif.c synapse_mock.c mismatch.c
 
-.PHONY: all lib cert test clean
+.PHONY: all lib cert uno uno-test test clean
 
 all: lib cert
 
@@ -32,10 +34,24 @@ cert: libss-ref.so
 
 	./cert-suite --impl ./libss-ref.so
 
+# ---- PC 完整 demo（编译 aicu_bal.ino + shim + mock，跑"第 3 路异常"场景）----
+uno:
+	$(CC) $(CFLAGS) $(INCLUDES) \
+	    hal_mock.c arduino_shim.c uno_main.c aicu_bal.ino \
+	    $(HAL_SRCS) -lm -o uno
+	./uno
+
+# ---- uno 测试（同 uno，严格警告 + 断言）----
+uno-test:
+	$(CC) $(CFLAGS) $(INCLUDES) -Wall -Wextra \
+	    hal_mock.c arduino_shim.c uno_main.c aicu_bal.ino \
+	    $(HAL_SRCS) -lm -o uno
+	./uno
+
 # ---- 基础自测（可选：静态链接 HAL 跑简单检查）----
 test:
 	@echo "（自测脚本：如果未来加了 test_*.c 放这里编）"
 	@echo "现在用 tools/ss-sim/tests/run_tests.c 即可验证 HAL 行为"
 
 clean:
-	rm -f libss-ref.so cert-suite *.o
+	rm -f libss-ref.so cert-suite uno *.o
