@@ -70,6 +70,12 @@ T4 PASS (10/10)
 | `aic_hal_reset()` | 强制复位到 reset_level |
 | `aic_hal_read_membrane()` | 可选但推荐 |
 
+> ⚠️ **语义消歧（审计 F1，2026-10-17）**：宪法注释文字暗示 "check_spike 自身发放"，
+> 但本参考实现的语义是 `feed_input` 一步完成积分 + 发放 + 复位、`check_spike` 纯查询。
+> 三处实现（本参考 / ss-sim / LM358 硬件）的语义对照与实现层推荐语义见
+> `tools/ss-sim/README.md`「check_spike 的三种实现语义」；宪法层统一到哪种语义
+> 属线二未决拍板项（`doc/AICU-SS-AI协作指南-2026-10-17.md` §7 第 1 项）。
+
 ### 突触 HAL（4 个）
 
 | 函数 | 契约 |

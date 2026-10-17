@@ -76,6 +76,28 @@ dv/dt = -(v - v_rest)/tau + I_in
 这与 `firmware/ss-balance-v1/neuron_lif.c` 的 `voltage_to_current()` 完全一致，
 确保固件实现和模拟器实现在数学上等价。
 
+## `check_spike` 的三种实现语义（审计 F1 消歧记录，2026-10-17）
+
+宪法注释（`specs/aicu_neuron_interface.h`）中 `aic_hal_check_spike` 的文字是
+"膜电位超阈值则**发放**并返回 1"——暗示 check_spike 自身执行发放。但仓内三处实现
+各说各话，而 cert 驱动循环（`feed_input → check_spike → 若 spike 则调 aic_hal_reset`）
+恰好同时兼容三种语义，**歧义在认证中完全不可观测**（互操作风险被 4/4 绿灯掩盖）：
+
+| 实现 | feed_input | check_spike | 发放责任方 |
+|------|-----------|-------------|-----------|
+| ss-sim（`ss_neuron.c`） | 积分 + 发放 + 自动复位一步完成 | 只读 `spiked` 标志（纯查询，报告"上一步"） | feed_input |
+| firmware（`neuron_lif.c`） | 同上（与 ss-sim 数学等价） | 同上 | feed_input |
+| ss-balance 硬件（SchematicDiagram §2.2） | CD4051 选通注入 RC（只积分） | 读 LM358 比较器输出电平（纯查询） | 硬件自主 |
+
+**实现层推荐语义（v0.2 采用者按此对接；宪法层定夺留线二拍板，见
+`doc/AICU-SS-AI协作指南-2026-10-17.md` §7 第 1 项，本文档不改 specs/）**：
+
+- `aic_hal_feed_input` 完成**积分 + 发放 + 复位**（与硬件天然行为一致、与 cert 驱动兼容）；
+- `aic_hal_check_spike` 为**纯查询**：返回"上一次积分步是否发放"，不产生副作用。
+
+按宪法文字假设"check_spike 才发放"的调用方，在 ss-sim 式实现上会重复计数或时序错位；
+反之，假设"feed_input 自动复位"的调用方，在纯积分实现上会漏复位。写应用层时按本表核对。
+
 ## 物理标定（参考 hardware/ss-balance-v1/BOM.md）
 
 | 参数 | 模拟器值 | 物理实现 |

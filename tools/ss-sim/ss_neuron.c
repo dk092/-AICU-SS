@@ -160,6 +160,13 @@ static void aic_ss_neuron_reset(aic_ss_neuron_state *st) {
 // 仅实现的全局状态
 static aic_ss_neuron_state g_neuron;
 
+// ---- check_spike 语义消歧（审计 F1，2026-10-17）----
+// 宪法注释文字暗示 "check_spike 自身发放"，但本实现（与硬件天然行为一致）是：
+//   aic_hal_feed_input 一步完成 积分 + 发放 + 复位；aic_hal_check_spike 纯查询
+//   "上一步是否发放"，无副作用。三处实现的语义对照与实现层推荐语义见
+//   tools/ss-sim/README.md「check_spike 的三种实现语义」——宪法层定夺
+//   （统一到哪种语义）留线二拍板，本文件不擅自改宪法语义。
+
 AIC_EXPORT void aic_hal_init(const struct aic_neuron_cfg *cfg) {
     aic_ss_neuron_init_state(&g_neuron, cfg, cfg ? cfg->dt : 0.0f);
 }

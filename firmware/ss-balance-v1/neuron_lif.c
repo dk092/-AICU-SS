@@ -52,6 +52,13 @@ void aic_lif_reset(aic_lif_state *st) {
 }
 
 // ---- 宪法全局单神经元实例 ----
+//
+// check_spike 语义消歧（审计 F1，2026-10-17）：本实现（与 ss-sim / 硬件天然
+// 行为一致）中，aic_hal_feed_input 一步完成 积分 + 发放 + 复位，
+// aic_hal_check_spike 纯查询"上一步是否发放"、无副作用。三处实现的语义对照
+// 与实现层推荐语义见 tools/ss-sim/README.md「check_spike 的三种实现语义」；
+// 宪法层定夺留线二拍板，本文件不擅自改宪法语义。
+
 void aic_hal_init(const struct aic_neuron_cfg *cfg) {
     aic_lif_init_state(&g, cfg, cfg ? cfg->dt : 0.0f);
 }
