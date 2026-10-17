@@ -6,6 +6,8 @@
 #include <string.h>
 
 // 初始化 mock 状态
+// 注：VCC 3.3V / threshold 2.0V 为登记在册的硬编码参考常量
+// （doc/AICU-SS-硬编码参考常量清单-F5-F12 C4/C5），此处是 mock 默认值。
 void hal_mock_init(bal_mock_state *st) {
     if (!st) return;
     memset(st, 0, sizeof(*st));

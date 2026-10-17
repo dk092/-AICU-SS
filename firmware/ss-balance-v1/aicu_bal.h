@@ -7,7 +7,9 @@
 // 映射关系（详见 doc/SchematicDiagram.md 第七节）：
 //   bal_config.rc_tau     → aic_neuron_cfg.tau        （膜电位惯性）
 //   bal_config.ref_voltage→ aic_neuron_cfg.threshold   （发放阈值）
-//   bal_config.hysteresis → 应用层滞回复位余量（宪法 v0.1 单阈值，滞回为应用逻辑）
+//   bal_config.hysteresis → 应用层滞回余量：异常进入 = LIF spike（v 越 threshold），
+//                           异常清除 = v < threshold − hysteresis（F12 已补齐迟滞
+//                           状态机，2026-10-17；此前字段零消费）
 //   每路异常电流          → aic_synapse_cfg（权重 +1，unit_current = 通道电压）
 //   通道膜电位超阈值      → aic_hal_check_spike
 

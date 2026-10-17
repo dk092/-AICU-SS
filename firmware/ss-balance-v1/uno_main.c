@@ -102,7 +102,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    // 4. 断言
+    // 4. 断言（S8 原验收：channel 2 异常 + LED HIGH）
     printf("\n===== 验收 =====\n");
     printf("  last_anomaly = %u (expect 2)\n", last_anomaly);
     printf("  last_led     = %u (expect HIGH=1)\n", last_led);
@@ -110,6 +110,50 @@ int main(int argc, char **argv) {
     assert(last_anomaly == 2);   // channel id 2 异常
     assert(last_led == 1);       // LED HIGH
 
-    printf("\n✅ S8 uno demo PASS: aicu_bal.ino 在 PC 上跑通，判决正确\n");
+    // 5. F12 迟滞防抖场景：channel 3 在 threshold(2.0V) 附近抖动（2.1V/1.9V 交替）。
+    // 无 hysteresis 时判决会随每次称量反复翻转；补齐后缓冲带
+    // [threshold − hysteresis, threshold) = [1.8V, 2.0V) 内维持异常。
+    printf("\n--- 迟滞防抖阶段：channel 3 在 2.0V 上下抖动（2.1V/1.9V 交替）---\n");
+    for (int call = 0; call < 6; call++) {
+        float voltages[8];
+        for (int c = 0; c < 8; c++) {
+            voltages[c] = (c == 3) ? ((call % 2 == 0) ? 2.1f : 1.9f) : 1.65f;
+        }
+        for (int c = 0; c < 8; c++) hal_mock_set_voltage(&mock, c, voltages[c]);
+        hal_mock_step(&mock, 0.01f);
+        for (int c = 0; c < 8; c++) bal_feed_channel((uint8_t)c, voltages[c]);
+        struct bal_result r = bal_weigh();
+        digitalWrite(PIN_LED, (r.anomaly_index != 255) ? HIGH : LOW);
+        last_anomaly = r.anomaly_index;
+        last_led = digitalRead(2);
+        printf("  [CALL %d] anomaly=%u led=%u（%.2fV %s 缓冲带 [1.8V,2.0V)）\n",
+               call, last_anomaly, last_led, voltages[3],
+               (call % 2 == 0) ? "高于 threshold" : "落入");
+    }
+    // 抖动期间 anomaly 必须始终锚定 channel 3（迟滞生效：无抖动翻转）
+    printf("  → 抖动期间 last_anomaly = %u (expect 3，迟滞保持)\n", last_anomaly);
+    assert(last_anomaly == 3);
+    assert(last_led == 1);
+
+    // 6. F12 迟滞清除场景：全部通道 1.7V < threshold − hysteresis = 1.8V → 异常清除
+    printf("\n--- 迟滞清除阶段：全部通道 1.7V (< 2.0V − 0.2V = 1.8V) ---\n");
+    for (int call = 0; call < 2; call++) {
+        float voltages[8];
+        for (int c = 0; c < 8; c++) voltages[c] = 1.7f;
+        for (int c = 0; c < 8; c++) hal_mock_set_voltage(&mock, c, voltages[c]);
+        hal_mock_step(&mock, 0.01f);
+        for (int c = 0; c < 8; c++) bal_feed_channel((uint8_t)c, voltages[c]);
+        struct bal_result r = bal_weigh();
+        digitalWrite(PIN_LED, (r.anomaly_index != 255) ? HIGH : LOW);
+        last_anomaly = r.anomaly_index;
+        last_led = digitalRead(2);
+        printf("  [CALL %d] anomaly=%u led=%u\n", call, last_anomaly, last_led);
+    }
+    printf("  → 清除后 last_anomaly = %u (expect 255)，last_led = %u (expect LOW=0)\n",
+           last_anomaly, last_led);
+    assert(last_anomaly == 255); // 低于 threshold − hysteresis → 清除
+    assert(last_led == 0);       // LED LOW
+
+    printf("\n✅ S8 uno demo PASS: aicu_bal.ino 在 PC 上跑通，判决正确（含 F12 迟滞防抖）\n");
     return 0;
 }
