@@ -33,12 +33,15 @@ else
 fi
 
 # ② ss-sim unit tests
+# 注意：不要硬编码测试计数——S6/S7 加测试后从 36 涨到 150+，
+# 硬编码 '36 / 36' 曾导致误拦推送（2026-10-17 修复）。run_tests
+# 全过时退出码为 0，用退出码判定最稳。
 echo ""
-echo "② ss-sim unit tests (36/36)"
-if (cd tools/ss-sim && make test 2>&1 | tail -1 | grep -q '36 / 36'); then
-    pass "ss-sim tests 36/36"
+echo "② ss-sim unit tests"
+if (cd tools/ss-sim && make test >/dev/null 2>&1); then
+    pass "ss-sim tests all pass"
 else
-    fail "ss-sim tests 36/36"
+    fail "ss-sim tests all pass"
     (cd tools/ss-sim && make test) || true
 fi
 

@@ -3,8 +3,18 @@
 // 核心机制：
 //   1. 动态加载被测实现的 .so / .dll（Windows=LoadLibrary / Linux=dlopen）
 //   2. 通过 dlsym / GetProcAddress 拿到 specs/aicu_*_interface.h 声明的九个 HAL 函数
-//   3. 逐条跑 T1 / T2 / T3 测试项，喂标准刺激波形，检查 spike 行为
+//   3. 逐条跑 T1 / T2 / T3 / T4 测试项，喂标准刺激波形，检查 spike 行为
 //   4. 每条打印 PASS / FAIL，汇总总分
+//   5. T5d（草案判据）：验证被测实现脱离 cert 代复位后的自身重新武装能力
+//
+// 判据分级（doc/AICU-SS-AI协作指南-2026-10-17.md §5）：
+//   - T1–T4 现行判据：汇总 "4 / 4" 即 AICU-Ready
+//   - T5d 草案判据：v0.5 停止机制框架的 cert 前置（审计 F2 / v2 延后计划 §5.3），
+//     单独报告、暂不计入认证判定——v0.5 定稿时再决定是否转入现行
+//
+// 刺激常量（2.8V 阶跃 / 1.6V 低阈 / sine amp 1.15 offset 1.65）是 T1/T2
+// 基线的组成部分，已登记于 doc/AICU-SS-硬编码参考常量清单-F5-F12 C11；
+// 改动会漂移基线数值（11.0ms / 25 spike / 9.0ms），按红线 #3 需明示。
 //
 // 编译（C99，仅标准库 + 平台动态库头）：
 //   Linux : gcc -I specs -ldl  cert_runner.c cert_stimulus.c -lm -o cert-suite
@@ -506,6 +516,90 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
     return (total > 0 && passed == total) ? 1 : 0;
 }
 
+// ---- T5d：可重新武装性验证（草案判据，不计入 AICU-Ready 4/4）----//
+// 背景（审计 F2）：T1/T2 的驱动循环每步检测到 spike 后由 cert 主动调
+// aic_hal_reset()——被测实现的"自身恢复能力"从未被测试。一个"死种"实现
+//（spike 后膜电位停在高位、不漏电、不自动复位）只要导出 aic_hal_reset，
+// T1/T2 照样全绿：cert 每步替它复位。v2 §5.3 T5d 把"单启动种子"从哲学
+// 变成可验收属性。
+//
+// 协议（cert 侧全程不调 aic_hal_reset）：
+//   刺激一（2.8V 阶跃，10τ）→ 静默间隔（0V，5τ > τ）→ 刺激二（同等阶跃，10τ）
+//
+// 判据（三项全过才 PASS）：
+//   T5d-1 刺激一响应   ：超阈输入下 ≥ 1 次 spike
+//   T5d-2 间隔期静默   ：输入撤离 > τ 期间 0 spike（膜电位自行回落到阈值下）
+//   T5d-3 刺激二再发放 ：第二次同等刺激下 ≥ 1 次 spike（无需外部 reset）
+//
+// 漏电型（宪法 leak 项）/ 自复位型（Tarski 开关先例）实现应通过；
+// 死种会在 T5d-2 失败——膜电位停在高位，输入已撤离仍持续 spike。
+// 恒定超阈刺激导致的反复 spike 不视为"重新武装"：静默间隔是判据核心。
+
+static int t5d_rearm(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5d 可重新武装性验证（草案判据）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+    f->aic_hal_init(&cfg);
+
+    const float step_v   = 2.8f;   // 显著超阈（AI 协作指南 §9 坑 1：渐近不可达）
+    const float quiet_v  = 0.0f;
+    const float p1_dur   = 0.2f;   // 10τ，足够完成充电-发放
+    const float gap_dur  = 0.05f;  // 5τ > τ（v2 §5.3：两次刺激间隔超过 τ）
+    const float p2_dur   = 0.2f;
+    int p1_steps  = (int)(p1_dur  / dt);
+    int gap_steps = (int)(gap_dur / dt);
+    int p2_steps  = (int)(p2_dur  / dt);
+
+    int spikes_p1 = 0, spikes_gap = 0, spikes_p2 = 0;
+
+    // 注意：全程不调 aic_hal_reset——被测实现必须自行恢复（漏电 / 自复位）
+    for (int i = 0; i < p1_steps; i++) {
+        f->aic_hal_feed_input(step_v);
+        if (f->aic_hal_check_spike()) spikes_p1++;
+    }
+    for (int i = 0; i < gap_steps; i++) {
+        f->aic_hal_feed_input(quiet_v);
+        if (f->aic_hal_check_spike()) spikes_gap++;
+    }
+    for (int i = 0; i < p2_steps; i++) {
+        f->aic_hal_feed_input(step_v);
+        if (f->aic_hal_check_spike()) spikes_p2++;
+    }
+
+    int passed = 0, total = 3;
+
+    if (spikes_p1 >= 1) {
+        printf("[PASS] T5d-1 刺激一（2.8V 阶跃 × %dms ≈ %.0fτ）发放 %d 次\n",
+               (int)(p1_dur * 1000.0f), p1_dur / cfg.tau, spikes_p1);
+        passed++;
+    } else {
+        printf("[FAIL] T5d-1 刺激一未发放——无法对超阈输入响应\n");
+    }
+
+    if (spikes_gap == 0) {
+        printf("[PASS] T5d-2 间隔期（0V × %dms > τ）零 spike——膜电位自行回落\n", (int)(gap_dur * 1000.0f));
+        passed++;
+    } else {
+        printf("[FAIL] T5d-2 间隔期（输入已撤离）仍发放 %d 次——膜电位停在高位（死种特征）\n", spikes_gap);
+    }
+
+    if (spikes_p2 >= 1) {
+        printf("[PASS] T5d-3 刺激二（无 cert 侧 reset）再次发放 %d 次——可重新武装\n", spikes_p2);
+        passed++;
+    } else {
+        printf("[FAIL] T5d-3 刺激二未发放——需外部 reset 才能再武装，不满足单启动种子底线\n");
+    }
+
+    printf("  → T5d %s (%d/%d，草案判据，不计入 4/4)\n",
+           passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
 // ---- 主程序 ----
 
 static void print_help(void) {
@@ -539,6 +633,7 @@ int main(int argc, char **argv) {
 
     printf("===== AICU-Ready Cert Suite v0.2 =====\n");
     printf("加载被测实现: %s\n", impl_path);
+    printf("判据范围: T1–T4 现行（AICU-Ready 判定）+ T5d 草案（可重新武装性）\n");
 
     DL_HANDLE h;
     struct hal_funcs f;
@@ -552,6 +647,8 @@ int main(int argc, char **argv) {
     int r2 = t2_sine_delay(&f, dt);  if (r2 >= 0) { run++; if (r2) pass++; }
     int r3 = t3_weight_clamp(&f);    if (r3 >= 0) { run++; if (r3) pass++; }
     int r4 = t4_param_validation(&f, dt); if (r4 >= 0) { run++; if (r4) pass++; }
+    // T5d：草案判据（审计 F2 / v2 §5.3），单独报告、不计入 AICU-Ready 4/4
+    int r5 = t5d_rearm(&f, dt);
 
     printf("\n===== 汇总 =====\n");
     if (run == 0) {
@@ -559,6 +656,11 @@ int main(int argc, char **argv) {
     } else {
         printf("通过: %d / %d  %s\n", pass, run, pass == run ? "✅ AICU-Ready" : "❌ 未达标");
     }
+
+    printf("T5d 可重新武装性（草案判据，暂不计入认证判定）: ");
+    if (r5 < 0)      printf("[SKIP] 缺少必要 HAL 符号\n");
+    else if (r5 == 1) printf("PASS ✅\n");
+    else              printf("FAIL ❌\n");
 
     DL_CLOSE(h);
     return (pass == run && run > 0) ? 0 : 1;

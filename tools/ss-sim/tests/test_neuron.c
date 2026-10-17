@@ -98,6 +98,40 @@ void test_lif_no_spike_below_threshold(void) {
     TEST_SUMMARY();
 }
 
+// ---- test_lif_rearm_without_reset ----
+// T5d（审计 F2）的单元级对应：全程不调 aic_hal_reset，验证默认 HAL 自身的
+// 可重新武装能力（单启动种子底线属性）。
+// 协议（与 cert-suite T5d 一致）：2.8V 阶跃 × 0.2s → 0V 静默 × 0.05s(>τ) →
+// 2.8V 阶跃 × 0.2s。
+// 断言：刺激一 ≥1 次 spike；静默期 0 spike（膜电位自行回落）；刺激二 ≥1 次
+// spike（漏电+自复位完成重新武装，无需外部 reset）。
+void test_lif_rearm_without_reset(void) {
+    printf("test_lif_rearm_without_reset\n");
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = TEST_DT };
+    aic_hal_init(&cfg);
+
+    int spikes_p1 = 0, spikes_gap = 0, spikes_p2 = 0;
+
+    for (int i = 0; i < 200; i++) {          // 0.2s 超阈阶跃
+        aic_hal_feed_input(2.8f);
+        if (aic_hal_check_spike()) spikes_p1++;
+    }
+    for (int i = 0; i < 50; i++) {           // 0.05s 静默（> τ = 0.01s）
+        aic_hal_feed_input(0.0f);
+        if (aic_hal_check_spike()) spikes_gap++;
+    }
+    for (int i = 0; i < 200; i++) {          // 第二次同等阶跃
+        aic_hal_feed_input(2.8f);
+        if (aic_hal_check_spike()) spikes_p2++;
+    }
+
+    printf("  spikes: p1=%d gap=%d p2=%d\n", spikes_p1, spikes_gap, spikes_p2);
+    TEST_ASSERT(spikes_p1 >= 1);   // 刺激一响应
+    TEST_ASSERT(spikes_gap == 0);  // 间隔期静默（膜电位回落）
+    TEST_ASSERT(spikes_p2 >= 1);   // 刺激二再发放（可重新武装）
+    TEST_SUMMARY();
+}
+
 // ---- 汇总入口 ----
 void test_neuron_all(void) {
     printf("===== LIF 神经元测试 =====\n");
@@ -105,4 +139,5 @@ void test_neuron_all(void) {
     test_lif_spike_count();
     test_lif_reset();
     test_lif_no_spike_below_threshold();
+    test_lif_rearm_without_reset();
 }
