@@ -1,0 +1,39 @@
+# AICU-SS CI — P0 四命令冒烟矩阵
+# 每次 push 时自动在 Ubuntu 22.04 上跑四条命令，任何一条红即整体失败
+name: Build & Smoke
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y gcc make
+
+      - name: ① ss-sim build + cert-suite
+        run: |
+          cd tools/ss-sim
+          make clean && make all
+          ./cert-suite --impl ./libss-sim.so
+
+      - name: ② ss-sim unit tests (36/36)
+        run: |
+          cd tools/ss-sim
+          make test
+
+      - name: ③ firmware build + cert-suite
+        run: |
+          cd firmware/ss-balance-v1
+          make clean && make lib cert
+
+      - name: ④ firmware PC emulator (uno)
+        run: |
+          cd firmware/ss-balance-v1
+          make uno
