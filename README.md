@@ -346,7 +346,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ⚪ 未开始 | `--dual-threshold` 实验模式，对比单阈值/双阈值 spike 差异 |
+| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)） |
 | S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ⚪ 未开始 | 高精度定时器模拟 spike→DMA→环形缓冲区写入延迟 |
 | S11 | kicad-extract 对 Tarski-Schematics 验证 | ⚪ 未开始 | 从 Project Tarski KiCad 自动提取 τ / threshold |
 | S12 | SS 互连标准预研（实验性 aic_net_* API） | ⚪ 未开始 | sleep staging 最小原型：4 SS 单元识别 3 种睡眠状态 |
@@ -359,6 +359,53 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 |---|------|------|------|
 | S13 | GitHub/Gitee Actions CI | ⚪ 未开始 | push 自动编译 ss-sim → 编译 cert-suite → 加载动态库 → 跑 T1-T3 |
 | S14 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
+
+***
+
+## 开发计划：双线工作制（2026-10-17）
+
+`| EN: Development Plan: Dual-Track Work Model (2026-10-17)`
+
+当前开发采用**有依赖的双线结构**：两线并非对等并行——线一（实现层）多数宪法级修复的输入依赖线二（架构层）拍板，线二的数值判据又依赖线一产出的实验数据。两线仅在两个接口交汇：**实验数据上行**（线一 → 校准 T5 判据）与**宪法定稿下行**（拍板 → 解锁线一 B 批）。
+
+`| EN: Current development follows a dual-track structure with dependencies: most constitution-level fixes in Track 1 (implementation) depend on decisions from Track 2 (architecture), while Track 2's numerical criteria depend on experimental data from Track 1. The tracks intersect at exactly two interfaces: experimental data flowing up (Track 1 → calibrating T5 criteria) and constitution finalization flowing down (decisions → unlocking Track 1 Batch B).`
+
+### 线一：实现层对齐 + 实验数据产出（分三批）
+
+`| EN: Track 1: Implementation Alignment + Experimental Data Production (three batches)`
+
+| 批次 | 范围 | 状态 |
+|------|------|------|
+| **A 批** | v0.2 零成本项，**不动宪法**：T5d 判据（F2）/ check_spike 语义消歧（F1）/ hysteresis 补齐或删除（F12）/ SchematicDiagram 补比例式推理链（F6）/ 噪声基线实验（F11）/ 参考常量清单化（F5） | ⬜ 待开工（约 2 天） |
+| **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | 🔒 等线二拍板 |
+| **C 批** | 番茄灯硬件 SS 化：重绘模拟前端（现图纸不采信），传感→突触→膜积分→比较器 spike→ESP32 中断 | 🔒 等 v0.5 定稿 |
+
+`| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); pending start (~2 days). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; locked pending Track 2 decisions. Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
+
+### 线二：架构完善 + 未决项拍板
+
+`| EN: Track 2: Architecture Improvement + Pending Decisions`
+
+线二的核心工作，就是把下列"还没决定怎么做"的清单逐项拍板（详见 [doc/REVERSE_CONSTRAINT_AUDIT-v0.5](doc/REVERSE_CONSTRAINT_AUDIT-v0.5-2026-10-17.md)）：
+
+`| EN: The core work of Track 2 is to decide each item in the following "undecided" list one by one:`
+
+| # | 待拍板项 | 对应 |
+|---|---------|------|
+| 1 | check_spike 三处实现统一到哪个语义 | 审计 F1 |
+| 2 | T5d 判据形式（纯阈值检查是否可判定） | 审计 F2 |
+| 3 | reset_level 只做 spike 后瞬时复位值（实验核已修正并留有复现记录），宪法层是否照此采纳 | 审计 F3 |
+| 4 | 连接原语补实现，还是标记 deprecated | 审计 F4 |
+| 5 | hysteresis 补齐消费，还是从 v0.1 删除 | 审计 F12 |
+| 6 | 机制 A/B/C 最小合规集（是否允许"全 ≤0"legacy 出口） | v0.5 草案 |
+| 7 | T5b 噪声判据数值（依赖 A 批实验数据） | v0.5 草案 |
+| 8 | T7（多输入时间总和）/ T8（不应期输入不累积）是否入 v0.5 | 番茄灯锚点 |
+
+`| EN: 1. Which semantics unifies the three check_spike implementations (F1). 2. The form of the T5d criterion (F2). 3. Whether the constitution adopts "reset_level is only the post-spike instantaneous reset value" (F3). 4. Whether connection primitives get an implementation or are deprecated (F4). 5. Whether hysteresis is completed or removed (F12). 6. The minimal compliance set of mechanisms A/B/C (F12) (whether the all-zero legacy exit is allowed). 7. The numerical value of the T5b noise criterion (depends on Batch A data). 8. Whether T7/T8 enter v0.5 (tomato-light anchor).`
+
+计划全貌与组织五仓分层详见 [doc/ORG_EVOLUTION_PLAN-2026-10-17.md](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)；给协作者（含其他 AI）的独立状态交接文档见 [doc/AICU-SS-AI协作指南-2026-10-17.md](doc/AICU-SS-AI协作指南-2026-10-17.md)。
+
+`| EN: For the full plan and five-repository organization layering, see doc/ORG_EVOLUTION_PLAN-2026-10-17.md; for the standalone status handoff document for collaborators (including other AIs), see doc/AICU-SS-AI协作指南-2026-10-17.md.`
 
 ***
 
