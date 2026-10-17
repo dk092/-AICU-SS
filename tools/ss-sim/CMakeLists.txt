@@ -47,6 +47,11 @@ add_executable(ss-sim-app
 target_include_directories(ss-sim-app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
 )
+# Windows 静态链接补丁：aicu_export.h 在 _WIN32 下未定义 AIC_BUILD_DLL 时
+# 将 AIC_EXPORT 展开为 __declspec(dllimport)，静态 exe 引用 HAL 符号会变成
+# __imp_* 导入项而链接失败。补 AIC_BUILD_DLL 让宏展开为 dllexport（静态 exe
+# 导出符号无害，引用直达定义）；Linux/macOS 下该宏不参与分支，是 no-op。
+target_compile_definitions(ss-sim-app PRIVATE AIC_BUILD_DLL)
 target_link_libraries(ss-sim-app PRIVATE m)
 # 让 ss-sim 运行时能找到同目录的 ss-sim.dll / libss-sim.so
 set_target_properties(ss-sim-app PROPERTIES
@@ -79,4 +84,7 @@ add_executable(run_tests
 target_include_directories(run_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
 )
+# Windows 静态链接补丁：同 ss-sim-app（AIC_BUILD_DLL 让 AIC_EXPORT 为
+# dllexport，静态可执行引用直达定义）；Linux/macOS no-op。
+target_compile_definitions(run_tests PRIVATE AIC_BUILD_DLL)
 target_link_libraries(run_tests PRIVATE m)

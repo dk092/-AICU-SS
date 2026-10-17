@@ -12,6 +12,19 @@ CC       ?= gcc
 CFLAGS   := -std=c99 -Wall -Wextra -O2 -D__AICU_EMULATOR__
 INCLUDES := -I ../../specs -I .
 
+# Windows 静态链接补丁：aicu_export.h 在 _WIN32 下未定义 AIC_BUILD_DLL 时
+# 将 AIC_EXPORT 展开为 __declspec(dllimport)，静态可执行（uno / uno-test）
+# 引用 HAL 符号会变成 __imp_* 导入项而链接失败。补 -DAIC_BUILD_DLL 让宏展开
+# 为 dllexport（静态 exe 导出符号无害）。Linux/macOS 下是 no-op。
+STATIC_DEFS := -DAIC_BUILD_DLL
+
+# dlopen 链接库：Linux 需要 -ldl；Windows（LoadLibrary）无 libdl。
+ifeq ($(OS),Windows_NT)
+DL_LIBS :=
+else
+DL_LIBS := -ldl
+endif
+
 HAL_SRCS := neuron_lif.c synapse_mock.c mismatch.c
 
 .PHONY: all lib cert uno uno-test test clean
@@ -30,7 +43,7 @@ cert: libss-ref.so
 	$(CC) $(CFLAGS) $(INCLUDES) \
 	    ../../tools/cert-suite/cert_runner.c \
 	    ../../tools/cert-suite/cert_stimulus.c \
-	    -lm -ldl -o cert-suite
+	    -lm $(DL_LIBS) -o cert-suite
 
 	./cert-suite --impl ./libss-ref.so
 
@@ -39,14 +52,14 @@ cert: libss-ref.so
 # setup/loop → aicu_setup/aicu_loop 宏重命名后 include 进同一翻译单元。
 # 直接把它传给 cc 会被当作链接脚本（gcc 不识别 .ino 扩展名）→ 语法错误。
 uno:
-	$(CC) $(CFLAGS) $(INCLUDES) \
+	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) \
 	    hal_mock.c arduino_shim.c uno_main.c \
 	    $(HAL_SRCS) -lm -o uno
 	./uno
 
 # ---- uno 测试（同 uno，严格警告 + 断言）----
 uno-test:
-	$(CC) $(CFLAGS) $(INCLUDES) -Wall -Wextra \
+	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) -Wall -Wextra \
 	    hal_mock.c arduino_shim.c uno_main.c \
 	    $(HAL_SRCS) -lm -o uno
 	./uno

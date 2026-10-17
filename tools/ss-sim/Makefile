@@ -17,6 +17,21 @@ CC      ?= gcc
 CFLAGS  := -std=c99 -Wall -Wextra -O2
 INCLUDES := -I ../../specs
 
+# Windows 静态链接补丁：aicu_export.h 在 _WIN32 下未定义 AIC_BUILD_DLL 时
+# 将 AIC_EXPORT 展开为 __declspec(dllimport)，静态可执行（sim / test）引用
+# HAL 符号会变成 __imp_* 导入项而链接失败。对静态目标补 -DAIC_BUILD_DLL
+# 让宏展开为 dllexport（静态 exe 导出符号无害，引用直达定义）。
+# Linux/macOS 下 AIC_BUILD_DLL 不参与分支，是 no-op。
+STATIC_DEFS := -DAIC_BUILD_DLL
+
+# dlopen 链接库：Linux 需要 -ldl；Windows（LoadLibrary，见 cert_runner.c
+# 的 _WIN32 分支）无 libdl——mingw32-make 下 OS=Windows_NT。
+ifeq ($(OS),Windows_NT)
+DL_LIBS :=
+else
+DL_LIBS := -ldl
+endif
+
 # ---- 源文件 ----
 HAL_SRCS  := ss_neuron.c ss_synapse.c
 APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c
@@ -33,7 +48,7 @@ all: sim lib cert
 # 所在翻译单元唯一提供——**不能**再单独编 $(HAL_SRCS)，否则链接期符号重复定义。
 # $(HAL_SRCS) 保留在依赖列表里：HAL 实现改动也要触发主程序重编。
 sim: $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS)
-	$(CC) $(CFLAGS) $(INCLUDES) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
+	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
 
 # --- 动态库（仅 HAL 实现，AIC_BUILD_DLL 打开符号导出）---
 lib: libss-sim.so
@@ -44,11 +59,11 @@ libss-sim.so: $(HAL_SRCS)
 
 # --- cert-suite（动态加载 libss-sim.so）---
 cert: $(CERT_SRCS)
-	$(CC) $(CFLAGS) $(INCLUDES) $(CERT_SRCS) -lm -ldl -o cert-suite
+	$(CC) $(CFLAGS) $(INCLUDES) $(CERT_SRCS) -lm $(DL_LIBS) -o cert-suite
 
 # --- 单元测试（tests/ 目录，直接 include 源码的单文件链接方案）---
 test:
-	$(CC) $(CFLAGS) $(INCLUDES) tests/run_tests.c -lm -o run_tests
+	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) tests/run_tests.c -lm -o run_tests
 	./run_tests
 
 test-clean:
