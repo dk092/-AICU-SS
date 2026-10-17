@@ -49,9 +49,31 @@ AICU 是承载和协调 **SS 单元**​ 与各类处理器（MCU, APU, GPU, NPU
 - **核心职责**：协议转换、资源调度、数据固化。
 
   `| EN: Core Responsibilities: Protocol conversion, resource scheduling, data persistence.`
-- **关键创新**：提出了 **aicu-bus**​ 概念，一种支持传感器数据**直写**持久化内存（如 64GB PMEM）的总线协议，旨在实现纳秒级响应的“边缘反射”与法律证据级的数据完整性。
+- **关键创新**：提出了 **aicu-bus**​ 概念，一种支持传感器数据**直写**持久化内存（如 64GB PMEM）的总线协议，旨在实现纳秒级响应的"边缘反射"与法律证据级的数据完整性。
 
   `| EN: Key Innovation: Proposes the aicu-bus concept, a bus protocol supporting direct write of sensor data to persistent memory (e.g., 64GB PMEM), aiming to achieve nanosecond-level "edge reflex" and legally admissible data integrity.`
+
+- **架构铁律 · 先封印，后上总线**（Blackbox-First Admission）：**任何接入 aicu-bus 的模块，必须自带直写黑盒子；无黑盒子者不得上总线。** 这条消除了"数据源 → 记录器"之间的不可信区间——若只有中心记录器，攻击者篡改传感器侧数据后，中心会**忠实地记录伪造数据**，等于给谎言盖章；分布式直写让每个节点在**数据产生的瞬间就地封印**，此后任何篡改都与本地记录**冲突**，冲突本身即是检测信号。
+
+  `| EN: Architecture Invariant — Blackbox-First Admission: Any module attached to aicu-bus must carry its own direct-write blackbox; without a blackbox, no bus access. This removes the untrusted interval between data source and recorder: with only a central recorder, an attacker who tampers with sensor-side data causes the center to faithfully record fabricated data — effectively stamping a lie. Distributed direct-write lets every node seal data at the instant of production; any later tampering conflicts with the local record, and the conflict itself is the detection signal.`
+
+### Egress Node - 出口节点
+
+`| EN: Egress Node`
+
+Egress Node 是连接 aicu-bus 与外部世界（PC、网络、云）的**独立硬件端点**。它位于传感器**下游**，使**PC 不在总线上**——中间隔着一个**不可更改 · 可溯源 · 无策略**的节点。
+
+`| EN: The Egress Node is the independent hardware endpoint connecting aicu-bus to the outside world (PC, network, cloud). It sits downstream of the sensors, keeping the PC off the bus — separated by a node that is immutable, traceable, and policy-free.`
+
+- **不可更改（immutable）**：固件出厂即锁定（如 ESP32 的 Secure Boot V2 + `JTAG_DISABLE` + `UART_DOWNLOAD_DIS` + **应用层不实现 OTA**）。代价：发现缺陷只能物理更换，因此固件必须极简。
+- **可溯源（traceable）**：对每条出总线的记录打时间戳/序号并签名。
+- **无策略（policy-free）**：**不含任何可变策略**——一旦需要配置就会产生更新需求，而更新会破坏"不可更改"。行为出厂固定：读帧 → 打时间戳/序号 → 签名 → 转发，**仅此而已**。
+
+  `| EN: Immutable — firmware locked at manufacture (e.g. ESP32 Secure Boot V2 + JTAG_DISABLE + UART_DOWNLOAD_DIS + no OTA in the application layer). Cost: defects can only be fixed by physical replacement, so firmware must be minimal. Traceable — stamps every outbound record with timestamp/sequence and signs it. Policy-free — carries no mutable policy: any need for configuration creates an update requirement, and updating breaks immutability. Behaviour fixed at manufacture: read frame, stamp timestamp/sequence, sign, forward. Nothing more.`
+
+- **拆分原则**：**不可更改的出口节点**与**必须可更新的联网模块**（要跑 WiFi 栈、需要安全补丁）**不能是同一个芯片**——必须拆开，把"可变的、复杂的、需要打补丁的"全部放到签名边界之外。攻破联网模块只能阻断上云，**不能篡改记录、不能伪造**。
+
+  `| EN: Split principle — the immutable Egress Node and the necessarily updatable networked module (which must run a WiFi stack and needs security patches) cannot be the same chip. They must be separated, pushing everything mutable, complex and patch-needing outside the signing boundary. Compromising the networked module can only block cloud upload; it cannot alter records or forge data.`
 
 ***
 
@@ -66,13 +88,17 @@ AICU-SS 被设计为一个**位于硬件与操作系统之间、独立存在的�
 - **硬件之上**：AICU-SS 直接与物理硬件（SS 单元、传感器、持久内存）交互，管理最底层的确定性反射和数据处理。
 
   `| EN: On Top of Hardware: AICU-SS interacts directly with physical hardware (SS units, sensors, persistent memory), managing the lowest-level deterministic reflexes and data handling.`
-- **OS 之下**：现有的操作系统（Linux, Windows, macOS, Android, iOS 等）及其应用程序，可以像使用标准硬件资源一样，通过 AICU-SS 提供的标准 API 调用 SS 网络的功能、访问被固化的数据流。AICU-SS 对上层 OS 是**透明且兼容**的。
+- **OS 之下**：现有的操作系统（Linux, Windows, macOS, Android, iOS 等）及其应用程序，可以像使用标准硬件资源一样，通过 AICU-SS 提供的标准 API **只读访问**被固化的数据流，并**经带签名的配置通道提交阈值契约**。**SS 网络的判决与记录不受 OS 控制**——OS 不是总线的参与者。AICU-SS 对上层 OS **兼容，但边界明确**。
 
-  `| EN: Beneath the OS: Existing operating systems (Linux, Windows, macOS, Android, iOS, etc.) and their applications can utilize the functionality of the SS network and access the persisted data streams through the standard APIs provided by AICU-SS, just as they would use standard hardware resources. AICU-SS is transparent and compatible to the upper-layer OS.`
+  > 修订说明（2026-10-18）：此处原表述为"调用 SS 网络的功能""对上层 OS 透明且兼容"。经架构评审，该表述与本项目的证据目标冲突——OS 一旦能"调用功能"（写/配置/控制），出口节点的"不可更改·无策略"就无法成立，进而失去防篡改性质。故改为"只读访问 + 边界明确"。详见 `doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md` §15.4。
 
-这意味着，您可以在您熟悉的 **Windows PC、Linux 服务器、macOS 电脑、Android 或 iOS 手机**上，运行标准的应用程序，同时无缝地调用部署在边缘的、由 AICU-SS 管理的**物理智能**功能，例如调用一个经过认证的“心率看门狗”服务。AICU-SS 负责处理所有与专有硬件的复杂交互，为上层提供一个干净、统一的抽象接口。
+  `| EN: Beneath the OS: Existing operating systems (Linux, Windows, macOS, Android, iOS, etc.) and their applications can, through the standard APIs provided by AICU-SS, read-only access the persisted data streams and submit threshold contracts via a signed configuration channel, just as they would use standard hardware resources. The verdicts and records of the SS network are not under OS control — the OS is not a participant on the bus. AICU-SS is compatible with the upper-layer OS, but with an explicit boundary.`
 
-`| EN: This means you can run standard applications on your familiar Windows PC, Linux server, macOS computer, Android, or iOS phone, while seamlessly invoking Physical Intelligence functions managed by AICU-SS at the edge—for example, calling a certified "heart rate watchdog" service. AICU-SS handles all complex interactions with proprietary hardware, providing a clean, unified abstract interface for the upper layers.`
+  `| EN: Revision note (2026-10-18): this previously read "utilize the functionality of the SS network" and "transparent and compatible to the upper-layer OS". Architectural review found this incompatible with the project's evidentiary goal: once the OS can invoke functionality (write/configure/control), the Egress Node's "immutable, policy-free" property cannot hold, and tamper-resistance is lost. Changed to "read-only access + explicit boundary". See doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md §15.4.`
+
+这意味着，您可以在您熟悉的 **Windows PC、Linux 服务器、macOS 电脑、Android 或 iOS 手机**上，运行标准的应用程序，同时无缝地**读取**部署在边缘的、由 AICU-SS 管理的**物理智能**所固化的记录，例如接入一个经过认证的"心率看门狗"所封存的事件链。AICU-SS 负责处理所有与专有硬件的复杂交互，为上层提供一个干净、统一且**只读**的抽象接口。
+
+`| EN: This means you can run standard applications on your familiar Windows PC, Linux server, macOS computer, Android, or iOS phone, while seamlessly reading the records persisted by the Physical Intelligence managed by AICU-SS at the edge — for example, accessing the event chain sealed by a certified "heart rate watchdog". AICU-SS handles all complex interactions with proprietary hardware, providing a clean, unified, read-only abstract interface for the upper layers.`
 
 ***
 
@@ -226,8 +252,10 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
      `| EN: Position: Architecture Standard Reference Implementation.`
    - **内容**：展示如何基于上述标准，构建一个具体的“心率硬件看门狗”。包含 CC2540/ESP32 的硬件抽象层实现、应用逻辑，是标准的最佳实践范例。
+   - **当前定位（2026-10-18 新增）**：**S1/S2 原型的落点**。按该仓 `docs/开发计划-AI具身见证链.md` 推进——以 **TF 卡 + MMC + ESP32 + 传感器** 的极简 BOM，实现"虚拟总线 + 固定指针直写 + 锚点"，先跑通**语义层**（直写、封印、链式哈希、偏移/原始双视图），物理隔离（Egress Node 固件锁死）后置。
 
      `| EN: Content: Demonstrates how to build a concrete "Heart Rate Hardware Watchdog" based on the above standards. Includes HAL implementations for CC2540/ESP32 and application logic, serving as a best-practice example of the standard.`
+     `| EN: Current role (added 2026-10-18): home of the S1/S2 prototype. Progresses per docs/开发计划-AI具身见证链.md — with a minimal BOM of TF card + MMC + ESP32 + sensor, it implements "virtual bus + fixed-pointer direct write + anchor", exercising the semantic layer first (direct write, sealing, chained hash, offset/raw dual view); physical isolation (locked-down Egress Node) is deferred.`
 3. **[aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski)** （第三方参考实现）
 
    `| EN: (Third-Party Reference Implementation)`
@@ -254,6 +282,10 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 - **标准而非专利**：我们的核心壁垒是**生态与认证**，而非封闭的专利墙。任何实现均可自由使用，但只有通过“AICU-Ready”认证的设备，才能接入未来官方的量子 AI 服务与国家级应急联动网络。
 
   `| EN: Standards Over Patents: Our core barrier is the ecosystem and certification, not a wall of closed patents. Any implementation is free to use, but only devices that pass the "AICU-Ready" certification can connect to future official quantum AI services and national-level emergency response networks.`
+
+- **认证的现实落点**（2026-10 核实，供对齐参考）：本项目的"可被采信"目标，在现行体系中已有可对接的母体，不必等待新设机构——**国内**：《计量法》强制检定（贸易结算/安全防护/医疗卫生/环境监测四方面 + 列入强检目录 → 定点定期检定，不合格不得使用，且**不收费**）；GB 44497—2024《智能网联汽车 自动驾驶数据记录系统》（已实施，**逐条即为 Witness 的需求规格**）；GB 44496—2024（软件升级，含**版本号读取**）。**国际**：欧盟 AI Act 的 **Notified Body 公告机构**（法律要求独立于提供者及竞争者、须保密、须投责任保险）；OIML / ILAC-MRA（计量国际互认）；UNECE R155/R156 + ISO/SAE 21434。
+
+  `| EN: Real-world anchors for certification (verified 2026-10, for alignment): the goal of being admissible already has alignable anchors in existing systems — no need to wait for a new body. Domestic: compulsory verification under the Metrology Law (trade settlement / safety protection / medical & health / environmental monitoring + listed in the compulsory verification catalogue → verification at designated sites and intervals; non-compliant devices must not be used; and it is free of charge); GB 44497-2024 (in force; clause-by-clause it is the requirement spec for the Witness); GB 44496-2024 (software upgrade, including version-number readout). International: Notified Bodies under the EU AI Act (legally required to be independent of the provider and competitors, bound by confidentiality, and to carry liability insurance); OIML / ILAC-MRA; UNECE R155/R156 + ISO/SAE 21434.`
 - **社区驱动**：我们邀请全球开发者共同定义和丰富这一标准，使其成为真正面向下一代计算的事实标准。
 
   `| EN: Community-Driven: We invite developers worldwide to jointly define and enrich this standard, making it the de facto standard for next-generation computing.`
@@ -307,6 +339,10 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 - **未来**：建立 AICU-SS 标准联盟，推动其成为行业与国家推荐标准，并开始与量子计算研究机构对接，定义"量子-边缘"协同计算协议。
 
   `| EN: Future: Establish the AICU-SS Standards Alliance, promote it as an industry and national recommended standard, and begin interfacing with quantum computing research institutions to define "Quantum-Edge" collaborative computing protocols.`
+
+> **AI 具身设计路线**：本项目的架构与制度归口审评结果，汇总于 [doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md](doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md)（含 §12 制度审评、§13–§19 架构审评、33 条拍板清单、能力边界与外部事实索引）。**后续架构讨论请先读该文档，避免重复推演。**
+
+`| EN: AI embodiment design route: the architecture and regulatory-anchoring review results are consolidated in doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md (§12 institutional review, §13–§19 architecture review, 33-item decision list, capability boundaries and external-fact index). Read it before further architecture discussion to avoid re-deriving settled conclusions.`
 
 ***
 
