@@ -8,6 +8,7 @@
 | 规模 | 4 commits / 5 文件 / 28K，纯文档，**无代码、无仿真、无实验验证** |
 | 本仓定位 | **理论层参考（未验证）**。集成决策详见 `SGF_INTEGRATION_EVALUATION-2026-10-17.md`（结论：参考引用，不吸收） |
 | 建立日期 | 2026-10-17 |
+| 同批参考 | `reference-ngpm.md`（Neuro-Ground-Phase Model，共地相位理论，**CC BY-NC-SA 许可需注意**）、`reference-tarski.md`（Project Tarski，代码级参考） |
 
 ---
 
