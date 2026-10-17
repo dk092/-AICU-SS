@@ -13,10 +13,22 @@
 
 #include "mismatch.h"
 
-// 简易 Box-Muller 生成高斯随机数（均值 0、标准差 1）
+// 自含 LCG + Box-Muller 生成高斯随机数（均值 0、标准差 1）。
+// 2026-10-17 修复可复现性缺陷（与 ss_neuron.c 同款修复）：原实现用 libc
+// rand()/srand()，但 glibc 与 MSVCRT 的 rand() 算法不同且 RAND_MAX 不同
+// （2^31-1 vs 32767）——同种子在不同平台产出不同抖动序列，"相同随机种子
+// → 相同抖动序列"的跨平台承诺失效（本文件头原话）。改为自含 LCG。
+static unsigned long long g_mismatch_rng;   // LCG 状态（seed=0 时保持 0=关闭）
+
+static float mismatch_rng_uniform(void) {
+    g_mismatch_rng = g_mismatch_rng * 6364136223846793005ULL + 1442695040888963407ULL;
+    return (float)((g_mismatch_rng >> 33) & 0x7FFFFFFF) / (float)0x7FFFFFFF;
+}
+
 static float gauss_rand(void) {
-    float u1 = (float)(rand() + 1) / (float)RAND_MAX;
-    float u2 = (float)(rand() + 1) / (float)RAND_MAX;
+    float u1 = mismatch_rng_uniform();
+    float u2 = mismatch_rng_uniform();
+    if (u1 < 1e-7f) u1 = 1e-7f;  // 防 log(0)
     return sqrtf(-2.0f * logf(u1)) * cosf(2.0f * 3.14159265358979f * u2);
 }
 
@@ -42,7 +54,12 @@ void aic_lif_set_mismatch(float tau_stddev, float threshold_mv,
                                 || threshold_ov_mv > 0.0f || reset_pct > 0.0f);
     g_mismatch.seed            = seed;
     if (g_mismatch.enabled) {
-        srand(seed ? (int)seed : (int)time(NULL));
+        // 自含 LCG 播种（替代 srand：跨平台可复现）。seed=0 时用时间戳，
+        // 与旧行为一致（不可复现是显式选择）。
+        g_mismatch_rng = seed
+            ? ((unsigned long long)seed * 6364136223846793005ULL + 1442695040888963407ULL)
+            : ((unsigned long long)time(NULL) * 6364136223846793005ULL + 1442695040888963407ULL);
+        if (g_mismatch_rng == 0) g_mismatch_rng = 1;  // LCG 状态不为 0
     }
 }
 
