@@ -11,7 +11,10 @@
 #include <stdlib.h>
 
 // PC 编译时定义 __AICU_EMULATOR__，让 aicu_bal.ino 里的 Arduino.h 换 shim
+//（Makefile CFLAGS 已传 -D__AICU_EMULATOR__，这里兜底防止重定义警告）
+#ifndef __AICU_EMULATOR__
 #define __AICU_EMULATOR__
+#endif
 
 // 模拟真实 Arduino.h 已被包含（阻止 aicu_bal.ino 间接 include）
 #define Arduino_H_DEFINED
@@ -61,6 +64,10 @@ int main(int argc, char **argv) {
         if (step % 5 == 0) {
             printf("  [STEP %d] anomaly=%u led=%u\n", step, r.anomaly_index, digitalRead(2));
         }
+        // 与 aicu_loop() 等价的 LED 动作：判决异常 → LED HIGH，否则 LOW
+        // （ino 的 loop() 在 PC 端被重命名为 aicu_loop 且不参与本 demo 驱动，
+        //  LED 判决链路由这里显式执行，否则 digitalRead 恒为 0）
+        digitalWrite(PIN_LED, (r.anomaly_index != 255) ? HIGH : LOW);
     }
 
     printf("\n--- 异常阶段：channel 2 升到 2.2V，其余 1.65V ---\n");
@@ -84,6 +91,10 @@ int main(int argc, char **argv) {
         struct bal_result r = bal_weigh();
         last_anomaly = r.anomaly_index;
         last_led = digitalRead(2);  // PIN_LED
+
+        // 与 aicu_loop() 等价的 LED 动作（见正常阶段注释）
+        digitalWrite(PIN_LED, (r.anomaly_index != 255) ? HIGH : LOW);
+        last_led = digitalRead(2);  // 写入后再读，反映本步判决后的 LED 状态
 
         if (last_anomaly != 255) {
             printf("  [STEP %d] anomaly=%u voltage=%.2fV margin=%.2fV led=%u\n",

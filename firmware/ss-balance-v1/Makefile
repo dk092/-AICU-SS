@@ -34,17 +34,20 @@ cert: libss-ref.so
 
 	./cert-suite --impl ./libss-ref.so
 
-# ---- PC 完整 demo（编译 aicu_bal.ino + shim + mock，跑"第 3 路异常"场景）----
+# ---- PC 完整 demo（uno_main.c 内部 #include aicu_bal.ino，不能单独传源文件）----
+# 注意：aicu_bal.ino 是 Arduino sketch，由 uno_main.c 经 arduino_shim.h 的
+# setup/loop → aicu_setup/aicu_loop 宏重命名后 include 进同一翻译单元。
+# 直接把它传给 cc 会被当作链接脚本（gcc 不识别 .ino 扩展名）→ 语法错误。
 uno:
 	$(CC) $(CFLAGS) $(INCLUDES) \
-	    hal_mock.c arduino_shim.c uno_main.c aicu_bal.ino \
+	    hal_mock.c arduino_shim.c uno_main.c \
 	    $(HAL_SRCS) -lm -o uno
 	./uno
 
 # ---- uno 测试（同 uno，严格警告 + 断言）----
 uno-test:
 	$(CC) $(CFLAGS) $(INCLUDES) -Wall -Wextra \
-	    hal_mock.c arduino_shim.c uno_main.c aicu_bal.ino \
+	    hal_mock.c arduino_shim.c uno_main.c \
 	    $(HAL_SRCS) -lm -o uno
 	./uno
 
