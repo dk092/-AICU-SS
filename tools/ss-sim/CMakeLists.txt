@@ -41,6 +41,7 @@ add_executable(ss-sim-app
     main.c
     net_load.c
     ss_ringbuf.c
+    ss_dual.c
     ss_net.c
 )
 target_include_directories(ss-sim-app PRIVATE

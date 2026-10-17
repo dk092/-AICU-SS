@@ -24,6 +24,7 @@
 #include "test_ringbuf.c"
 #include "test_mismatch.c"
 #include "test_network.c"
+#include "test_dual.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -33,6 +34,7 @@ int main(void) {
     test_ringbuf_all();
     test_mismatch_all();
     test_network_all();
+    test_dual_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);

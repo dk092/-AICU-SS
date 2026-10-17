@@ -25,6 +25,7 @@
 | `ss_neuron.c` | LIF 神经元（Euler 积分） | `specs/aicu_neuron_interface.h` 的 `aic_hal_*` 五函数 |
 | `ss_synapse.c` | 可编程模拟突触 | `specs/aicu_synapse_interface.h` 的 `aic_syn_hal_*` 四函数 |
 | `ss_ringbuf.c` | aicu-bus 环形缓冲区 + LFSR 磨损均衡 | 验证 `PROTOTYPE_VALIDATION_PLAN.md` §3.2 的 R1-R4 |
+| `ss_dual.c` | 双阈值 + 不应期**实验核**（非宪法，`--dual-threshold`） | v0.5 草案停止机制的 PC 先行，见下节 |
 | `main.c` | 最小可运行示例程序 | 演示完整流程 |
 
 ## 编译 & 运行
@@ -99,6 +100,32 @@ dv/dt = -(v - v_rest)/tau + I_in
 | 物理模拟电路制造公差（±5% 电阻 / ±10mV 比较器失调） | PC 用理想浮点数 | ARCANA 框架（见 PROTOTYPE_VALIDATION_PLAN.md §2.4） |
 | 硬件 DMA "零 CPU 干扰" | PC 无法绕过 OS 调度 | 手工板形态 2 |
 | 物理确定性延迟（< 1μs） | PC 模拟用微秒级 Euler 步长 | 手工板形态 2 |
+
+## 双阈值实验模式（非宪法，`--dual-threshold`）
+
+`ss_dual.c` 是 v0.5 宪法草案"启动强制 + 停止机制可枚举"的 PC 先行实验台，与
+`--mismatch` 同级——**只存在于 ss-sim，不进 `specs/`，不改 cert 路径**。
+首个场景为番茄灯干扰检测（`doc/ORG_EVOLUTION_PLAN-2026-10-17.md` 阶段 1）：
+
+```bash
+./ss-sim --dual-threshold          # 默认：4 个番茄周期，单阈值 vs 双阈值+不应期对照
+```
+
+同一泊松干扰流下并行跑两个模型：**模型 S**（单阈值，v0.1 语义——现状
+StateManager 的动力学等价）与**模型 D**（双阈值 VT+/VT- 滞回 + spike 后绝对
+不应期 + 专注段输入长门控）。实测（默认参数）：focus 段 1110 次干扰，模型 S
+响应 4444 次 spike（chatter 3546），模型 D 以不应期门控屏蔽全部、0 spike；
+总发放 4620 vs 88。这组数字即 v2 计划 §5.3 机制 A/B 的应用级证据。
+
+实验证明的纪律（已固化进 `tests/test_dual.c`）：
+
+1. **T5a 迟滞免疫**：慢扫描刺激下双阈值仅上升沿 1 次 spike，单阈值对照 chatter；
+2. **可重新武装性**：脉冲 spike 后输入撤离，膜电位漏电跌破 VT- 恢复武装
+   （依赖"reset_level 非持续地板"修正——审计 F3 的实验核对应项，地板为 v_rest）；
+3. **T5c 不应期**：spike 后持续超阈输入，refractory 内只发放一次；
+4. **积分数学一致**：弱刺激下与 v0.1 全局 HAL 膜电位轨迹逐项相等；
+5. **reset 纪律**：`reset_level < VT-` 时滞回退化、chatter 回归——证明机制 A 下
+   `reset_level >= VT-` 的必要性。
 
 ## 扩展方向
 

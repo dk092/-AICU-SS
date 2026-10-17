@@ -3,16 +3,20 @@
 // v0.5.0 变更：新增 --mode network 多神经元 SNN 模式（fan-in / fan-out）。
 //   不传 --mode / --weight-file 时走 legacy 全局单实例模式（v0.2 行为保持不变）。
 //   传 --mode network 或 --weight-file 时，启用 ss_net 网络引擎层。
+// v0.5.1 变更：新增 --dual-threshold 番茄灯双阈值实验模式（非宪法扩展，
+//   与 --mismatch 同级；v0.5 草案"启动强制+停止机制可枚举"的 PC 先行，
+//   见 doc/ORG_EVOLUTION_PLAN-2026-10-17.md 阶段 1 / ss_dual.c）。
 //
 // 编译：gcc -I specs tools/ss-sim/main.c tools/ss-sim/ss_neuron.c
 //            tools/ss-sim/ss_synapse.c tools/ss-sim/net_load.c
-//            tools/ss-sim/ss_net.c -lm -o ss-sim
+//            tools/ss-sim/ss_net.c tools/ss-sim/ss_dual.c -lm -o ss-sim
 //
 // 运行示例：
 //   ./ss-sim                                    # legacy：8 路天平 + 全局单实例 HAL（v0.2 完全一样）
 //   ./ss-sim --mode network                     # network：4→2→1 fan-in/fan-out 内嵌网络
 //   ./ss-sim --mode network --duration 120      # 网络模式 + 改仿真时长
 //   ./ss-sim --weight-file net.json --raster out.csv   # 网络模式 + JSON 权重
+//   ./ss-sim --dual-threshold                   # 番茄灯实验：单阈值 vs 双阈值+不应期对照
 
 #include <math.h>
 #include <stdint.h>
@@ -25,6 +29,7 @@
 
 #include "net_load.h"
 #include "ss_net.h"
+#include "ss_dual.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -120,6 +125,21 @@ static float heart_wave(float t_s, float bpm) {
 
 #define MODE_LEGACY  0   // 默认：全局单实例 HAL + 8 路天平
 #define MODE_NETWORK 1   // 多神经元网络引擎（fan-in / fan-out）
+#define MODE_DUAL    2   // 番茄灯双阈值实验（非宪法扩展）
+
+// ---- 番茄灯实验模式默认参数（ORG_EVOLUTION_PLAN 阶段 1）----
+#define TOMATO_FOCUS_DEFAULT     1500.0f   // 专注段 25min
+#define TOMATO_BREAK_DEFAULT      300.0f   // 休息段 5min
+#define TOMATO_CYCLES_DEFAULT        4     // 番茄周期数
+#define TOMATO_RATE_DEFAULT        12.0f   // 专注期干扰到达率（次/min）
+#define TOMATO_BREAK_RATE_DEFAULT   3.0f   // 休息期干扰到达率（次/min）
+#define TOMATO_PULSE_DEFAULT        3.0f   // 单次干扰脉冲电压 (V，显著超 VT+)
+#define TOMATO_PULSE_W_DEFAULT      0.5f   // 脉冲宽度 (s)
+#define TOMATO_VT_LO_DEFAULT        1.8f   // VT- 重新武装线 (V)
+#define TOMATO_TAU_DEFAULT          0.1f   // 膜时间常数 (s，人活动级)
+#define TOMATO_REFRACTORY_DEFAULT   0.2f   // spike 后绝对不应期 (s)
+#define TOMATO_SEED_DEFAULT          42    // 泊松种子（固定可复现）
+#define TOMATO_RESET_OFFSET        0.05f   // reset_level = VT- + 0.05V（机制 A 纪律：reset >= VT-）
 
 typedef struct {
     const char *weight_file;   // NULL = 用内嵌默认网络
@@ -137,6 +157,20 @@ typedef struct {
     float       mismatch_thresh_mv;  // threshold mV 抖动（默认 10.0）
     float       mismatch_ov_mv;      // 比较器失调 mV（默认 5.0）
     float       mismatch_reset_pct;  // reset_level 百分比抖动（默认 0.02）
+
+    // ---- 番茄灯双阈值实验（非宪法，--dual-threshold）----
+    int         dual_enable;         // 1 = 启用番茄灯实验模式
+    float       tomato_focus;        // 专注段时长 (s)
+    float       tomato_break;        // 休息段时长 (s)
+    int         tomato_cycles;       // 番茄周期数
+    float       tomato_rate;         // 专注期干扰率（次/min）
+    float       tomato_break_rate;   // 休息期干扰率（次/min）
+    float       tomato_pulse;        // 干扰脉冲电压 (V)
+    float       tomato_pulse_w;      // 脉冲宽度 (s)
+    float       tomato_vt_lo;        // VT- (V)
+    float       tomato_tau;          // 膜时间常数 (s)
+    float       tomato_refractory;   // spike 后绝对不应期 (s)
+    int         tomato_seed;         // 泊松种子
 } cli_args_t;
 
 // mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
@@ -155,6 +189,17 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
     a->mismatch_thresh_mv  = MISMATCH_DEFAULT_THRESH_MV;
     a->mismatch_ov_mv      = MISMATCH_DEFAULT_OV_MV;
     a->mismatch_reset_pct  = MISMATCH_DEFAULT_RESET_PCT;
+    a->tomato_focus        = TOMATO_FOCUS_DEFAULT;
+    a->tomato_break        = TOMATO_BREAK_DEFAULT;
+    a->tomato_cycles       = TOMATO_CYCLES_DEFAULT;
+    a->tomato_rate         = TOMATO_RATE_DEFAULT;
+    a->tomato_break_rate   = TOMATO_BREAK_RATE_DEFAULT;
+    a->tomato_pulse        = TOMATO_PULSE_DEFAULT;
+    a->tomato_pulse_w      = TOMATO_PULSE_W_DEFAULT;
+    a->tomato_vt_lo        = TOMATO_VT_LO_DEFAULT;
+    a->tomato_tau          = TOMATO_TAU_DEFAULT;
+    a->tomato_refractory   = TOMATO_REFRACTORY_DEFAULT;
+    a->tomato_seed         = TOMATO_SEED_DEFAULT;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -189,6 +234,31 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->mismatch_ov_mv = (float)atof(argv[++i]);
         } else if (strcmp(p, "--mismatch-reset-pct") == 0 && i + 1 < argc) {
             a->mismatch_reset_pct = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--dual-threshold") == 0) {
+            a->dual_enable = 1;
+            a->mode = MODE_DUAL;
+        } else if (strcmp(p, "--tomato-focus") == 0 && i + 1 < argc) {
+            a->tomato_focus = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-break") == 0 && i + 1 < argc) {
+            a->tomato_break = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-cycles") == 0 && i + 1 < argc) {
+            a->tomato_cycles = atoi(argv[++i]);
+        } else if (strcmp(p, "--tomato-rate") == 0 && i + 1 < argc) {
+            a->tomato_rate = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-break-rate") == 0 && i + 1 < argc) {
+            a->tomato_break_rate = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-pulse") == 0 && i + 1 < argc) {
+            a->tomato_pulse = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-pulse-w") == 0 && i + 1 < argc) {
+            a->tomato_pulse_w = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-vt-lo") == 0 && i + 1 < argc) {
+            a->tomato_vt_lo = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-tau") == 0 && i + 1 < argc) {
+            a->tomato_tau = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-refractory") == 0 && i + 1 < argc) {
+            a->tomato_refractory = (float)atof(argv[++i]);
+        } else if (strcmp(p, "--tomato-seed") == 0 && i + 1 < argc) {
+            a->tomato_seed = atoi(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -218,6 +288,19 @@ static void print_help(void) {
     printf("  --mismatch-thresh-mv <mV>  threshold 抖动（缺省 10.0mV）\n");
     printf("  --mismatch-ov-mv <mV>      比较器失调（缺省 5.0mV）\n");
     printf("  --mismatch-reset-pct <pct> reset_level 抖动百分比（缺省 0.02，即 ±2%%）\n");
+    printf("\n番茄灯双阈值实验（非宪法扩展，ORG_EVOLUTION_PLAN 阶段 1）：\n");
+    printf("  --dual-threshold            启用番茄灯实验：单阈值（现状） vs 双阈值+不应期（v0.5 草案）对照\n");
+    printf("  --tomato-focus <s>          专注段时长（缺省 1500 = 25min，此段输入被门控屏蔽）\n");
+    printf("  --tomato-break <s>          休息段时长（缺省 300 = 5min）\n");
+    printf("  --tomato-cycles <n>         番茄周期数（缺省 4）\n");
+    printf("  --tomato-rate <次/min>      专注期干扰到达率（缺省 12）\n");
+    printf("  --tomato-break-rate <次/min> 休息期干扰到达率（缺省 3）\n");
+    printf("  --tomato-pulse <V>          单次干扰脉冲电压（缺省 2.0）\n");
+    printf("  --tomato-pulse-w <s>        脉冲宽度（缺省 0.5）\n");
+    printf("  --tomato-vt-lo <V>          VT- 重新武装线（缺省 1.8；reset=VT-+%.2fV）\n", TOMATO_RESET_OFFSET);
+    printf("  --tomato-tau <s>            膜时间常数（缺省 1.0，人活动级）\n");
+    printf("  --tomato-refractory <s>      spike 后绝对不应期（缺省 0.2）\n");
+    printf("  --tomato-seed <int>         泊松随机种子（缺省 42，固定可复现）\n");
 }
 
 // ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
@@ -373,6 +456,183 @@ static int run_network_mode(const cli_args_t *args, struct ss_net *net) {
     return 0;
 }
 
+// ---- Dual 模式：番茄灯双阈值实验（非宪法扩展，ORG_EVOLUTION_PLAN 阶段 1）----
+// 双模型对照（同一 LIF 数学、同一泊松刺激流）：
+//   模型 S（单阈值·现状）：VT- = reset_level = 0、无不应期 → 退化为 v0.1 语义，
+//         动力学等价于 thetomatolight 固件 StateManager 的计数器版本
+//   模型 D（双阈值+不应期·v0.5 草案）：VT- = 1.8V、reset = VT- + 0.05V、
+//         spike 后绝对不应期 + 专注段输入长门控（"专注期间屏蔽干扰"的机制化）
+
+#define DUAL_MAX_SPIKES 8192
+#define DUAL_CHATTER_GAP 0.5f   // spike 间隔 < 0.5s 计为 chatter
+
+// LCG 伪随机（跨平台可复现，不依赖 libc rand 的实现差异）
+static unsigned long long dual_lcg_state;
+static float dual_lcg_uniform(void) {
+    dual_lcg_state = dual_lcg_state * 6364136223846793005ULL + 1442695040888963407ULL;
+    return (float)((double)(dual_lcg_state >> 33) / (double)(1ULL << 31));
+}
+
+typedef struct {
+    long  spikes;
+    long  chatter;
+    long  focus_spikes;
+    long  break_spikes;
+    long  gated_events;    // 被门控屏蔽的干扰事件数
+    float first_spike_t;   // 首次 spike 时间（<0 = 未发放）
+    float spike_times[16];
+    int   spike_time_n;
+} dual_stats_t;
+
+// 单阈值对照模型（v0.1 语义：spike 后立即重新武装，armed 恒真）——与
+// ss_neuron.c 的 aic_ss_neuron_step 同一公式。不能以"退化 cfg"表达：
+// 有输入时 membrane > 0 永远不满足 <= vt_lo，spike 后反而锁死。
+typedef struct {
+    float membrane;
+    int   spiked;    // 本步是否发放
+    long  spikes;
+} single_lif_t;
+
+static void single_lif_step(single_lif_t *m, float voltage, float tau,
+                            float vt, float reset, float dt) {
+    m->membrane += dt * (-(m->membrane - 0.0f) / tau + voltage / tau);
+    if (m->membrane < 0.0f) m->membrane = 0.0f;
+    m->spiked = 0;
+    if (m->membrane >= vt) {
+        m->membrane = reset;
+        m->spiked = 1;
+        m->spikes++;
+    }
+}
+
+static void dual_record_spike(dual_stats_t *s, float t, int in_focus) {
+    s->spikes++;
+    if (in_focus) s->focus_spikes++; else s->break_spikes++;
+    if (s->first_spike_t < 0.0f) s->first_spike_t = t;
+    if (s->spike_time_n < 16) s->spike_times[s->spike_time_n++] = t;
+}
+
+static int run_dual_mode(const cli_args_t *args, struct ss_net *net) {
+    float vt_hi   = (args->threshold_override > 0.0f) ? args->threshold_override
+                                                      : net->neuron_cfgs[0].threshold;
+    float tau     = args->tomato_tau;
+    float vt_lo   = args->tomato_vt_lo;
+    float reset_d = vt_lo + TOMATO_RESET_OFFSET;   // 机制 A 纪律：reset >= VT-
+    float dt      = SIM_DT_DEFAULT;
+    int   cycles  = args->tomato_cycles > 0 ? args->tomato_cycles : 1;
+    float total_s = (args->tomato_focus + args->tomato_break) * (float)cycles;
+
+    // ---- 两个模型（同一刺激流对照）----
+    // 模型 S：单阈值（v0.1 语义，内联实现）——现状 StateManager 的动力学等价
+    // 模型 D：双阈值 + 不应期（v0.5 草案，aic_dual 核）
+    single_lif_t      model_s = {0.0f, 0, 0};
+    aic_dual_cfg_t    cfg_d   = { tau, vt_hi, vt_lo, reset_d, 0.0f, dt, args->tomato_refractory };
+    aic_dual_state_t  st_d;
+    aic_dual_init(&st_d, &cfg_d);
+
+    dual_stats_t stat_s, stat_d;
+    memset(&stat_s, 0, sizeof(stat_s));
+    memset(&stat_d, 0, sizeof(stat_d));
+    stat_s.first_spike_t = -1.0f;
+    stat_d.first_spike_t = -1.0f;
+
+    float spike_buf_s[DUAL_MAX_SPIKES], spike_buf_d[DUAL_MAX_SPIKES];
+    int   spike_n_s = 0, spike_n_d = 0;
+    float last_spike_s = -1.0f, last_spike_d = -1.0f;
+
+    // ---- 刺激流（分段泊松：focus 段高躁动 / break 段低）----
+    dual_lcg_state = (unsigned long long)(args->tomato_seed > 0 ? args->tomato_seed : 42);
+    float p_focus = (args->tomato_rate / 60.0f) * dt;
+    float p_break = (args->tomato_break_rate / 60.0f) * dt;
+
+    float pulse_left = 0.0f;
+    long  events_total = 0, events_focus = 0, events_break = 0;
+
+    int total_steps = (int)(total_s / dt);
+    printf("[番茄灯实验] VT+=%.2fV  VT-=%.2fV  reset(D)=%.2fV  tau=%.2fs  refractory=%.2fs\n",
+           vt_hi, vt_lo, reset_d, tau, args->tomato_refractory);
+    printf("[番茄灯实验] focus=%.0fs break=%.0fs cycles=%d  rate=%.0f/min(break %.0f/min)  pulse=%.2fVx%.1fs  seed=%d\n",
+           args->tomato_focus, args->tomato_break, cycles,
+           args->tomato_rate, args->tomato_break_rate,
+           args->tomato_pulse, args->tomato_pulse_w, args->tomato_seed);
+    printf("[番茄灯实验] 模型 S = 单阈值（v0.1 退化语义）；模型 D = 双阈值 + 不应期（v0.5 草案）\n\n");
+
+    for (int i = 0; i < total_steps; i++) {
+        float t_s      = (float)i * dt;
+        float seg_pos  = fmodf(t_s, args->tomato_focus + args->tomato_break);
+        int   in_focus = (seg_pos < args->tomato_focus);
+
+        // 泊松到达（伯努利近似；脉冲不重叠，进行中不再抽）
+        if (pulse_left <= 0.0f) {
+            float p = in_focus ? p_focus : p_break;
+            if (dual_lcg_uniform() < p) {
+                pulse_left = args->tomato_pulse_w;
+                events_total++;
+                if (in_focus) events_focus++; else events_break++;
+            }
+        }
+
+        float v_in = (pulse_left > 0.0f) ? args->tomato_pulse : 0.0f;
+        if (pulse_left > 0.0f) pulse_left -= dt;
+
+        // 模型 S：单阈值，无门控（现状——专注期也响应干扰）
+        single_lif_step(&model_s, v_in, tau, vt_hi, 0.0f, dt);
+        if (model_s.spiked) {
+            if (last_spike_s >= 0.0f && (t_s - last_spike_s) < DUAL_CHATTER_GAP) stat_s.chatter++;
+            last_spike_s = t_s;
+            dual_record_spike(&stat_s, t_s, in_focus);
+            if (spike_n_s < DUAL_MAX_SPIKES) spike_buf_s[spike_n_s++] = t_s;
+        }
+
+        // 模型 D：专注段门控（不应期长门控——"专注期间屏蔽干扰"的机制化表达）
+        aic_dual_step(&st_d, v_in, in_focus);
+        if (st_d.spiked) {
+            if (last_spike_d >= 0.0f && (t_s - last_spike_d) < DUAL_CHATTER_GAP) stat_d.chatter++;
+            last_spike_d = t_s;
+            dual_record_spike(&stat_d, t_s, in_focus);
+            if (spike_n_d < DUAL_MAX_SPIKES) spike_buf_d[spike_n_d++] = t_s;
+        }
+    }
+
+    // ---- 输出 ----
+    printf("--- 干扰事件流（泊松刺激）---\n");
+    printf("Total: %ld（focus 段 %ld / break 段 %ld）\n\n", events_total, events_focus, events_break);
+
+    printf("--- 模型 S：单阈值（现状 StateManager 等价）---\n");
+    printf("spikes: %ld（focus %ld / break %ld）  chatter(<%.1fs 间隔): %ld\n",
+           stat_s.spikes, stat_s.focus_spikes, stat_s.break_spikes, DUAL_CHATTER_GAP, stat_s.chatter);
+    printf("--- 模型 D：双阈值 + 不应期（v0.5 草案）---\n");
+    printf("spikes: %ld（focus %ld / break %ld）  chatter(<%.1fs 间隔): %ld\n",
+           stat_d.spikes, stat_d.focus_spikes, stat_d.break_spikes, DUAL_CHATTER_GAP, stat_d.chatter);
+    printf("focus 段被门控屏蔽的干扰事件: %ld\n", events_focus);
+    printf("重新武装次数: %ld\n\n", st_d.rearm_count);
+
+    printf("--- 对比结论 ---\n");
+    printf("专注期响应：模型 S %ld 次 vs 模型 D %ld 次（D 以不应期门控屏蔽 %ld 次干扰）\n",
+           stat_s.focus_spikes, stat_d.focus_spikes, events_focus);
+    printf("chatter 抑制：模型 S %ld 次 vs 模型 D %ld 次\n", stat_s.chatter, stat_d.chatter);
+    printf("发放总量：模型 S %ld vs 模型 D %ld\n", stat_s.spikes, stat_d.spikes);
+
+    // 前 8 次 spike 时间戳对照
+    printf("\n前 8 次 spike 时间戳（s）:\n");
+    printf("  S:");
+    for (int k = 0; k < stat_s.spike_time_n && k < 8; k++) printf(" %.1f", stat_s.spike_times[k]);
+    printf("\n  D:");
+    for (int k = 0; k < stat_d.spike_time_n && k < 8; k++) printf(" %.1f", stat_d.spike_times[k]);
+    printf("\n");
+
+    // Spike Raster CSV（neuron_id 0 = 模型 S，1 = 模型 D；格式同 FORMAT.md §3）
+    FILE *out = args->raster_file ? fopen(args->raster_file, "w") : stdout;
+    if (out) {
+        if (args->raster_file) printf("\n[输出] Spike Raster → %s\n", args->raster_file);
+        fprintf(out, "timestamp_s,neuron_id,spike\n");
+        for (int k = 0; k < spike_n_s; k++) fprintf(out, "%.3f,0,1\n", spike_buf_s[k]);
+        for (int k = 0; k < spike_n_d; k++) fprintf(out, "%.3f,1,1\n", spike_buf_d[k]);
+        if (args->raster_file) fclose(out);
+    }
+    return 0;
+}
+
 // ---- 主程序 ----
 
 int main(int argc, char **argv) {
@@ -414,9 +674,11 @@ int main(int argc, char **argv) {
         }
     }
 
-    printf("[仿真] mode=%s  duration=%.1fs  bpm=%.1f\n\n",
-           args.mode == MODE_NETWORK ? "network" : "legacy",
-           args.duration, args.bpm);
+    if (!args.dual_enable) {
+        printf("[仿真] mode=%s  duration=%.1fs  bpm=%.1f\n\n",
+               args.mode == MODE_NETWORK ? "network" : "legacy",
+               args.duration, args.bpm);
+    }
 
     // --- 3. 制造公差模拟 ---
     if (args.mismatch_enable) {
@@ -435,7 +697,13 @@ int main(int argc, char **argv) {
 
     // --- 4. 分模式跑仿真 ---
     int rc = 0;
-    if (args.mode == MODE_NETWORK) {
+    if (args.dual_enable) {
+        // 番茄灯实验模式：自带刺激流与双模型对照，不走全局 HAL / mismatch
+        if (args.mismatch_enable) {
+            printf("[Mismatch] 番茄灯实验模式不使用 --mismatch（实验核参数自带），已忽略\n");
+        }
+        rc = run_dual_mode(&args, &net);
+    } else if (args.mode == MODE_NETWORK) {
         rc = run_network_mode(&args, &net);
     } else {
         // Legacy：配置宪法全局 HAL（用第一个神经元的配置）
