@@ -105,20 +105,36 @@ jobs:
       - name: 态③ -DAIC_BUILD_DLL DLL 兼容
         run: |
           cd firmware/ss-balance-v1
+          # 与 Makefile lib 目标同源列表：HAL_SRCS + NET_SRCS（net_engine.c，
+          # 2026-10-18 固件网络层轮新增——aic_net_* 第二实现随 DLL 导出）
           x86_64-w64-mingw32-gcc -std=c99 -O2 -D__AICU_EMULATOR__ -DAIC_BUILD_DLL \
             -I ../../specs -I . -shared -fPIC \
-            neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/libss-ref.dll
+            neuron_lif.c synapse_mock.c mismatch.c net_engine.c -lm -o /tmp/libss-ref.dll
           x86_64-w64-mingw32-objdump -t /tmp/libss-ref.dll | grep -q "aic_hal_init" \
             || { echo "::error::态③ aic_hal_init 未导出"; exit 1; }
-          echo "态③ 通过（DLL 构建 + 符号导出）"
+          # 固件侧 aic_net_* 契约 + 诊断读回同样必须进导出表（与 ss-sim 侧对称，
+          # cert T7 双实现对拍的前提；查导出表，勿查符号表——见下方 DLL 导出步注释）
+          for sym in aic_net_create aic_net_destroy aic_net_add_neuron aic_net_connect \
+                     aic_net_get_weight aic_net_step aic_net_set_input \
+                     aic_net_set_authority_health aic_net_read_spike aic_net_read_membrane; do
+            x86_64-w64-mingw32-objdump -p /tmp/libss-ref.dll \
+              | grep -qE "\+base\[ *[0-9]+\] +[0-9a-f]+ ${sym}\$" \
+              || { echo "::error::态③ 固件 DLL 导出表缺少 $sym"; exit 1; }
+          done
+          echo "态③ 通过（DLL 构建 + HAL/aic_net_* 符号导出）"
 
-      - name: Windows 静态目标全量（uno / sim / run_tests）
+      - name: Windows 静态目标全量（uno / sim / run_tests / net_demo）
         run: |
           cd firmware/ss-balance-v1
           x86_64-w64-mingw32-gcc -std=c99 -O2 -D__AICU_EMULATOR__ -DAIC_STATIC \
             -I ../../specs -I . hal_mock.c arduino_shim.c uno_main.c \
             neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/win-uno.exe
           echo "uno OK"
+          # 固件网络层对拍 demo（与 Makefile net 目标同源列表，静态出口）
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -Wall -Wextra -D__AICU_EMULATOR__ -DAIC_STATIC \
+            -I ../../specs -I . \
+            net_demo.c net_engine.c neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/win-net-demo.exe
+          echo "net_demo OK"
           cd ../../tools/ss-sim
           # 缺口 B P1 后 ss_net.c 不再 #include HAL 源，须显式并列编译
           # ss_neuron.c + ss_synapse.c（与 Makefile sim 目标同源列表）。
@@ -139,13 +155,22 @@ jobs:
           x86_64-w64-mingw32-gcc -std=c99 -O2 -Wall -Wextra -I ../../specs \
             -DAIC_BUILD_DLL -shared -fPIC \
             ss_neuron.c ss_synapse.c ss_net.c -lm -o /tmp/libss-sim.dll
-          for sym in aic_net_create aic_net_add_neuron aic_net_connect \
-                     aic_net_step aic_net_set_input aic_net_set_authority_health \
-                     aic_net_read_spike aic_hal_init aic_syn_hal_init; do
-            x86_64-w64-mingw32-objdump -t /tmp/libss-sim.dll | grep -q " $sym\$" \
-              || { echo "::error::DLL 未导出 $sym"; exit 1; }
+          # 2026-10-18 固件网络层轮修复：必须查**导出表**（objdump -p），不能查
+          # 符号表（objdump -t）——符号表有而导出表没有的符号（如缺 AIC_EXPORT
+          # 的诊断读回）会让检查恒真，cert 在 Windows 上呈现 T7 假 FAIL。
+          # 名称在 [Ordinal/Name Pointer] Table 块：行尾为符号名（地址表行尾为
+          # "Export RVA"，天然区分）。逐符号核对导出表。
+          for sym in aic_net_create aic_net_destroy aic_net_add_neuron aic_net_connect \
+                     aic_net_get_weight aic_net_step aic_net_set_input \
+                     aic_net_set_authority_health aic_net_read_spike aic_net_read_membrane \
+                     aic_hal_init aic_hal_feed_input aic_hal_check_spike aic_hal_reset \
+                     aic_hal_read_membrane aic_syn_hal_init aic_syn_hal_fire \
+                     aic_syn_hal_get_weight aic_syn_hal_set_weight aic_ss_specs_version; do
+            x86_64-w64-mingw32-objdump -p /tmp/libss-sim.dll \
+              | grep -qE "\+base\[ *[0-9]+\] +[0-9a-f]+ ${sym}\$" \
+              || { echo "::error::DLL 导出表缺少 $sym（导出表缺失，非符号表）"; exit 1; }
           done
-          echo "DLL 导出 OK（9 HAL + aic_net_*，与 Linux libss-sim.so 同符号集）"
+          echo "DLL 导出 OK（9 HAL + 9 aic_net_* 契约 + 2 诊断读回 + 版本守卫，与 Linux libss-sim.so 同符号集）"
 
       - name: Windows cert-suite（DLL 消费者态，不定义静态宏）
         run: |

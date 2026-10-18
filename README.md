@@ -405,9 +405,12 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 - **v0.1**：宪法双原语（神经元+突触）定稿 + EXAMPLE ss-balance-v1 最小 SNN Demo（含真实判决固件、Arduino 主程序、KiCad 硬件设计）+ aicu-ss-ref-tarski 子仓 pin 上游 commit
 
   `| EN: v0.1: Constitution dual primitives (neuron + synapse) finalized; EXAMPLE ss-balance-v1 minimal SNN demo with real verdict firmware, Arduino sketch, KiCad hardware; aicu-ss-ref-tarski pinned to upstream commits.`
-- **v0.5（当前，2026-10-18 落地）**：宪法升版 v0.5——停止机制三选一（A 电压域迟回 / B 时间域不应期 / C 网络委托复位，全 ≤0 = legacy 单启动种子）+ reset_level 地板纪律（持续地板 = v_rest）+ 比例式阈值（rail_voltage 供电轨免疫）+ 运行期版本守卫 + 配置合法性分级 + 连接原语 `aicu_neuron_net.h`；cert-suite 5/5 判据体系（T1–T4 + T5d 现行判定，T5a/T5b-1/T5c/T5e/T5f/T8 机制选用项，T6 候选）；双 HAL 实现数学等价、单测 189/189、legacy 基线（11.0ms / 25 spike / 9.0ms）精确复现。
+- **v0.5（2026-10-18 落地）**：宪法升版 v0.5——停止机制三选一（A 电压域迟回 / B 时间域不应期 / C 网络委托复位，全 ≤0 = legacy 单启动种子）+ reset_level 地板纪律（持续地板 = v_rest）+ 比例式阈值（rail_voltage 供电轨免疫）+ 运行期版本守卫 + 配置合法性分级 + 连接原语 `aicu_neuron_net.h`；cert-suite 5/5 判据体系（T1–T4 + T5d 现行判定，T5a/T5b-1/T5c/T5e/T5f/T8 机制选用项，T6 候选）；双 HAL 实现数学等价、单测 189/189（当时口径）、legacy 基线（11.0ms / 25 spike / 9.0ms）精确复现。
 
-  `| EN: v0.5 (Current, landed 2026-10-18): Constitution upgraded to v0.5 — stop mechanisms A/B/C (Schmitt hysteresis / refractory period / delegated network reset; all-zero = legacy single-start seed) + reset_level floor discipline (sustained floor = v_rest) + ratiometric thresholds (rail_voltage supply-rail immunity) + runtime version guard + config legality tiers + connection primitives aicu_neuron_net.h; cert-suite 5/5 criteria (T1–T4 + T5d current verdict; T5a/T5b-1/T5c/T5e/T5f/T8 mechanism options; T6 candidate); dual HAL implementations mathematically equivalent, 189/189 unit tests, legacy baseline (11.0ms / 25 spike / 9.0ms) exactly reproduced.`
+  `| EN: v0.5 (landed 2026-10-18): Constitution upgraded to v0.5 — stop mechanisms A/B/C (Schmitt hysteresis / refractory period / delegated network reset; all-zero = legacy single-start seed) + reset_level floor discipline (sustained floor = v_rest) + ratiometric thresholds (rail_voltage supply-rail immunity) + runtime version guard + config legality tiers + connection primitives aicu_neuron_net.h; cert-suite 5/5 criteria (T1–T4 + T5d current verdict; T5a/T5b-1/T5c/T5e/T5f/T8 mechanism options; T6 candidate); dual HAL implementations mathematically equivalent, 189/189 unit tests (then-current count), legacy baseline (11.0ms / 25 spike / 9.0ms) exactly reproduced.`
+- **v0.6（当前，2026-10-18 晚落地）**：宪法扩展——`aicu_neuron_net.h` 升 v0.6（`aic_net_input` 外部输入通道 + `priority`/`source_id` 分级语义契约位 + `aic_net_set_authority_health` 失效降级 + delay 语义定义）；ss-sim 参考实现分级裁定算法（带失效降级的两步门控）；cert T7 候选判据**四判据实测 PASS**（物理面 416/1038 + 放行面 83/200 + 误报面反向 0 + 漏报面反向 83/200）；单测 230/230；当晚 `firmware/ss-balance-v1` 网络层第二实现落地，cert T7 **双路径对拍数字逐位一致**；修复 Windows DLL 导出缺口（诊断读回补 `AIC_EXPORT`，CI 导出检查改查导出表）。
+
+  `| EN: v0.6 (Current, landed 2026-10-18 evening): Constitution extension — aicu_neuron_net.h upgraded to v0.6 (aic_net_input external-input channel + priority/source_id arbitration contract slots + aic_net_set_authority_health degraded-fallback + delay semantics); ss-sim reference implementation of the arbitration algorithm (two-pass gating with degraded fallback); cert T7 candidate criteria four-criteria measured PASS (physical 416/1038 + pass-face 83/200 + false-positive reverse 0 + miss-face reverse 83/200); 230/230 unit tests; firmware/ss-balance-v1 network-layer second implementation landed the same evening with cert T7 dual-path cross-check numbers bit-identical; Windows DLL export gap fixed (diagnostic read-backs given AIC_EXPORT, CI export check moved to the export table).`
 - **v1.0**：与国内主流芯片设计厂商合作，推出首批原生支持 AICU-SS 标准的商用芯片。
 
   `| EN: v1.0: Collaborate with major domestic chip design manufacturers to launch the first batch of commercial chips natively supporting the AICU-SS standard.`
@@ -459,9 +462,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: S9–S12: Boundary Validation (third priority, feeds into v0.5 constitution)`
 
-> **口径说明（2026-10-18）**：表中 S2–S9 各行的 `cert 4/4` / `单测 150→158` 为**当时口径的历史完成记录**，不回改；现行口径为 **cert 5/5**（v0.5 判据体系，T5d 转正）+ **单测 189/189**（v0.5 机制三件套并入），见 S12+ 行与 [docs/BUILD_CONVENTIONS.md](docs/BUILD_CONVENTIONS.md) 冒烟矩阵。
+> **口径说明（2026-10-18）**：表中 S2–S9 各行的 `cert 4/4` / `单测 150→158` 为**当时口径的历史完成记录**，不回改；现行口径为 **cert 5/5**（v0.5 判据体系，T5d 转正）+ **单测 230/230**（v0.5 机制三件套并入 + C6 扩展分级裁定六例），见 S12 / S12++ 行与 [docs/BUILD_CONVENTIONS.md](docs/BUILD_CONVENTIONS.md) 冒烟矩阵。
 >
-> `| EN: Note (2026-10-18): the cert 4/4 and unit-test 150→158 figures in S2–S9 are historical records of the then-current criteria, not retroactively edited; the current criteria are cert 5/5 (v0.5 system, T5d promoted) and 189/189 unit tests — see row S12+ and the smoke matrix in docs/BUILD_CONVENTIONS.md.`
+> `| EN: Note (2026-10-18): the cert 4/4 and unit-test 150→158 figures in S2–S9 are historical records of the then-current criteria, not retroactively edited; the current criteria are cert 5/5 (v0.5 system, T5d promoted) and 230/230 unit tests (v0.5 mechanism trio + C6 arbitration cases) — see rows S12 / S12++ and the smoke matrix in docs/BUILD_CONVENTIONS.md.`
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
@@ -469,7 +472,8 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | S12+ | **B 批修宪案 C1–C9 实施（宪法 v0.5 落地）** | ✅ **2026-10-18 完成** | specs/ 四件套升 v0.5（停止机制三选一 + v_rest + threshold_low + refractory_period + rail_voltage 比例式）+ 新增 `aicu_neuron_net.h` 连接契约；双实现（`ss_neuron.c` / `neuron_lif.c`）机制化且数学等价；cert-suite v0.5 判据体系（版本守卫 + 5/5 + T5f 硬门 + T5a/b1/b2/c/e/8 选用项 + T6 候选 + T7 跳过）；单测 189/189（test_v05.c 31 断言）；legacy 基线 11.0ms / 25 spike / 9.0ms 精确复现；T5b-1 max +4.0% / T5b-2（放宽版）max +16.0%（F11 背书）；当日追加落地：第 10 项 T5b-2「放宽」拍板 + 第 9 项 C10 静态出口（`aicu_export.h` 三态分支 + mingw 三态交叉验证）+ F11 组合场景补测（噪声+公差同开 max +19.2%(N=20)~+28.0%(N=500)，T5b-2 放宽版覆盖，[doc/AICU-SS-F11组合场景补测-2026-10-18.md](doc/AICU-SS-F11组合场景补测-2026-10-18.md)）。修宪案与终审结论见 [doc/AICU-SS-B批修宪案-2026-10-18.md](doc/AICU-SS-B批修宪案-2026-10-18.md) 与 [doc/AICU-SS-C10静态出口修宪案-2026-10-18.md](doc/AICU-SS-C10静态出口修宪案-2026-10-18.md) |
 | S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ⚪ 未开始 | 高精度定时器模拟 spike→DMA→环形缓冲区写入延迟 |
 | S11 | kicad-extract 对 Tarski-Schematics 验证 | ⚪ 未开始 | 从 Project Tarski KiCad 自动提取 τ / threshold |
-| S12 | SS 互连标准预研（实验性 aic_net_* API） | ⚪ 未开始 | sleep staging 最小原型：4 SS 单元识别 3 种睡眠状态 |
+| S12 | SS 互连标准预研（实验性 aic_net_* API） | 🔵 **部分完成**（2026-10-18 晚：firmware 网络层落地 + 双实现对拍） | `firmware/ss-balance-v1/net_engine.c/h` 落地 `aic_net_*` **第二实现**（静态实例池 + 事件队列，与 ss-sim 参考实现逐行同语义）；cert T7 四判据双路径对拍**数字逐位一致**（物理面 416/1038、放行面 83/200、误报面 0、漏报面 83/200）；`make net` 45/45 语义断言；同轮修复 Windows DLL 导出缺口（`aic_net_read_spike`/`read_membrane` 补 `AIC_EXPORT` + CI 改查导出表——此前 Windows 路径 T7 呈现假 FAIL，Linux 才真实测）。设计注记：[doc/AICU-SS-固件网络层设计注记-2026-10-18.md](doc/AICU-SS-固件网络层设计注记-2026-10-18.md)；**sleep staging 最小原型（4 SS 单元识别 3 种睡眠状态）待做** |
+| S12++ | **C6 扩展修宪案实施（宪法 v0.6 落地）+ 分级裁定算法** | ✅ **2026-10-18 完成** | specs/ `aicu_neuron_net.h` 升 v0.6（`aic_net_input` 外部输入通道 + `priority`/`source_id` 分级语义契约位 + `aic_net_set_authority_health` 失效降级 + delay 语义定义）；ss-sim 分级裁定算法落地（带失效降级的两步门控，设计注记：[doc/AICU-SS-分级裁定算法设计注记-2026-10-18.md](doc/AICU-SS-分级裁定算法设计注记-2026-10-18.md)）；cert T7 由 SKIP 转候选判据**四判据实测 PASS**（物理面 + 放行面 + 误报面反向 + 漏报面反向）；单测 230/230（`test_aic_net_arbitration` 六例）；宪法 annotated tag `v0.6` → f91067c。修宪案与终审结论见协作文档链（C6 扩展） |
 
 ### S13–S14：基础设施（第四优先级）
 
@@ -477,7 +481,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 5/5 / 单测 189/189 / 固件 cert 5/5 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量；态①无宏必须失败作为 `__imp_*` 陷阱回归防线） |
+| S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 晚更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 5/5 / 单测 230/230 / 固件 cert 5/5 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量 + DLL 导出表核对；态①无宏必须失败作为 `__imp_*` 陷阱回归防线；2026-10-18 晚修正：DLL 导出检查由符号表（`objdump -t`，恒真盲区）改查导出表，并补固件 DLL 的 `aic_net_*` 导出核对） |
 | S14 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
 
 ***

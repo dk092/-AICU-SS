@@ -63,8 +63,13 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
                int *fire_log, int *spike_total);
 
 // 参考实现读回（诊断，非 specs 契约）：aic_net_* 承载类型的每神经元可见性。
-int   aic_net_read_spike(aic_net *net, aic_neuron_id id);
-float aic_net_read_membrane(aic_net *net, aic_neuron_id id);
+// AIC_EXPORT（2026-10-18 固件网络层轮修复）：PE 链接器只导出显式 dllexport，
+// 此前两个诊断读回在 Windows DLL 导出表中缺失 → cert T7-1 计数整段跳过、
+// 呈现假 FAIL（Linux ELF 默认可见性无此问题）。声明 AIC_EXPORT 化使两侧
+// 导出面对称；诊断函数仍不进 specs/（缺口 B 修宪案文档「诊断读回非契约」条）。
+// 消费者（main.c / run_tests.c）均为 -DAIC_STATIC 内部构建，dllimport 不触达。
+AIC_EXPORT int   aic_net_read_spike(aic_net *net, aic_neuron_id id);
+AIC_EXPORT float aic_net_read_membrane(aic_net *net, aic_neuron_id id);
 
 #ifdef __cplusplus
 }

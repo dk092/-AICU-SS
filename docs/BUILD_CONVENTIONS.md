@@ -1,6 +1,6 @@
 # AICU-SS 构建约定与提交前冒烟矩阵
 
-> 版本：v1.2（2026-10-17 基于 S2-S8 七轮验收的 18 个 bug 固化；2026-10-18 更新：冒烟矩阵口径 5/5 + 189/189、CI 增加 win-cross job、新增扩展回归节、新增 tag 语义节）
+> 版本：v1.3（2026-10-18 晚：冒烟矩阵口径 230/230、约定 2 表格补网络引擎两行、扩展回归增固件网络层对拍项、win-cross DLL 导出检查改查导出表的教训固化；v1.2：2026-10-17 基于 S2-S8 七轮验收的 18 个 bug 固化；2026-10-18 更新：冒烟矩阵口径 5/5 + 189/189、CI 增加 win-cross job、新增扩展回归节、新增 tag 语义节）
 
 ## 一、P0 提交前硬门禁：四命令冒烟矩阵
 
@@ -9,7 +9,7 @@
 | # | 命令 | 预期 | 拦截的 bug 类型 |
 |---|------|------|-----------------|
 | ① | `cd tools/ss-sim && make clean && make all && ./cert-suite --impl ./libss-sim.so` | **5/5 AICU-Ready**（v0.5 判据体系，2026-10-18 B 批修宪案落地后口径；旧 4/4 = v0.2 口径，含 T5d legacy 回归） | 符号双定义、目标重名、HAL 实现契约破、dt/tau 参数失真、HAL 实现缺版本守卫 |
-| ② | `cd tools/ss-sim && make test` | **189/189 通过**（v0.5 机制三件套 + test_v05.c 31 断言并入后口径，2026-10-18） | 新功能零测试、include 漏/重、宏冲突、typedef 冲突 |
+| ② | `cd tools/ss-sim && make test` | **230/230 通过**（v0.5 机制三件套 + test_v05.c 31 断言 + C6 扩展分级裁定六例，2026-10-18 晚口径） | 新功能零测试、include 漏/重、宏冲突、typedef 冲突 |
 | ③ | `cd firmware/ss-balance-v1 && make clean && make lib cert` | **5/5 AICU-Ready**（同 ① 口径） | 固件 HAL 改动破兼容、unit_current 标度错、tau≤0 NaN、双实现数学漂移 |
 | ④ | `cd firmware/ss-balance-v1 && make uno` | **✅ S8 uno demo PASS** | .ino 进 PC 构建方式错、LED/判决链缺、shim 不生效 |
 
@@ -31,6 +31,7 @@
 |---|---|
 | 改动 `specs/aicu_export.h` 或任何 Windows 构建路径 | 跑 `win-cross` job 等价命令序列（本地需 `apt install gcc-mingw-w64-x86-64`；命令序列见 `.gitee/workflows/ci.yml` 原样复制） |
 | 改动 cert 判据数值/协议 | 双路径（ss-sim + firmware）各跑一遍完整 cert 输出，逐项对拍 |
+| 改动 firmware 网络层（net_engine.c/h）或 ss-sim 网络层（ss_net.c/h） | `cd firmware/ss-balance-v1 && make net`（45/45 语义断言 + T7 四场景数字对拍 416/1038、83/200、0、83/200）+ firmware cert T7 四判据 + ss-sim cert T7 四判据，三方数字逐位一致 |
 
 ---
 
@@ -47,12 +48,16 @@
 
 ### 约定 2：动态库 vs 主程序的 HAL 分离
 
-| 目标 | 编进 ss_neuron.c / ss_synapse.c？ | 编进 ss_net.c？ |
+| 目标 | 编进 HAL 实现？ | 编进网络引擎？ |
 |------|------|------|
-| `libss-sim.so`（SHARED） | ✅ 是 | ❌ 否（ss_net.c 是网络引擎，非宪法 HAL） |
-| `ss-sim`（主程序） | 间接（通过 ss_net.c） | ✅ 是 |
-| `run_tests`（单测） | 间接（通过 ss_net.c） | ✅ 是 |
-| `libss-ref.so`（固件 SHARED） | ✅ neuron_lif.c + synapse_mock.c | ❌ 否 |
+| `libss-sim.so`（SHARED） | ✅ 是（ss_neuron.c + ss_synapse.c） | ✅ 是（ss_net.c——缺口 B 导出重构后随 .so 导出 `aic_net_*` 契约符号 + 2 个诊断读回，使 cert T7 可 dlsym 实测） |
+| `ss-sim`（主程序） | 间接（并列编译） | ✅ 是 |
+| `run_tests`（单测） | 间接（并列编译） | ✅ 是 |
+| `libss-ref.so/dll`（固件 SHARED） | ✅ 是（neuron_lif.c + synapse_mock.c + mismatch.c） | ✅ 是（net_engine.c——2026-10-18 晚固件网络层轮新增：`aic_net_*` 第二实现，与 libss-sim 同符号集，cert T7 双路径对拍） |
+| `uno` / `uno-test`（PC demo） | ✅ 是 | ❌ 否（.ino 硬件 demo 路径不编网络层，回归面最小化） |
+| `net_demo`（固件网络层对拍） | ✅ 是（静态链接） | ✅ 是（net_demo.c + net_engine.c） |
+
+> **导出表教训（2026-10-18 晚固化）**：Windows PE 只导出显式 `dllexport`（ELF 默认可见性无此问题）。诊断读回（`aic_net_read_spike`/`read_membrane`，非契约）曾缺 `AIC_EXPORT` → Windows DLL 导出表缺失 → cert T7-1 计数跳过、呈现**假 FAIL**（Linux 才真实测）。CI 的 `objdump -t`（符号表）检查恒真、查不出此缺口——**导出类检查必须查导出表**（`objdump -p` 的 [Ordinal/Name Pointer] Table，行尾为符号名；地址表行尾为 "Export RVA" 天然区分）。
 
 ### 约定 3：Arduino sketch 进 PC 构建
 
