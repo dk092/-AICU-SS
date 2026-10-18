@@ -7,6 +7,7 @@
 
 #include "test_framework.h"
 #include "../ss_net.h"
+#include "aicu_neuron_net.h"   // aic_net_* 契约声明 + aic_net_input
 
 // 用 ss_net_init_states + ss_net_run 跑简单 2 神经元网络，验证 fan-in 传播正确
 void test_network_fanin_propagation(void) {
@@ -154,10 +155,45 @@ void test_network_delay(void) {
     TEST_ASSERT(fd - f0 >= 45 && fd - f0 <= 55);
 }
 
+// 缺口 B 落地验证：aic_net_* 契约 API 端到端（1-based 句柄 + fan-in 时间总和 +
+// 读回）。n0 经 weight=7 突触驱动 n1；n0 持续 2.8V 输入反复 spike，其突触事件
+// 经时间总和注入无外部输入的 n1 → n1 累加 EPSP 越阈 spike（T7 本质）。
+void test_aic_net_api(void) {
+    printf("  test_aic_net_api\n");
+    aic_net *net = aic_net_create();
+    TEST_ASSERT(net != NULL);
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f,
+                                 .reset_level = 0.0f, .dt = 0.001f, .v_rest = 0.0f };
+    aic_neuron_id id0 = aic_net_add_neuron(net, &cfg);
+    aic_neuron_id id1 = aic_net_add_neuron(net, &cfg);
+    TEST_ASSERT(id0 != AIC_NET_INVALID_ID && id1 != AIC_NET_INVALID_ID);
+    TEST_ASSERT(id0 != id1);                       // 1-based 句柄，互不冲突
+    TEST_ASSERT(aic_net_connect(net, id0, id1, 7, 0.0f) == 1);
+    TEST_ASSERT(aic_net_get_weight(net, id0, id1) == 7);
+    TEST_ASSERT(aic_net_get_weight(net, id1, id0) == 0);   // 无反向连接
+    TEST_ASSERT(aic_net_connect(net, id0, 99, 7, 0.0f) == 0);   // 越界拒绝
+    int n0_spikes = 0, n1_spikes = 0;
+    int set_ok = 1;
+    struct aic_net_input vin = { .target = id0, .voltage = 2.8f, .priority = 255, .source_id = 0 };
+    for (int s = 0; s < 5000; s++) {
+        // set_input 每步累积、step 消费后清零——故须每步重设；返回值汇总断言，
+        // 避免 5000 次 TEST_ASSERT 虚增计数（判定语义不变）。
+        if (aic_net_set_input(net, &vin) != 1) set_ok = 0;
+        aic_net_step(net, 0.001f);
+        if (aic_net_read_spike(net, id0)) n0_spikes++;
+        if (aic_net_read_spike(net, id1)) n1_spikes++;
+    }
+    TEST_ASSERT(set_ok);
+    TEST_ASSERT(n0_spikes > 0);     // n0 被 2.8V 驱动 spike（sanity）
+    TEST_ASSERT(n1_spikes > 0);     // n1 无外部输入，仅经 n0 突触 fan-in 时间总和越阈
+    aic_net_destroy(net);
+}
+
 void test_network_all(void) {
     printf("\n---- test_network ----\n");
     test_network_fanin_propagation();
     test_network_multilayer();
     test_network_delay();
+    test_aic_net_api();
     TEST_SUMMARY();
 }

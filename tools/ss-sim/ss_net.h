@@ -1,10 +1,11 @@
 // tools/ss-sim/ss_net.h — AICU-SS 网络引擎层（fan-in / fan-out 多神经元 SNN）
 //
 // 定位：在 ss_neuron.c + ss_synapse.c 的单原语之上，提供网络级仿真能力。
-// 内部通过 #include 访问 ss_neuron.c/ss_synapse.c 的 static 多实例接口。
+// 多实例接口经 ss_neuron_multi.h 共享（P1 重构后不再靠 include .c 文件）。
 // 本模块不进 specs/ 宪法——网络互连是应用层逻辑，宪法只管单神经元 + 单突触。
 //
-// 不编进动态库 libss-sim.so（否则 aic_hal_* 符号重复），只编进 ss-sim 主程序。
+// P1（缺口 B 导出重构）后：ss_net.c 已可编进 libss-sim.so（aic_net_* 契约层导出），
+// 同时仍编进 ss-sim 主程序（struct ss_net 视角的 ss_net_run 等）。
 
 #ifndef SS_NET_H
 #define SS_NET_H
@@ -12,17 +13,17 @@
 #include <stdint.h>
 #include "aicu_neuron_interface.h"
 #include "aicu_synapse_interface.h"
+#include "aicu_neuron_net.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// 网络结构前向声明（完整定义见 net_load.h；ss_net.c 内部会自己 #include
-// ss_neuron.c + ss_synapse.c 拿到 aic_ss_neuron_state 的完整布局）。
+// 网络结构前向声明（完整定义见 net_load.h；多实例接口经 ss_neuron_multi.h 共享）。
 struct ss_net;
 
 // 为每个神经元分配运行时状态。
-// 内部调用 aic_ss_neuron_init_state（static，通过 include 可见）。
+// 内部调用 aic_ss_neuron_init_state（多实例接口，ss_neuron_multi.h 声明）。
 // 成功返回 0，失败返回 -1。
 int ss_net_init_states(struct ss_net *net);
 
@@ -60,6 +61,10 @@ int ss_net_step(struct ss_net *net, int step, float dt_s,
 int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
                float (*input_fn)(int neuron_id, int step_index, float dt_s),
                int *fire_log, int *spike_total);
+
+// 参考实现读回（诊断，非 specs 契约）：aic_net_* 承载类型的每神经元可见性。
+int   aic_net_read_spike(aic_net *net, aic_neuron_id id);
+float aic_net_read_membrane(aic_net *net, aic_neuron_id id);
 
 #ifdef __cplusplus
 }

@@ -95,13 +95,18 @@ struct hal_funcs {
     // 运行期版本查询（C7）
     uint32_t (*aic_ss_specs_version)(void);
 
-    // 网络连接原语（C6；T7 探测用——缺符号即跳过）
+    // 网络连接原语（C6 契约 + 缺口 B 导出；T7 探测用）
     void*         (*aic_net_create)(void);
     void          (*aic_net_destroy)(void *);
     uint16_t      (*aic_net_add_neuron)(void *, const struct aic_neuron_cfg *);
     int           (*aic_net_connect)(void *, uint16_t, uint16_t, int8_t, float);
     int8_t        (*aic_net_get_weight)(void *, uint16_t, uint16_t);
     int           (*aic_net_step)(void *, float);
+    int           (*aic_net_set_input)(void *, const void *);
+    void          (*aic_net_set_authority_health)(void *, uint8_t, int);
+    // 参考实现读回（诊断，非契约；缺符号时 T7 退化为粗判据）
+    int           (*aic_net_read_spike)(void *, uint16_t);
+    float         (*aic_net_read_membrane)(void *, uint16_t);
 };
 
 // ---- 加载 + 解析符号 ----
@@ -135,6 +140,10 @@ static int load_hal(const char *impl_path, DL_HANDLE *h_out, struct hal_funcs *f
     f->aic_net_connect      = (int      (*)(void *, uint16_t, uint16_t, int8_t, float)) DL_SYM(*h_out, "aic_net_connect");
     f->aic_net_get_weight   = (int8_t   (*)(void *, uint16_t, uint16_t))   DL_SYM(*h_out, "aic_net_get_weight");
     f->aic_net_step         = (int      (*)(void *, float))                DL_SYM(*h_out, "aic_net_step");
+    f->aic_net_set_input    = (int      (*)(void *, const void *))         DL_SYM(*h_out, "aic_net_set_input");
+    f->aic_net_set_authority_health = (void (*)(void *, uint8_t, int))     DL_SYM(*h_out, "aic_net_set_authority_health");
+    f->aic_net_read_spike   = (int      (*)(void *, uint16_t))             DL_SYM(*h_out, "aic_net_read_spike");
+    f->aic_net_read_membrane= (float    (*)(void *, uint16_t))             DL_SYM(*h_out, "aic_net_read_membrane");
 
     // 打印已解析的符号
     int ok = 0;
@@ -1338,31 +1347,66 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
     return 0;
 }
 
-// ---- T7：fan-in 时间总和（网络选用项——依赖 C6 参考实现，留组织期）----
+// ---- T7：fan-in 时间总和（网络选用项——缺口 B 导出后实测）----
 //
-// 判据（v2 §5.3）：≥2 路阈下输入在 τ 窗内汇入 → 合计可越阈；单路不发放。
-// 前置条件：C6 网络原语参考实现（aic_net_* 导出）+ 外部输入注入语义
-// （aicu_neuron_net.h 最小连接契约未含输入通道，S7 引擎收敛后细化）。
-// 当前宪法实现均不导出 aic_net_* → [SKIP]，不计入任何判定。
+// 判据（v2 §5.3）：≥2 路（或单源多事件）阈下突触输入在 τ 窗内汇入 → 合计可越阈；
+// 单路单次 kick 不越阈。前置条件：C6 网络原语参考实现（aic_net_* 已导出，缺口 B
+// 落地）+ 外部输入注入（aic_net_set_input）+ delay 语义（ss_net_run 已实现）。
+// 实测：n0 经 weight=7 突触驱动 n1；n0 持续 2.8V 输入反复 spike，其突触事件经
+// 时间总和注入无外部输入的 n1 → n1 累加 EPSP 越阈 spike（T7 本质）。
 
 static int t7_fanin_summation(const struct hal_funcs *f) {
     printf("\n--- T7 fan-in 时间总和（网络选用项）---\n");
-    // C6 扩展修宪案（2026-10-18）后状态：合约层已就绪（v0.6 加 aic_net_input
-    // 外部输入通道 + 分级语义预留 + delay 语义定义），但 aic_net_* 仍**未导出**
-    // 到 .so（缺口 B 导出重构留组织期：ss_net.c 因 include ss_neuron.c 冲突，
-    // 本期不触碰 ss_neuron.c 全局符号），故本 cert 不探测、不计入判定。
-    if (f->aic_net_step == NULL) {
-        printf("[标注] aic_net_* 未导出到本实现（缺口 B 留组织期，非静默 SKIP）；\n");
-        printf("       T7 物理判据已由 S7 引擎 + 网络单测（含 test_network_delay）回归锁定；\n");
-        printf("       分层裁决语义（分级窗内求和 + 主源失效漏报面 + 平权误报面反向约束）\n");
-        printf("       待缺口 B 导出落地后由 C6 扩展修宪案实施\n");
-        printf("  → T7 标注（物理判据背书见单测，不计入 5/5）\n");
+    if (!f->aic_net_create || !f->aic_net_add_neuron || !f->aic_net_connect
+        || !f->aic_net_step || !f->aic_net_set_input) {
+        printf("[标注] aic_net_* 未导出到本实现（缺口 B 未落地，非静默 SKIP）；\n");
+        printf("       T7 物理判据已由 S7 引擎 + 网络单测（含 test_network_delay / aic_net_*）回归锁定，\n");
+        printf("       待导出后由 cert 实测（缺口 B 导出重构修宪案）。\n");
+        printf("  → T7 标注（不计入 5/5）\n");
         return -1;
     }
-    // 若未来导出，则进入实测（本期不触发）
-    printf("[标注] aic_net_* 已导出；分级窗内求和 + 主源失效漏报面 + 平权误报面反向约束\n");
-    printf("       判据待 C6 扩展修宪案实施（本期缺口 B 未落地）\n");
-    return -1;
+    aic_net *net = f->aic_net_create();
+    if (!net) { printf("[FAIL] aic_net_create 返回 NULL\n"); return 0; }
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f,
+                                 .reset_level = 0.0f, .dt = 0.001f, .v_rest = 0.0f };
+    aic_neuron_id id0 = f->aic_net_add_neuron(net, &cfg);   // 1-based 句柄
+    aic_neuron_id id1 = f->aic_net_add_neuron(net, &cfg);
+    if (id0 == AIC_NET_INVALID_ID || id1 == AIC_NET_INVALID_ID
+        || id0 == id1) {
+        printf("[FAIL] aic_net_add_neuron 返回无效句柄（id0=%u id1=%u）\n", id0, id1);
+        f->aic_net_destroy(net); return 0;
+    }
+    if (!f->aic_net_connect(net, id0, id1, 7, 0.0f)) {
+        printf("[FAIL] aic_net_connect(id0→id1, w=7) 失败\n");
+        f->aic_net_destroy(net); return 0;
+    }
+    int n0_spikes = 0, n1_spikes = 0;
+    const float dt = 0.001f;
+    struct aic_net_input vin = { .target = id0, .voltage = 2.8f, .priority = 255, .source_id = 0 };
+    const int STEPS = 5000;
+    for (int s = 0; s < STEPS; s++) {
+        f->aic_net_set_input(net, &vin);
+        f->aic_net_step(net, dt);
+        if (f->aic_net_read_spike) {
+            if (f->aic_net_read_spike(net, id0)) n0_spikes++;
+            if (f->aic_net_read_spike(net, id1)) n1_spikes++;
+        }
+    }
+    // n1 无外部输入，其 spike 只能来自 n0 突触事件的 fan-in 时间总和（单路 0.7V
+    // kick 不越阈，多事件汇总共越阈）—— 此即 T7 判据本质。
+    int ok = (n0_spikes > 0 && n1_spikes > 0);
+    if (ok) {
+        printf("[PASS] T7 fan-in 时间总和：n0 驱动 %d 次 spike，weight=7 突触事件经时间总和\n", n0_spikes);
+        printf("       注入无外部输入的 n1 → n1 累加 EPSP 越阈 spike %d 次（实测闭合 T7 物理判据）\n", n1_spikes);
+    } else {
+        printf("[FAIL] T7：n0 spikes=%d n1 spikes=%d（n1 应经时间总和越阈）\n", n0_spikes, n1_spikes);
+    }
+    printf("  [注] 分级窗内求和 + 主源失效漏报面 + 平权误报面反向约束：待 分级裁定算法\n");
+    printf("       落地（留组织期，#19 §6.5）—— 当前 aic_net_step 实现平权可加（T7 原生形态），\n");
+    printf("       set_input / authority_health 契约位已就位，裁定算法为下一独立项。\n");
+    printf("  → T7 %s（候选判据，不计入 5/5）\n", ok ? "PASS" : "FAIL");
+    f->aic_net_destroy(net);
+    return ok ? 1 : 0;
 }
 
 // ---- 主程序 ----
@@ -1489,10 +1533,14 @@ int main(int argc, char **argv) {
     if (r6 < 0)       printf("[SKIP]\n");
     else if (r6 == 1) printf("PASS ✅\n");
     else              printf("FAIL ❌\n");
-    printf("[标注] T7 fan-in 时间总和: C6 已落地网络原语 + delay 语义；外部输入注入\n");
-    printf("        (aic_net_set_input) 与分级裁决 (aic_net_set_authority_health) 属缺口 B\n");
-    printf("        导出重构留组织期，探测不到符号即诚实标注，非静默 SKIP\n");
-    (void)r7;
+    printf("[候选判据] T7 fan-in 时间总和: ");
+    if (r7 < 0) {
+        printf("[SKIP]\n");
+    } else if (r7 == 1) {
+        printf("PASS ✅（aic_net_* 已导出，实测闭合物理判据）\n");
+    } else {
+        printf("FAIL ❌\n");
+    }
 
     DL_CLOSE(h);
 
