@@ -1,6 +1,6 @@
 # AICU-SS 构建约定与提交前冒烟矩阵
 
-> 版本：v1.0（2026-10-17 基于 S2-S8 七轮验收的 18 个 bug 固化）
+> 版本：v1.1（2026-10-17 基于 S2-S8 七轮验收的 18 个 bug 固化；2026-10-18 更新：冒烟矩阵口径 5/5 + 189/189、CI 增加 win-cross job、新增扩展回归节）
 
 ## 一、P0 提交前硬门禁：四命令冒烟矩阵
 
@@ -16,12 +16,21 @@
 ### 落地方式
 
 - **Gitee CI**（push 自动触发）：`.gitee/workflows/ci.yml`
+  - `smoke` job：Ubuntu 跑上表四命令（①–④）
+  - `win-cross` job（2026-10-18 C10 教训固化）：Ubuntu + mingw-w64 交叉编译器验证 Windows 构建路径——态① 无宏必须失败（`__imp_*` 陷阱回归防线）/ 态② `-DAIC_STATIC` 必须通过（零 `__imp_`）/ 态③ `-DAIC_BUILD_DLL` DLL 兼容 / Windows 静态目标全量（uno / sim / run_tests / cert-suite 消费者态）。详见 C10 修宪案 §3.2
 - **本地 pre-push hook**（手动安装一次）：
   ```bash
   chmod +x scripts/pre-push.sh
   ln -sf ../../scripts/pre-push.sh .git/hooks/pre-push
   ```
 - **临时绕过**：`git push --force`（仅限 hook 首次安装还没跑过时，**不要滥用**）
+
+### 扩展回归（非 P0 门禁，改动涉及面触发时必跑）
+
+| 场景 | 命令 / 动作 |
+|---|---|
+| 改动 `specs/aicu_export.h` 或任何 Windows 构建路径 | 跑 `win-cross` job 等价命令序列（本地需 `apt install gcc-mingw-w64-x86-64`；命令序列见 `.gitee/workflows/ci.yml` 原样复制） |
+| 改动 cert 判据数值/协议 | 双路径（ss-sim + firmware）各跑一遍完整 cert 输出，逐项对拍 |
 
 ---
 

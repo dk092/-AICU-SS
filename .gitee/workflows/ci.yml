@@ -1,5 +1,8 @@
-# AICU-SS CI — P0 四命令冒烟矩阵
-# 每次 push 时自动在 Ubuntu 22.04 上跑四条命令，任何一条红即整体失败
+# AICU-SS CI — P0 四命令冒烟矩阵 + Windows 交叉验证
+# 每次 push / PR 时：
+#   job smoke      — Ubuntu 22.04 跑 P0 四命令矩阵（docs/BUILD_CONVENTIONS.md），任何一条红即整体失败
+#   job win-cross  — Ubuntu 上装 mingw-w64 交叉编译器验证 Windows 构建路径（C10 回归面，
+#                    2026-10-18 固化：协作指南 §9-9 教训「涉及 Windows 的构建结论不能只在 Linux 验证」）
 name: Build & Smoke
 
 on:
@@ -17,18 +20,18 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y gcc make
 
-      - name: ① ss-sim build + cert-suite
+      - name: ① ss-sim build + cert-suite (5/5)
         run: |
           cd tools/ss-sim
           make clean && make all
           ./cert-suite --impl ./libss-sim.so
 
-      - name: ② ss-sim unit tests (36/36)
+      - name: ② ss-sim unit tests (189/189)
         run: |
           cd tools/ss-sim
           make test
 
-      - name: ③ firmware build + cert-suite
+      - name: ③ firmware build + cert-suite (5/5)
         run: |
           cd firmware/ss-balance-v1
           make clean && make lib cert
@@ -37,3 +40,96 @@ jobs:
         run: |
           cd firmware/ss-balance-v1
           make uno
+
+  # ---- Windows 构建路径交叉验证（C10：aicu_export.h 三态分支）----
+  # 不需要 Windows runner：Ubuntu + mingw-w64 即可覆盖 _WIN32 代码路径。
+  # 三态语义（doc/AICU-SS-C10静态出口修宪案-2026-10-18.md §3.2）：
+  #   态① 无宏            → __imp_* 链接失败（修宪前形态，CI 必须观测到失败=回归防线有效）
+  #   态② -DAIC_STATIC    → 链接通过、零 __imp_（C10 目标态）
+  #   态③ -DAIC_BUILD_DLL → .dll 生成 + 符号导出（DLL 兼容性）
+  win-cross:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mingw-w64 cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --fix-missing gcc-mingw-w64-x86-64
+
+      - name: Prepare minimal HAL consumer (引用侧，include specs 头)
+        run: |
+          cat > /tmp/win-repro.c <<'EOF'
+          #include <stdio.h>
+          #include "aicu_hal.h"
+          int main(void) {
+              struct aic_neuron_cfg cfg;
+              cfg.tau = 0.01f; cfg.threshold = 2.0f; cfg.reset_level = 0.0f;
+              cfg.dt = 0.001f; cfg.v_rest = 0.0f; cfg.threshold_low = 0.0f;
+              cfg.refractory_period = 0.0f; cfg.rail_voltage = 0.0f;
+              aic_hal_init(&cfg);
+              for (int i = 0; i < 100; i++) aic_hal_feed_input(2.8f);
+              printf("spiked=%d membrane=%.3f\n", aic_hal_check_spike(), aic_hal_read_membrane());
+              return 0;
+          }
+          EOF
+
+      - name: 态① 无宏必须失败（__imp_* 陷阱回归防线）
+        run: |
+          set +e
+          cd firmware/ss-balance-v1
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -D__AICU_EMULATOR__ \
+            -I ../../specs -I . /tmp/win-repro.c \
+            neuron_lif.c synapse_mock.c mismatch.c \
+            -lm -o /tmp/win-repro-noflag.exe 2>/tmp/win-repro-noflag.log
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::态① 无宏竟然链接成功——aicu_export.h 三态分支可能被破坏（dllimport 默认态失效）"
+            exit 1
+          fi
+          grep -q "__imp_aic_hal" /tmp/win-repro-noflag.log \
+            || { echo "::error::态① 失败原因不是 __imp_*，与预期回归防线不符"; exit 1; }
+          echo "态① 如期失败（__imp_* 陷阱仍在，回归防线有效）"
+
+      - name: 态② -DAIC_STATIC 必须通过（C10 目标态）
+        run: |
+          cd firmware/ss-balance-v1
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -D__AICU_EMULATOR__ -DAIC_STATIC \
+            -I ../../specs -I . /tmp/win-repro.c \
+            neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/win-static.exe
+          x86_64-w64-mingw32-objdump -t /tmp/win-static.exe | grep -c " __imp_aic_hal" \
+            | grep -qx 0 || { echo "::error::态② 存在 __imp_ 符号"; exit 1; }
+          echo "态② 通过（AIC_STATIC 链接干净）"
+
+      - name: 态③ -DAIC_BUILD_DLL DLL 兼容
+        run: |
+          cd firmware/ss-balance-v1
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -D__AICU_EMULATOR__ -DAIC_BUILD_DLL \
+            -I ../../specs -I . -shared -fPIC \
+            neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/libss-ref.dll
+          x86_64-w64-mingw32-objdump -t /tmp/libss-ref.dll | grep -q "aic_hal_init" \
+            || { echo "::error::态③ aic_hal_init 未导出"; exit 1; }
+          echo "态③ 通过（DLL 构建 + 符号导出）"
+
+      - name: Windows 静态目标全量（uno / sim / run_tests）
+        run: |
+          cd firmware/ss-balance-v1
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -D__AICU_EMULATOR__ -DAIC_STATIC \
+            -I ../../specs -I . hal_mock.c arduino_shim.c uno_main.c \
+            neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/win-uno.exe
+          echo "uno OK"
+          cd ../../tools/ss-sim
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -DAIC_STATIC -I ../../specs \
+            main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_net.c -lm -o /tmp/win-ss-sim.exe
+          echo "sim OK"
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -DAIC_STATIC -I ../../specs \
+            tests/run_tests.c -lm -o /tmp/win-run_tests.exe
+          echo "run_tests OK"
+
+      - name: Windows cert-suite（DLL 消费者态，不定义静态宏）
+        run: |
+          cd tools/ss-sim
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -I ../../specs -I ../cert-suite \
+            ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c -lm -o /tmp/win-cert-suite.exe
+          echo "cert-suite(win) OK"

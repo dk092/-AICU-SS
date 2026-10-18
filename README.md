@@ -459,7 +459,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S13 | GitHub/Gitee Actions CI | ⚪ 未开始 | push 自动编译 ss-sim → 编译 cert-suite → 加载动态库 → 跑 T1-T3 |
+| S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 5/5 / 单测 189/189 / 固件 cert 5/5 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量；态①无宏必须失败作为 `__imp_*` 陷阱回归防线） |
 | S14 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
 
 ***
