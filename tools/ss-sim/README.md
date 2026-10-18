@@ -1,11 +1,11 @@
-# tools/ss-sim — AICU-SS 宪法 v0.1 PC 模拟器
+# tools/ss-sim — AICU-SS 宪法 v0.5 PC 模拟器
 
-`| EN: tools/ss-sim — AICU-SS Constitution v0.1 PC Simulator`
+`| EN: tools/ss-sim — AICU-SS Constitution v0.5 PC Simulator`
 
 ## 定位
 
-纯 C（仅依赖 `math.h` / `string.h` / `stdio.h` / `stdint.h`）实现的 **AICU-SS 宪法 v0.1**
-模拟器。不绑定任何平台，`gcc -I specs` 直接编译即可跑。
+纯 C（仅依赖 `math.h` / `string.h` / `stdio.h` / `stdint.h`）实现的 **AICU-SS 宪法 v0.5**
+模拟器（停止机制三选一 + v_rest + 比例式阈值，全 ≤0 = legacy v0.1 语义）。不绑定任何平台，`gcc -I specs` 直接编译即可跑。
 
 本模拟器实现了 `specs/` 宪法的全部 HAL 函数，与 `firmware/ss-balance-v1/` 的关系是：
 
@@ -76,12 +76,15 @@ dv/dt = -(v - v_rest)/tau + I_in
 这与 `firmware/ss-balance-v1/neuron_lif.c` 的 `voltage_to_current()` 完全一致，
 确保固件实现和模拟器实现在数学上等价。
 
-## `check_spike` 的三种实现语义（审计 F1 消歧记录，2026-10-17）
+## `check_spike` 语义（审计 F1 → 宪法 C1，2026-10-18 已定夺）
 
-宪法注释（`specs/aicu_neuron_interface.h`）中 `aic_hal_check_spike` 的文字是
-"膜电位超阈值则**发放**并返回 1"——暗示 check_spike 自身执行发放。但仓内三处实现
-各说各话，而 cert 驱动循环（`feed_input → check_spike → 若 spike 则调 aic_hal_reset`）
-恰好同时兼容三种语义，**歧义在认证中完全不可观测**（互操作风险被 4/4 绿灯掩盖）：
+宪法注释（`specs/aicu_neuron_interface.h`）中 `aic_hal_check_spike` 的文字已统一为
+「**纯查询、无副作用**」——返回"上一次积分步是否发放"，不产生副作用；发放判决与积分
+同在 `aic_hal_feed_input` 一步完成。定夺记录见 B 批修宪案 C1。
+
+历史背景（审计 F1）：定夺前宪法注释文字暗示 "check_spike 自身发放"，而仓内三处实现
+各说各话，且 cert 驱动循环（`feed_input → check_spike → 若 spike 则调 aic_hal_reset`）
+恰好同时兼容三种语义，**歧义在认证中完全不可观测**（互操作风险被绿灯掩盖）：
 
 | 实现 | feed_input | check_spike | 发放责任方 |
 |------|-----------|-------------|-----------|
@@ -89,14 +92,9 @@ dv/dt = -(v - v_rest)/tau + I_in
 | firmware（`neuron_lif.c`） | 同上（与 ss-sim 数学等价） | 同上 | feed_input |
 | ss-balance 硬件（SchematicDiagram §2.2） | CD4051 选通注入 RC（只积分） | 读 LM358 比较器输出电平（纯查询） | 硬件自主 |
 
-**实现层推荐语义（v0.2 采用者按此对接；宪法层定夺留线二拍板，见
-`doc/AICU-SS-AI协作指南-2026-10-17.md` §7 第 1 项，本文档不改 specs/）**：
-
-- `aic_hal_feed_input` 完成**积分 + 发放 + 复位**（与硬件天然行为一致、与 cert 驱动兼容）；
-- `aic_hal_check_spike` 为**纯查询**：返回"上一次积分步是否发放"，不产生副作用。
-
-按宪法文字假设"check_spike 才发放"的调用方，在 ss-sim 式实现上会重复计数或时序错位；
-反之，假设"feed_input 自动复位"的调用方，在纯积分实现上会漏复位。写应用层时按本表核对。
+v0.5 单测 `tools/ss-sim/tests/test_v05.c::check_spike_pure_query` 固化该契约：
+重复调用返回同一结果、不改变膜电位状态。厂商对接按「feed_input 一步完成 + check_spike
+纯查询」实现即可；若按宪法旧文字假设"check_spike 才发放"，会重复计数或时序错位。
 
 ## 物理标定（参考 hardware/ss-balance-v1/BOM.md）
 

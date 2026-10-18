@@ -384,12 +384,12 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Roadmap`
 
-- **v0.1 (当前)**：宪法双原语（神经元+突触）定稿 + EXAMPLE ss-balance-v1 最小 SNN Demo（含真实判决固件、Arduino 主程序、KiCad 硬件设计）+ aicu-ss-ref-tarski 子仓 pin 上游 commit
+- **v0.1**：宪法双原语（神经元+突触）定稿 + EXAMPLE ss-balance-v1 最小 SNN Demo（含真实判决固件、Arduino 主程序、KiCad 硬件设计）+ aicu-ss-ref-tarski 子仓 pin 上游 commit
 
-  `| EN: v0.1 (Current): Constitution dual primitives (neuron + synapse) finalized; EXAMPLE ss-balance-v1 minimal SNN demo with real verdict firmware, Arduino sketch, KiCad hardware; aicu-ss-ref-tarski pinned to upstream commits.`
-- **v0.5**：完善“AICU-Ready”认证测试套件，并发布首个通过认证的参考硬件设计。
+  `| EN: v0.1: Constitution dual primitives (neuron + synapse) finalized; EXAMPLE ss-balance-v1 minimal SNN demo with real verdict firmware, Arduino sketch, KiCad hardware; aicu-ss-ref-tarski pinned to upstream commits.`
+- **v0.5（当前，2026-10-18 落地）**：宪法升版 v0.5——停止机制三选一（A 电压域迟回 / B 时间域不应期 / C 网络委托复位，全 ≤0 = legacy 单启动种子）+ reset_level 地板纪律（持续地板 = v_rest）+ 比例式阈值（rail_voltage 供电轨免疫）+ 运行期版本守卫 + 配置合法性分级 + 连接原语 `aicu_neuron_net.h`；cert-suite 5/5 判据体系（T1–T4 + T5d 现行判定，T5a/T5b-1/T5c/T5e/T5f/T8 机制选用项，T6 候选）；双 HAL 实现数学等价、单测 189/189、legacy 基线（11.0ms / 25 spike / 9.0ms）精确复现。
 
-  `| EN: v0.5: Refine the "AICU-Ready" certification test suite and release the first certified reference hardware design.`
+  `| EN: v0.5 (Current, landed 2026-10-18): Constitution upgraded to v0.5 — stop mechanisms A/B/C (Schmitt hysteresis / refractory period / delegated network reset; all-zero = legacy single-start seed) + reset_level floor discipline (sustained floor = v_rest) + ratiometric thresholds (rail_voltage supply-rail immunity) + runtime version guard + config legality tiers + connection primitives aicu_neuron_net.h; cert-suite 5/5 criteria (T1–T4 + T5d current verdict; T5a/T5b-1/T5c/T5e/T5f/T8 mechanism options; T6 candidate); dual HAL implementations mathematically equivalent, 189/189 unit tests, legacy baseline (11.0ms / 25 spike / 9.0ms) exactly reproduced.`
 - **v1.0**：与国内主流芯片设计厂商合作，推出首批原生支持 AICU-SS 标准的商用芯片。
 
   `| EN: v1.0: Collaborate with major domestic chip design manufacturers to launch the first batch of commercial chips natively supporting the AICU-SS standard.`
@@ -441,9 +441,14 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: S9–S12: Boundary Validation (third priority, feeds into v0.5 constitution)`
 
+> **口径说明（2026-10-18）**：表中 S2–S9 各行的 `cert 4/4` / `单测 150→158` 为**当时口径的历史完成记录**，不回改；现行口径为 **cert 5/5**（v0.5 判据体系，T5d 转正）+ **单测 189/189**（v0.5 机制三件套并入），见 S12+ 行与 [docs/BUILD_CONVENTIONS.md](docs/BUILD_CONVENTIONS.md) 冒烟矩阵。
+>
+> `| EN: Note (2026-10-18): the cert 4/4 and unit-test 150→158 figures in S2–S9 are historical records of the then-current criteria, not retroactively edited; the current criteria are cert 5/5 (v0.5 system, T5d promoted) and 189/189 unit tests — see row S12+ and the smoke matrix in docs/BUILD_CONVENTIONS.md.`
+
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
 | S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150；F11 噪声实验核并入后为 158/158）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)） |
+| S12+ | **B 批修宪案 C1–C9 实施（宪法 v0.5 落地）** | ✅ **2026-10-18 完成** | specs/ 四件套升 v0.5（停止机制三选一 + v_rest + threshold_low + refractory_period + rail_voltage 比例式）+ 新增 `aicu_neuron_net.h` 连接契约；双实现（`ss_neuron.c` / `neuron_lif.c`）机制化且数学等价；cert-suite v0.5 判据体系（版本守卫 + 5/5 + T5f 硬门 + T5a/b1/c/e/8 选用项 + T6 候选 + T5b-2 待决 + T7 跳过）；单测 189/189（test_v05.c 31 断言）；legacy 基线 11.0ms / 25 spike / 9.0ms 精确复现；T5b-1 max +4.0%（F11 背书）。修宪案与终审结论见 [doc/AICU-SS-B批修宪案-2026-10-18.md](doc/AICU-SS-B批修宪案-2026-10-18.md) |
 | S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ⚪ 未开始 | 高精度定时器模拟 spike→DMA→环形缓冲区写入延迟 |
 | S11 | kicad-extract 对 Tarski-Schematics 验证 | ⚪ 未开始 | 从 Project Tarski KiCad 自动提取 τ / threshold |
 | S12 | SS 互连标准预研（实验性 aic_net_* API） | ⚪ 未开始 | sleep staging 最小原型：4 SS 单元识别 3 种睡眠状态 |
@@ -474,10 +479,10 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | 批次 | 范围 | 状态 |
 |------|------|------|
 | **A 批** | v0.2 零成本项，**不动宪法**：T5d 判据（F2）/ check_spike 语义消歧（F1）/ hysteresis 补齐或删除（F12）/ SchematicDiagram 补比例式推理链（F6）/ 噪声基线实验（F11）/ 参考常量清单化（F5） | ✅ **v0.2 完成**（2026-10-17，6 项全部落地：d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6；其中 check_spike 宪法层定夺留线二，实现层消歧记录在 `tools/ss-sim/README.md`） |
-| **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | ✅ **已拍板**（2026-10-18 用户确认 8 项，见 [doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md) §4）；修宪案待出，出案后方可动 specs/ |
+| **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | ✅ **v0.5 已落地**（2026-10-18 用户终审后实施：C1–C9 按建议案落地、C5 选方案 A、4/4→5/5 口径接受；修宪案与签署区见 [doc/AICU-SS-B批修宪案-2026-10-18.md](doc/AICU-SS-B批修宪案-2026-10-18.md)） |
 | **C 批** | 番茄灯硬件 SS 化：重绘模拟前端（现图纸不采信），传感→突触→膜积分→比较器 spike→ESP32 中断 | 🔒 等 v0.5 定稿 |
 
-`| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); completed 2026-10-17 (commits d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6; the constitution-level check_spike decision stays with Track 2, the implementation-layer disambiguation is recorded in tools/ss-sim/README.md). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; locked pending Track 2 decisions. Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
+`| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); completed 2026-10-17 (commits d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6; the constitution-level check_spike decision stays with Track 2, the implementation-layer disambiguation is recorded in tools/ss-sim/README.md). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; landed 2026-10-18 after final review (C1–C9 implemented per recommendations, C5 = Option A, 4/4→5/5 accepted; see the amendment document). Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
 
 ### 线二：架构完善 + 未决项拍板
 
@@ -487,7 +492,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: The core work of Track 2 is to decide each item in the following "undecided" list one by one:`
 
-> ✅ **2026-10-18：下表 8 项已全部拍板**（方向见 [约束检查文档](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md) §4）；线一 B 批解锁，按修宪流程出案后落地。
+> ✅ **2026-10-18：下表 8 项已全部拍板并落地**（C1–C9 实施完毕、specs/ 已升 v0.5、cert 5/5 + 单测 189/189 全绿；方向见 [约束检查文档](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md) §4 与 [B 批修宪案](doc/AICU-SS-B批修宪案-2026-10-18.md) §7 签署区）。**第 9 项（静态构建出口）与第 10 项（T5b 判据形态）仍未决**——第 10 项按 F11 实测数据留待第二波，未决期间 cert 以「待决」行显式标注、不阻塞现行判定。
 
 | # | 待拍板项 | 对应 |
 |---|---------|------|

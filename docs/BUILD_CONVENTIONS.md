@@ -8,9 +8,9 @@
 
 | # | 命令 | 预期 | 拦截的 bug 类型 |
 |---|------|------|-----------------|
-| ① | `cd tools/ss-sim && make clean && make all && ./cert-suite --impl ./libss-sim.so` | **4/4 AICU-Ready** | 符号双定义、目标重名、HAL 实现契约破、dt/tau 参数失真 |
-| ② | `cd tools/ss-sim && make test` | **158/158 通过**（F11 噪声实验核并入后口径，2026-10-17） | 新功能零测试、include 漏/重、宏冲突、typedef 冲突 |
-| ③ | `cd firmware/ss-balance-v1 && make clean && make lib cert` | **4/4 AICU-Ready** | 固件 HAL 改动破兼容、unit_current 标度错、tau≤0 NaN |
+| ① | `cd tools/ss-sim && make clean && make all && ./cert-suite --impl ./libss-sim.so` | **5/5 AICU-Ready**（v0.5 判据体系，2026-10-18 B 批修宪案落地后口径；旧 4/4 = v0.2 口径，含 T5d legacy 回归） | 符号双定义、目标重名、HAL 实现契约破、dt/tau 参数失真、HAL 实现缺版本守卫 |
+| ② | `cd tools/ss-sim && make test` | **189/189 通过**（v0.5 机制三件套 + test_v05.c 31 断言并入后口径，2026-10-18） | 新功能零测试、include 漏/重、宏冲突、typedef 冲突 |
+| ③ | `cd firmware/ss-balance-v1 && make clean && make lib cert` | **5/5 AICU-Ready**（同 ① 口径） | 固件 HAL 改动破兼容、unit_current 标度错、tau≤0 NaN、双实现数学漂移 |
 | ④ | `cd firmware/ss-balance-v1 && make uno` | **✅ S8 uno demo PASS** | .ino 进 PC 构建方式错、LED/判决链缺、shim 不生效 |
 
 ### 落地方式
