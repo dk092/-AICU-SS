@@ -239,7 +239,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
      `| EN: Position: Architecture Standard Definition Library (Constitution) + Non-standard Reference Implementations (EXAMPLE), co-located with dual-track labeling.`
    - **内容**：
-     - `specs/` — 宪法：`aicu_neuron_interface.h`（LIF 神经元）+ `aicu_synapse_interface.h`（可编程模拟突触）+ `aicu_hal.h`（HAL 总入口），AICU-Ready 强制遵循。
+     - `specs/` — 宪法：`aicu_neuron_interface.h`（LIF 神经元）+ `aicu_synapse_interface.h`（可编程模拟突触）+ `aicu_neuron_net.h`（网络连接契约：fan-in/fan-out + delay + 外部输入通道与分级语义契约位）+ `aicu_hal.h`（HAL 总入口），AICU-Ready 强制遵循。
      - `firmware/ss-balance-v1/` — EXAMPLE：天平异常检测应用（RC 积分 → 阈值 → spike → 判决），验证宪法语义，非强制。
      - `hardware/ss-balance-v1/` — EXAMPLE：面包板原型硬件设计（BOM ~¥25），非强制。
      - 完整架构说明见 [doc/ADR-001-ideal-design.md](doc/ADR-001-ideal-design.md)。
