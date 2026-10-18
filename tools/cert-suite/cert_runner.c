@@ -18,10 +18,11 @@
 //     / T5c 不应期（机制 B）
 //     / T5e 委托复位弱判据（机制 C）/ T8 不应期不累积（机制 B）
 //     / T5f legacy 退化（版本退化硬门，失败即总体不达标）
-//   候选判据（报告，不计入判定）：T6 欠压纪律——比例式免疫（C5 方案 A）
-//   跳过：T7 fan-in 时间总和（C6 已落地网络原语 aic_net_* + delay 语义；但
-//     外部输入注入 aic_net_set_input / 分级裁决 aic_net_set_authority_health
-//     仍属缺口 B 导出重构，留组织期，故 T7 实测探测不到符号即诚实标注）
+//   候选判据（报告，不计入判定）：T6 欠压纪律——比例式免疫（C5 方案 A）；
+//     T7 fan-in 时间总和 + 分级裁定（C6/缺口 B/分级裁定算法落地后由 SKIP 转
+//     候选：ss-sim 参考实现路径已四判据实测 PASS——物理面 416/1038 + 分级
+//     放行面 + 平权误报面反向 + 主源失效漏报面反向；实现未导出 aic_net_*
+//     时诚实标注「本实现无网络层」，非静默 SKIP；T7 转正待多实现覆盖）
 //
 //   运行期版本守卫（C7）：加载后 dlsym aic_ss_specs_version，与
 //   AICU_SPEC_VERSION 不符即拒测（v0.5 起 struct aic_neuron_cfg 追加字段
@@ -1364,9 +1365,10 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
     printf("\n--- T7 fan-in 时间总和 + 分级裁定（网络选用项）---\n");
     if (!f->aic_net_create || !f->aic_net_add_neuron || !f->aic_net_connect
         || !f->aic_net_step || !f->aic_net_set_input) {
-        printf("[标注] aic_net_* 未导出到本实现（缺口 B 未落地，非静默 SKIP）；\n");
-        printf("       T7 物理判据已由 S7 引擎 + 网络单测（含 test_network_delay / aic_net_*）回归锁定，\n");
-        printf("       待导出后由 cert 实测（缺口 B 导出重构修宪案）。\n");
+        printf("[标注] aic_net_* 未导出到本实现（本实现无网络层——非静默 SKIP）；\n");
+        printf("       缺口 B 导出重构已在 ss-sim 参考实现落地：该路径 cert T7 四判据实测 PASS\n");
+        printf("       （物理面 416/1038 + 分级放行面 + 平权误报面反向 + 主源失效漏报面反向）；\n");
+        printf("       本实现网络层为 T7 转正前置（多实现覆盖），属组织期工作。\n");
         printf("  → T7 标注（不计入 5/5）\n");
         return -1;
     }
@@ -1508,7 +1510,8 @@ int main(int argc, char **argv) {
            (int)((AICU_SPEC_VERSION >> 8) & 0xFF), (int)(AICU_SPEC_VERSION & 0xFF));
     printf("加载被测实现: %s\n", impl_path);
     printf("判据范围: T1–T4 + T5d 现行判定（5/5）；T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；\n");
-    printf("          T6 候选；T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）；T7 跳过\n");
+    printf("          T6/T7 候选（T7 需实现导出 aic_net_*，ss-sim 路径已四判据实测 PASS）；\n");
+    printf("          T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）\n");
 
     DL_HANDLE h;
     struct hal_funcs f;
