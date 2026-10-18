@@ -321,7 +321,7 @@ static void print_help(void) {
     printf("  --tomato-refractory <s>      spike 后绝对不应期（缺省 0.2）\n");
     printf("  --tomato-seed <int>         泊松随机种子（缺省 42，固定可复现）\n");
     printf("\n噪声/chatter 基线实验（非宪法扩展，审计 F11 / v2 延后计划 §5.2-5）：\n");
-    printf("  --noise-baseline             启用：T2 同构刺激 + ±50mV 噪声 / 制造公差 / 阈下稳定\n");
+    printf("  --noise-baseline             启用：T2 同构刺激 + ±50mV 噪声 / 制造公差 / 阈下稳定 / 组合场景\n");
     printf("  --noise-trials <n>           每组试验次数（缺省 20）\n");
     printf("  --noise-seed <int>           LCG 随机种子（缺省 42，固定可复现）\n");
 }

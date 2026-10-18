@@ -4,7 +4,7 @@
 // reset±2%）工具已具备，v2 §5.2-5 的实验只差执行。本文件执行它，并把
 // ±0.05V 刺激噪声（输入域）一并纳入，产出 T5b 判据校准数据。
 //
-// 四组实验（同一 constitution v0.1 全局 HAL，刺激参数对齐 cert T2）：
+// 五组实验（同一 constitution v0.1 全局 HAL，刺激参数对齐 cert T2）：
 //   R  参考      ：无噪正弦 × 1 次 → 基线 spike 计数（预期 125 = 25/周期 × 5）
 //   A  输入噪声  ：±0.05V 高斯刺激噪声 × N 次（固定种子）→ 计数偏差统计
 //   B  制造公差  ：aic_ss_set_mismatch(τ±5%/th±10mV/失调±5mV/reset±2%)
@@ -12,6 +12,11 @@
 //   C  阈下稳定  ：1.6V（低于 threshold 0.4V）+ ±0.05V 噪声 × N 次
 //                  → 验证零误 spike（漏电 + 静息对噪声的免疫；v0.5 番茄灯
 //                  锚点的"零输入行为"基线）
+//   AB 组合场景  ：±0.05V 噪声 + 制造公差同时注入 × N 次（F11 §3-2 行动项，
+//                  v0.5 补测）。**插在 C 之后**：R/A/B/C 共用同一 LCG 流，
+//                  中间插组会改变其后组的抽样；排末尾保证 F11 既有四组
+//                  数字逐字可复现。AB 与 A/B 随机流错位不影响组间对比
+//                  （各组均为独立大样本统计，比较的是分布而非逐位抽样）。
 //
 // 判读约定：驱动循环与 cert T2 完全一致（feed_input → check_spike →
 // spike 则 aic_hal_reset），保证测得数字与 T2 基线（25 spike/周期、
@@ -127,9 +132,10 @@ static void noise_run_trial(noise_trial_t *out, float duration_s, float noise_v,
     aic_ss_set_mismatch(0, 0, 0, 0, 0);  // 收尾：恢复默认（向后兼容）
 }
 
-// 打印一组试验的统计（与参考计数对比；ref_total 按实际周期数缩放）
-static void noise_report_group(const char *name, const noise_trial_t *trials,
-                               int n, int ref_total, float budget_pct) {
+// 打印一组试验的统计（与参考计数对比；ref_total 按实际周期数缩放）。
+// 返回该组最大偏差（带符号），供调用方补打其他口径的判据行。
+static float noise_report_group(const char *name, const noise_trial_t *trials,
+                                int n, int ref_total, float budget_pct) {
     int    count_min = trials[0].total_spikes, count_max = trials[0].total_spikes;
     float  sum_dev = 0.0f, max_dev = 0.0f;
     int    period_min = trials[0].per_period[0], period_max = trials[0].per_period[0];
@@ -164,6 +170,7 @@ static void noise_report_group(const char *name, const noise_trial_t *trials,
                fabsf(max_dev) <= budget_pct ? "余量内成立" : "超出，需校准",
                max_dev);
     }
+    return max_dev;
 }
 
 // 阈下稳定试验：恒定 sub_v（低于 threshold）+ 噪声，跑一次 duration_s，
@@ -241,6 +248,21 @@ int ss_noise_run(const ss_noise_cfg_t *cfg) {
     printf("  误 spike = %d / %d 次试验（预期 0：漏电+静息对 ±%.0fmV 噪声免疫）\n",
            false_total, n, cfg->noise_v * 1000.0f);
     printf("  → C %s\n\n", false_total == 0 ? "PASS（无阈下 chatter）" : "FAIL（存在阈下误发放）");
+
+    // ---- AB：组合场景（输入噪声 + 制造公差同时注入；F11 §3-2 行动项）----
+    // 排在 C 之后：不动 R/A/B/C 的随机流（见文件头说明），F11 既有数字
+    // 逐字可复现。mismatch 种子策略与 B 相同（seed+i，每次 init 新抖动），
+    // 噪声幅度与 A 相同（±50mV）。
+    printf("--- AB 组合（±%.0fmV 噪声 + τ±5%%/th±10mV/失调±5mV/reset±2%% 同时注入）---\n",
+           cfg->noise_v * 1000.0f);
+    for (int i = 0; i < n; i++) {
+        noise_run_trial(&trials[i], cfg->duration_s, cfg->noise_v, &rng, cfg->seed + (unsigned int)i);
+    }
+    float ab_max = noise_report_group("AB 组合", trials, n, ref_total, 30.0f);
+    printf("  %-10s T5b-1 最严 ≤10%% 口径（仅背书输入噪声单因素）: %s（最大偏差 %.1f%%）\n",
+           "", fabsf(ab_max) <= 10.0f ? "余量内成立" : "超出（组合场景不在 T5b-1 单因素背书范围）",
+           ab_max);
+    printf("  %-10s → 组合场景由 T5b-2 放宽版 ≤30%% 判据覆盖（cert t5b2 同口径双路径 max +16.0%%）\n\n", "");
 
     printf("===== 实验结束（mismatch 已恢复关闭，默认路径零变化）=====\n");
     free(trials);

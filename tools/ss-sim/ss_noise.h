@@ -24,8 +24,8 @@ typedef struct {
     unsigned int seed;        // LCG 种子（默认 42，固定可复现）
 } ss_noise_cfg_t;
 
-// 跑完整基线实验（参考 + 输入噪声 + 制造公差 + 阈下稳定），打印统计表。
-// 返回 0 正常，< 0 参数错误。不改变任何 HAL 全局状态的持久语义
+// 跑完整基线实验（参考 + 输入噪声 + 制造公差 + 阈下稳定 + 组合场景），
+// 打印统计表。返回 0 正常，< 0 参数错误。不改变任何 HAL 全局状态的持久语义
 // （结束时会关闭 mismatch，恢复默认行为）。
 int ss_noise_run(const ss_noise_cfg_t *cfg);
 

@@ -160,11 +160,13 @@ Windows/MinGW 本地复现，逐项一致）。
 ./ss-sim --noise-baseline --noise-trials 50 --noise-seed 7
 ```
 
-四组实验（刺激与驱动循环均对齐 cert T2，数据可直接回填 v0.5 判据 T5b 校准）：
+五组实验（刺激与驱动循环均对齐 cert T2，数据可直接回填 v0.5 判据 T5b 校准）：
 R 无噪参考（125 spike = 25/周期 × 5）/ A 输入域 ±50mV 高斯噪声 /
 B 制造公差（`aic_ss_set_mismatch` 四参数）/ C 阈下稳定（1.6V + 噪声 → 零误
-spike）。实测结论与 T5b ≤10% 判据的校准建议见
-`doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md`。
+spike）/ AB 组合场景（噪声 + 公差同时注入，F11 §3-2 行动项的 v0.5 补测，
+排在 C 之后以保证 R/A/B/C 既有数字逐字可复现）。实测结论与 T5b ≤10% 判据的
+校准建议见 `doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md`，组合场景
+结论见 `doc/AICU-SS-F11组合场景补测-2026-10-18.md`。
 
 实验内核不变量由 `tests/test_noise.c` 锁定（参考确定性 / 阈下免疫 / 同种子
 可复现）。
