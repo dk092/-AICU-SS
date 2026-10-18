@@ -12,11 +12,11 @@ CC       ?= gcc
 CFLAGS   := -std=c99 -Wall -Wextra -O2 -D__AICU_EMULATOR__
 INCLUDES := -I ../../specs -I .
 
-# Windows 静态链接补丁：aicu_export.h 在 _WIN32 下未定义 AIC_BUILD_DLL 时
-# 将 AIC_EXPORT 展开为 __declspec(dllimport)，静态可执行（uno / uno-test）
-# 引用 HAL 符号会变成 __imp_* 导入项而链接失败。补 -DAIC_BUILD_DLL 让宏展开
-# 为 dllexport（静态 exe 导出符号无害）。Linux/macOS 下是 no-op。
-STATIC_DEFS := -DAIC_BUILD_DLL
+# Windows 静态链接出口（C10）：aicu_export.h 三态分支——-DAIC_STATIC 让
+# AIC_EXPORT 展开为空（不出不进），静态可执行（uno / uno-test）引用 HAL 符号
+# 直达本地定义。C10 前此处补的是 -DAIC_BUILD_DLL（dllexport 语义错位补丁，
+# 仍有效但不再使用）。Linux/macOS 下不参与分支，是 no-op。
+STATIC_DEFS := -DAIC_STATIC
 
 # dlopen 链接库：Linux 需要 -ldl；Windows（LoadLibrary）无 libdl。
 ifeq ($(OS),Windows_NT)

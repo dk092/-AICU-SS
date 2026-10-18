@@ -96,12 +96,16 @@ cd tools\ss-sim\build\Release
 
 ## 动态库导出机制
 
-- 头文件：`specs/aicu_export.h` 提供 `AIC_EXPORT` 宏
-  - Windows MSVC + `AIC_BUILD_DLL`：`__declspec(dllexport)`
-  - Windows MSVC + 消费者：`__declspec(dllimport)`
+- 头文件：`specs/aicu_export.h` 提供 `AIC_EXPORT` 宏，按构建形态三选一（C10，2026-10-18）：
+  - Windows MSVC + `-DAIC_BUILD_DLL`：`__declspec(dllexport)`（构建 DLL）
+  - Windows 静态构建 + `-DAIC_STATIC`：宏为空（不出不进，exe / 静态库 / 裸机）
+  - Windows MSVC + 两者都不定义：`__declspec(dllimport)`（作为 DLL 消费者）
   - Linux / macOS：`__attribute__((visibility("default")))`
 - `ss_neuron.c` / `ss_synapse.c` 在编译动态库时加 `-DAIC_BUILD_DLL`，
   让 9 个全局函数被正确导出。
+- 静态可执行目标（`sim` / `run_tests`）加 `-DAIC_STATIC`。C10 前静态目标补的是
+  `-DAIC_BUILD_DLL`（dllexport 语义错位补丁，仍有效但不再使用）；mingw 三态
+  交叉验证见 `doc/AICU-SS-C10静态出口修宪案-2026-10-18.md` §3.2。
 - CMake 额外兜底 `C_VISIBILITY_PRESET default`，避免隐式符号隐藏。
 
 ## 动态库只包含 HAL 实现
