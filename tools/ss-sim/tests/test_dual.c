@@ -124,7 +124,7 @@ static void test_dual_refractory(void) {
 static void test_dual_integration_matches_v01(void) {
     printf("test_dual_integration_matches_v01\n");
 
-    struct aic_neuron_cfg v01 = {0.01f, 2.0f, 0.0f, 0.001f};
+    struct aic_neuron_cfg v01 = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = 0.001f };
     aic_hal_init(&v01);
 
     aic_dual_cfg_t cfg = make_cfg(0.01f, 2.0f, 1.8f, 1.85f, 0.001f, 0.0f);

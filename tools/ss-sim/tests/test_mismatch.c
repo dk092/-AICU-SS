@@ -38,7 +38,7 @@ void test_mismatch_spike_delay_stability(void) {
 
     for (int trial = 0; trial < TRIALS; trial++) {
         // 每次重新 init → 注入新的随机抖动
-        struct aic_neuron_cfg cfg = {TAU, THRESH, 0.0f, DT};
+        struct aic_neuron_cfg cfg = { .tau = TAU, .threshold = THRESH, .reset_level = 0.0f, .dt = DT };
         aic_hal_init(&cfg);
 
         // 喂阶跃直到 spike 或超时

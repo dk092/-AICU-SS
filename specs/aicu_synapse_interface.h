@@ -1,4 +1,4 @@
-// specs/aicu_synapse_interface.h — AICU-SS 宪法 v0.1（可编程模拟突触）
+// specs/aicu_synapse_interface.h — AICU-SS 宪法 v0.5（可编程模拟突触）
 //
 // 物理原型：Project Tarski 的电流镜可编程突触（Apache 2.0，ETM-Code）。
 //   - 权重幅度 0..7 由 ×1/×2/×4 二进制加权匹配 BJT 电流镜实现；
@@ -7,7 +7,8 @@
 //   - “乘法退化为一个开关”：前神经元脉冲到来时，按权重向“后神经元膜电位积分器”注入电流。
 // 印证实现见独立参考仓 aicu-ss-ref-tarski/synapse_ref/（不混入本宪法仓）。
 //
-// 与神经元接口的关系：突触是连接“前神经元”与“后神经元”的权重化电流源。
+// 与神经元接口的关系：突触是连接"前神经元"与"后神经元"的权重化电流源。
+// 网络级连接（句柄 / 拓扑 / fan-in-fan-out 上限）见 specs/aicu_neuron_net.h（v0.5）。
 // 前神经元发放（预脉冲）时，本 HAL 把 weight×unit_current 注入后神经元的膜电位积分器
 // （后神经元侧通过 aic_hal_feed_input / 其膜电位累加器吸收该电流）。
 

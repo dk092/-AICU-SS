@@ -62,3 +62,25 @@ int stimulus_generate_sine(float amplitude, float offset, float freq_hz,
     }
     return steps;
 }
+
+// 三角波：0 → peak（前半周期）→ 0（后半周期），周期 period 秒。
+// T5a 慢扫描协议专用（ss_dual 单测 1 同款：上升沿显著超阈、峰值平台期
+// 持续高于 VT−——legacy 实现在平台期 chatter，机制 A 只发一次）。
+float stimulus_triangle(float t_s, float period, float peak) {
+    if (period <= 0.0f) return 0.0f;
+    float phase = fmodf(t_s, period);
+    if (phase < 0.0f) phase += period;
+    return (phase < period * 0.5f) ? (peak * 2.0f * phase / period)
+                                   : (peak * 2.0f * (period - phase) / period);
+}
+
+int stimulus_generate_triangle(float period, float peak, float dt, float duration,
+                               float *out, size_t out_len) {
+    if (!out || out_len == 0 || dt <= 0.0f) return 0;
+    int steps = (int)(duration / dt);
+    if (steps > (int)out_len) steps = (int)out_len;
+    for (int i = 0; i < steps; i++) {
+        out[i] = stimulus_triangle(i * dt, period, peak);
+    }
+    return steps;
+}

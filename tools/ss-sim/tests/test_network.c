@@ -20,8 +20,8 @@ void test_network_fanin_propagation(void) {
     net.synapse_count = 1;
 
     struct aic_neuron_cfg cfgs[2] = {
-        {0.01f, 2.0f, 0.0f, 0.001f},   // 神经元 0
-        {0.01f, 0.5f, 0.0f, 0.001f}    // 神经元 1（threshold 低，更容易 spike）
+        { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = 0.001f },   // 神经元 0
+        { .tau = 0.01f, .threshold = 0.5f, .reset_level = 0.0f, .dt = 0.001f }    // 神经元 1（threshold 低，更容易 spike）
     };
     net.neuron_cfgs = cfgs;
 

@@ -38,6 +38,14 @@ int  stimulus_generate_sine(float amplitude, float offset, float freq_hz,
                             float phase, float dt, float duration,
                             float *out, size_t out_len);
 
+// 三角波：0 → peak（前半周期）→ 0（后半周期），周期 period 秒。
+// T5a 慢扫描协议专用（ss_dual 单测 1 同款波形）。
+float stimulus_triangle(float t_s, float period, float peak);
+
+// 生成一串三角波输入。
+int  stimulus_generate_triangle(float period, float peak, float dt, float duration,
+                                float *out, size_t out_len);
+
 #ifdef __cplusplus
 }
 #endif

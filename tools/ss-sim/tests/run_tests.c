@@ -26,6 +26,7 @@
 #include "test_network.c"
 #include "test_dual.c"
 #include "test_noise.c"
+#include "test_v05.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -37,6 +38,7 @@ int main(void) {
     test_network_all();
     test_dual_all();
     test_noise_all();
+    test_v05_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);

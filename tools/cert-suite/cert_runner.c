@@ -3,18 +3,33 @@
 // 核心机制：
 //   1. 动态加载被测实现的 .so / .dll（Windows=LoadLibrary / Linux=dlopen）
 //   2. 通过 dlsym / GetProcAddress 拿到 specs/aicu_*_interface.h 声明的九个 HAL 函数
-//   3. 逐条跑 T1 / T2 / T3 / T4 测试项，喂标准刺激波形，检查 spike 行为
+//   3. 逐条跑判据项，喂标准刺激波形，检查 spike 行为
 //   4. 每条打印 PASS / FAIL，汇总总分
-//   5. T5d（草案判据）：验证被测实现脱离 cert 代复位后的自身重新武装能力
 //
-// 判据分级（doc/AICU-SS-AI协作指南-2026-10-17.md §5）：
-//   - T1–T4 现行判据：汇总 "4 / 4" 即 AICU-Ready
-//   - T5d 草案判据：v0.5 停止机制框架的 cert 前置（审计 F2 / v2 延后计划 §5.3），
-//     单独报告、暂不计入认证判定——v0.5 定稿时再决定是否转入现行
+// v0.5 判据体系（B 批修宪案 C8 落地，2026-10-18）：
+//   现行判定（全体必过，AICU-Ready 5/5）：
+//     T1 阈值行为 / T2 正弦延迟 / T3 权重钳制 / T4 参数合法性（含配置分级诊断）
+//     / T5d 可重新武装性（草案转正，拍板 #2）
+//   机制选用（按检出报告，不计入 5/5）：
+//     T5a 迟滞免疫（机制 A）/ T5b-1 输入噪声（A/B）/ T5c 不应期（机制 B）
+//     / T5e 委托复位弱判据（机制 C）/ T8 不应期不累积（机制 B）
+//     / T5f legacy 退化（版本退化硬门，失败即总体不达标）
+//   候选判据（报告，不计入判定）：T6 欠压纪律——比例式免疫（C5 方案 A）
+//   待决 / 跳过：T5b-2 制造公差（判据形态留第 10 项拍板，未决期间不执行）；
+//     T7 fan-in 时间总和（依赖 C6 网络原语参考实现 + 外部输入注入语义，留组织期）
+//
+//   运行期版本守卫（C7）：加载后 dlsym aic_ss_specs_version，与
+//   AICU_SPEC_VERSION 不符即拒测（v0.5 起 struct aic_neuron_cfg 追加字段
+//   破坏 ABI，旧 .so 必须按源码重编译，v2 §5.4 口径）。
 //
 // 刺激常量（2.8V 阶跃 / 1.6V 低阈 / sine amp 1.15 offset 1.65）是 T1/T2
 // 基线的组成部分，已登记于 doc/AICU-SS-硬编码参考常量清单-F5-F12 C11；
 // 改动会漂移基线数值（11.0ms / 25 spike / 9.0ms），按红线 #3 需明示。
+//
+// 机制判据协议来源（实验核已验证，非拍脑袋）：
+//   T5a/T5c 对齐 tools/ss-sim/tests/test_dual.c（ss_dual 实验核单测 1/3）；
+//   T5b-1 对齐 doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md A 组协议
+//   （±50mV 1σ 高斯 × N=20 种子 42，max-over-N ≤10%，实测 max +4.0%）。
 //
 // 编译（C99，仅标准库 + 平台动态库头）：
 //   Linux : gcc -I specs -ldl  cert_runner.c cert_stimulus.c -lm -o cert-suite
@@ -46,8 +61,8 @@
 #endif
 
 // specs 宪法接口声明（与 specs/*.h 保持一致，此处直接 include）
-#include "aicu_neuron_interface.h"
-#include "aicu_synapse_interface.h"
+// aicu_hal.h 是统一入口（含版本宏 AICU_SPEC_VERSION + 网络原语声明）
+#include "aicu_hal.h"
 
 #include "cert_stimulus.h"
 
@@ -66,6 +81,17 @@ struct hal_funcs {
     void    (*aic_syn_hal_fire)(void);
     int8_t  (*aic_syn_hal_get_weight)(void);
     void    (*aic_syn_hal_set_weight)(int8_t);
+
+    // 运行期版本查询（C7）
+    uint32_t (*aic_ss_specs_version)(void);
+
+    // 网络连接原语（C6；T7 探测用——缺符号即跳过）
+    void*         (*aic_net_create)(void);
+    void          (*aic_net_destroy)(void *);
+    uint16_t      (*aic_net_add_neuron)(void *, const struct aic_neuron_cfg *);
+    int           (*aic_net_connect)(void *, uint16_t, uint16_t, int8_t, float);
+    int8_t        (*aic_net_get_weight)(void *, uint16_t, uint16_t);
+    int           (*aic_net_step)(void *, float);
 };
 
 // ---- 加载 + 解析符号 ----
@@ -92,6 +118,13 @@ static int load_hal(const char *impl_path, DL_HANDLE *h_out, struct hal_funcs *f
     f->aic_syn_hal_fire     = (void    (*)(void))                          DL_SYM(*h_out, "aic_syn_hal_fire");
     f->aic_syn_hal_get_weight=(int8_t  (*)(void))                          DL_SYM(*h_out, "aic_syn_hal_get_weight");
     f->aic_syn_hal_set_weight=(void    (*)(int8_t))                        DL_SYM(*h_out, "aic_syn_hal_set_weight");
+    f->aic_ss_specs_version = (uint32_t (*)(void))                         DL_SYM(*h_out, "aic_ss_specs_version");
+    f->aic_net_create       = (void*    (*)(void))                         DL_SYM(*h_out, "aic_net_create");
+    f->aic_net_destroy      = (void     (*)(void *))                       DL_SYM(*h_out, "aic_net_destroy");
+    f->aic_net_add_neuron   = (uint16_t (*)(void *, const struct aic_neuron_cfg *)) DL_SYM(*h_out, "aic_net_add_neuron");
+    f->aic_net_connect      = (int      (*)(void *, uint16_t, uint16_t, int8_t, float)) DL_SYM(*h_out, "aic_net_connect");
+    f->aic_net_get_weight   = (int8_t   (*)(void *, uint16_t, uint16_t))   DL_SYM(*h_out, "aic_net_get_weight");
+    f->aic_net_step         = (int      (*)(void *, float))                DL_SYM(*h_out, "aic_net_step");
 
     // 打印已解析的符号
     int ok = 0;
@@ -120,6 +153,8 @@ struct spike_log {
     int   count;
 };
 
+// 标准驱动循环：每步 feed_input → check_spike；检出 spike 后由 cert 主动
+// 调 aic_hal_reset()（T1/T2/T5b-1/T6 的行为基线口径，与 F11 R 组一致）。
 static void run_simulation(const struct hal_funcs *f, float dt, int steps,
                            const float *stimulus, struct spike_log *log) {
     log->count = 0;
@@ -136,6 +171,74 @@ static void run_simulation(const struct hal_funcs *f, float dt, int steps,
     }
 }
 
+// 观测循环（机制判据专用）：全程不调 aic_hal_reset——被测实现的自身恢复
+// 能力（漏电 / 滞回 / 不应期）必须自己生效（审计 F2 的核心：cert 代复位
+// 会掩盖"死种"实现）。返回 spike 总数；first_ts / second_ts 可选输出。
+static int run_observe(const struct hal_funcs *f, int steps,
+                       const float *stimulus, float *first_ts, float *second_ts,
+                       float dt) {
+    int count = 0;
+    if (first_ts)  *first_ts  = -1.0f;
+    if (second_ts) *second_ts = -1.0f;
+    for (int i = 0; i < steps; i++) {
+        if (f->aic_hal_feed_input) f->aic_hal_feed_input(stimulus[i]);
+        if (f->aic_hal_check_spike && f->aic_hal_check_spike()) {
+            count++;
+            if (first_ts && *first_ts < 0.0f)        *first_ts  = i * dt;
+            else if (second_ts && *second_ts < 0.0f) *second_ts = i * dt;
+        }
+    }
+    return count;
+}
+
+// ---- cert 侧自含噪声源（T5b-1 用）----
+// 与 ss_noise.c / ss_neuron.c mismatch 同款 LCG + Box-Muller（跨平台可复现：
+// Windows/MinGW 与 Linux 同种子逐项一致——不依赖 libc rand 实现差异，坑 #9/#10）。
+static unsigned long long g_cert_rng;
+
+static void cert_rng_seed(unsigned int seed) {
+    g_cert_rng = ((unsigned long long)seed * 6364136223846793005ULL
+                  + 1442695040888963407ULL);
+    if (g_cert_rng == 0) g_cert_rng = 1;
+}
+
+static float cert_rng_uniform(void) {
+    g_cert_rng = g_cert_rng * 6364136223846793005ULL + 1442695040888963407ULL;
+    return (float)((g_cert_rng >> 33) & 0x7FFFFFFF) / (float)0x7FFFFFFF;
+}
+
+static float cert_rng_gauss(void) {
+    float u1 = cert_rng_uniform();
+    float u2 = cert_rng_uniform();
+    if (u1 < 1e-7f) u1 = 1e-7f;  // 防 log(0)
+    return sqrtf(-2.0f * logf(u1)) * cosf(2.0f * 3.14159265358979f * u2);
+}
+
+// ---- 配置合法性分级（审计 F8 / 修宪案 C4；specs 注释的 cert 侧执行）----
+//   合法-legacy ：threshold > 0 且 reset_level < threshold，停止机制全 <= 0
+//   合法-机制 A ：0 < threshold_low < threshold 且 reset_level >= threshold_low
+//   合法-机制 B ：refractory_period > 0
+//   非法（痉挛） ：reset_level >= threshold——每积分步都会 spike，属配置错误
+static const char *classify_config(const struct aic_neuron_cfg *c) {
+    static char buf[128];
+    if (c->reset_level >= c->threshold) {
+        return "非法（痉挛：reset_level >= threshold，每积分步必 spike）";
+    }
+    int mech_a_ok = (c->threshold_low > 0.0f && c->threshold_low < c->threshold
+                     && c->reset_level >= c->threshold_low);
+    int mech_b_ok = (c->refractory_period > 0.0f);
+    if (mech_a_ok && mech_b_ok) return "合法-机制 A+B";
+    if (mech_a_ok)              return "合法-机制 A";
+    if (mech_b_ok)              return "合法-机制 B";
+    if (c->threshold_low > 0.0f) {
+        snprintf(buf, sizeof(buf),
+                 "可疑-机制 A（threshold_low=%.3f 越界：须 0 < VT- < threshold 且 reset_level >= VT-）",
+                 c->threshold_low);
+        return buf;
+    }
+    return "合法-legacy";
+}
+
 // ---- T1：Threshold 行为验证 ----
 
 static int t1_threshold(const struct hal_funcs *f, float dt) {
@@ -147,6 +250,7 @@ static int t1_threshold(const struct hal_funcs *f, float dt) {
     }
 
     struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+    printf("  配置分级: %s\n", classify_config(&cfg));
     f->aic_hal_init(&cfg);
 
     int passed = 0, total = 2;
@@ -224,6 +328,7 @@ static int t2_sine_delay(const struct hal_funcs *f, float dt) {
     }
 
     struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+    printf("  配置分级: %s\n", classify_config(&cfg));
     f->aic_hal_init(&cfg);
     const float tau = cfg.tau;
     const float threshold = cfg.threshold;
@@ -372,7 +477,7 @@ static int t3_weight_clamp(const struct hal_funcs *f) {
         f->aic_syn_hal_init(&scfg);
         w = f->aic_syn_hal_get_weight();
         if (w == -7) { printf("[PASS] init(-20) → get_weight() = -7\n"); passed++; }
-        else         { printf("[FAIL] init(-20) → get_weight() = %d\n", w); }
+        else        { printf("[FAIL] init(-20) → get_weight() = %d\n", w); }
     } else {
         total -= 2;
     }
@@ -381,15 +486,19 @@ static int t3_weight_clamp(const struct hal_funcs *f) {
     return (total > 0 && passed == total) ? 1 : 0;
 }
 
-// ---- T4：参数合法性验证 ----
+// ---- T4：参数合法性验证（含配置合法性分级诊断，审计 F8 / 修宪案 C4）----
 //
 // 覆盖宪法接口的边界条件：
 //   T4a 权重边界值扩展（比 T3 更细的 weight 边界）
 //   T4b tau / dt 回落默认（tau<=0 或 dt<=0 不应崩溃，行为应正常）
-//   T4c threshold < reset_level（反常配置下的 spike 行为）
+//   T4c 痉挛配置（threshold < reset_level）——修宪后改判据：
+//       宪法将此配置分级为"非法（痉挛）"，cert 报配置错误、不再当"合法
+//       行为"验收（审计 F8 证据：原判据把每步 spike 当作 PASS）。由于
+//       宪法 HAL 暂无拒绝 / 报告通道（关联未决第 9 项 AIC_STATIC），
+//       PASS 判据取"不崩溃 + 膜电位有限"，观测行为以诊断行报告。
 
 static int t4_param_validation(const struct hal_funcs *f, float dt) {
-    printf("\n--- T4 参数合法性验证 ---\n");
+    printf("\n--- T4 参数合法性验证（含配置分级诊断）---\n");
 
     int passed = 0, total = 0;
 
@@ -431,7 +540,7 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
         f->aic_syn_hal_set_weight(-128);
         w = f->aic_syn_hal_get_weight();
         if (w == -7) { printf("[PASS] set_weight(-128) → get_weight() = -7\n"); passed++; }
-        else         { printf("[FAIL] set_weight(-128) → get_weight() = %d\n", w); }
+        else        { printf("[FAIL] set_weight(-128) → get_weight() = %d\n", w); }
     } else {
         printf("[SKIP] 缺少 aic_syn_hal_set_weight / aic_syn_hal_get_weight，跳过 T4a\n");
     }
@@ -443,18 +552,18 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
         // tau = -1.0f → HAL 不应崩溃，feed_input + check_spike 应正常返回
         {
             struct aic_neuron_cfg cfg = { .tau = -1.0f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+            printf("  配置分级(tau 回落后): %s\n", classify_config(&cfg));
             f->aic_hal_init(&cfg);
             // 喂一个低于阈值的输入（0V），跑 500 步 → spike 应始终为 0（tau 回落后行为正常）
-            int crash = 0, got_spike = 0;
+            int got_spike = 0;
             for (int i = 0; i < 500; i++) {
                 f->aic_hal_feed_input(0.0f);
                 if (f->aic_hal_check_spike()) { got_spike = 1; f->aic_hal_reset(); }
             }
-            // tau 回落正常的话，0V 不会 spike；如果崩溃了我们也到不了这里
-            if (!crash && !got_spike) {
+            if (!got_spike) {
                 printf("[PASS] tau=-1.0f 不崩溃 + 无异常 spike（tau 回落默认）\n"); passed++;
             } else {
-                printf("[FAIL] tau=-1.0f：crash=%d, spike=%d\n", crash, got_spike);
+                printf("[FAIL] tau=-1.0f：出现异常 spike\n");
             }
         }
 
@@ -462,15 +571,15 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
         {
             struct aic_neuron_cfg cfg = { .tau = 0.0f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
             f->aic_hal_init(&cfg);
-            int crash = 0, got_spike = 0;
+            int got_spike = 0;
             for (int i = 0; i < 500; i++) {
                 f->aic_hal_feed_input(0.0f);
                 if (f->aic_hal_check_spike()) { got_spike = 1; f->aic_hal_reset(); }
             }
-            if (!crash && !got_spike) {
+            if (!got_spike) {
                 printf("[PASS] tau=0.0f 不崩溃 + 无异常 spike（tau 回落默认）\n"); passed++;
             } else {
-                printf("[FAIL] tau=0.0f：crash=%d, spike=%d\n", crash, got_spike);
+                printf("[FAIL] tau=0.0f：出现异常 spike\n");
             }
         }
 
@@ -478,35 +587,44 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
         {
             struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = -0.001f };
             f->aic_hal_init(&cfg);
-            int crash = 0, got_spike = 0;
+            int got_spike = 0;
             for (int i = 0; i < 500; i++) {
                 f->aic_hal_feed_input(0.0f);
                 if (f->aic_hal_check_spike()) { got_spike = 1; f->aic_hal_reset(); }
             }
-            if (!crash && !got_spike) {
+            if (!got_spike) {
                 printf("[PASS] dt=-0.001f 不崩溃 + 无异常 spike（dt 回落默认）\n"); passed++;
             } else {
-                printf("[FAIL] dt=-0.001f：crash=%d, spike=%d\n", crash, got_spike);
+                printf("[FAIL] dt=-0.001f：出现异常 spike\n");
             }
         }
     } else {
         printf("[SKIP] 缺少 aic_hal_* 符号，跳过 T4b\n");
     }
 
-    // ====== T4c：threshold < reset_level → 立即 spike ======
-    if (f->aic_hal_init && f->aic_hal_feed_input && f->aic_hal_check_spike && f->aic_hal_reset) {
+    // ====== T4c：痉挛配置（threshold < reset_level）——非法配置诊断 ======
+    if (f->aic_hal_init && f->aic_hal_feed_input && f->aic_hal_check_spike && f->aic_hal_read_membrane) {
         total += 1;
-        // threshold=0.5V < reset_level=1.5V → 初始 membrane=1.5V 已高于 threshold → 应立即 spike
-        {
-            struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 0.5f, .reset_level = 1.5f, .dt = dt };
-            f->aic_hal_init(&cfg);
+        // threshold=0.5V < reset_level=1.5V → 宪法分级：非法（痉挛）
+        struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 0.5f, .reset_level = 1.5f, .dt = dt };
+        printf("  配置分级: %s\n", classify_config(&cfg));
+        printf("  [诊断] 非法配置——宪法 HAL 暂无拒绝/报告通道（关联未决第 9 项），");
+        printf("PASS 判据取 robustness（不崩溃 + 膜电位有限），观测行为不以\"合法\"验收\n");
+        f->aic_hal_init(&cfg);
+        int spikes = 0, finite = 1;
+        for (int i = 0; i < 20; i++) {
             f->aic_hal_feed_input(0.0f);  // 输入 0V
-            int spiked = f->aic_hal_check_spike();
-            if (spiked) {
-                printf("[PASS] threshold(0.5V) < reset_level(1.5V) → 立即 spike（membrane 初始值已超阈值）\n"); passed++;
-            } else {
-                printf("[FAIL] threshold(0.5V) < reset_level(1.5V) → 未 spike\n");
-            }
+            if (f->aic_hal_check_spike()) spikes++;
+            float m = f->aic_hal_read_membrane();
+            if (!isfinite(m)) finite = 0;
+        }
+        printf("  [诊断] 实现观测行为：20 步内 spike %d 次，膜电位 %s\n",
+               spikes, spikes == 20 ? "持续超阈（静默每步 spike）" : "未持续 spike");
+        if (finite) {
+            printf("[PASS] 痉挛配置下不崩溃 + 膜电位有限（robustness；非法性由配置分级认定）\n");
+            passed++;
+        } else {
+            printf("[FAIL] 痉挛配置下膜电位出现 NaN/Inf\n");
         }
     } else {
         printf("[SKIP] 缺少 aic_hal_* 符号，跳过 T4c\n");
@@ -516,12 +634,12 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
     return (total > 0 && passed == total) ? 1 : 0;
 }
 
-// ---- T5d：可重新武装性验证（草案判据，不计入 AICU-Ready 4/4）----//
+// ---- T5d：可重新武装性验证（v0.5 起计入 AICU-Ready 5/5，拍板 #2 草案转正）----
 // 背景（审计 F2）：T1/T2 的驱动循环每步检测到 spike 后由 cert 主动调
 // aic_hal_reset()——被测实现的"自身恢复能力"从未被测试。一个"死种"实现
-//（spike 后膜电位停在高位、不漏电、不自动复位）只要导出 aic_hal_reset，
-// T1/T2 照样全绿：cert 每步替它复位。v2 §5.3 T5d 把"单启动种子"从哲学
-// 变成可验收属性。
+// （spike 后膜电位停在高位、不漏电、不自动复位）只要导出 aic_hal_reset，
+// T1/T2 照样全绿：cert 每步替它复位。v2 §5.3 把"单启动种子"从哲学
+// 变成可验收属性（一次性器件不得通过 AICU-Ready）。
 //
 // 协议（cert 侧全程不调 aic_hal_reset）：
 //   刺激一（2.8V 阶跃，10τ）→ 静默间隔（0V，5τ > τ）→ 刺激二（同等阶跃，10τ）
@@ -536,7 +654,7 @@ static int t4_param_validation(const struct hal_funcs *f, float dt) {
 // 恒定超阈刺激导致的反复 spike 不视为"重新武装"：静默间隔是判据核心。
 
 static int t5d_rearm(const struct hal_funcs *f, float dt) {
-    printf("\n--- T5d 可重新武装性验证（草案判据）---\n");
+    printf("\n--- T5d 可重新武装性验证（现行判据，计入 5/5）---\n");
 
     if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike) {
         printf("[SKIP] 缺少必要 HAL 符号\n");
@@ -544,6 +662,7 @@ static int t5d_rearm(const struct hal_funcs *f, float dt) {
     }
 
     struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+    printf("  配置分级: %s\n", classify_config(&cfg));
     f->aic_hal_init(&cfg);
 
     const float step_v   = 2.8f;   // 显著超阈（AI 协作指南 §9 坑 1：渐近不可达）
@@ -595,9 +714,542 @@ static int t5d_rearm(const struct hal_funcs *f, float dt) {
         printf("[FAIL] T5d-3 刺激二未发放——需外部 reset 才能再武装，不满足单启动种子底线\n");
     }
 
-    printf("  → T5d %s (%d/%d，草案判据，不计入 4/4)\n",
-           passed == total ? "PASS" : "FAIL", passed, total);
+    printf("  → T5d %s (%d/%d)\n", passed == total ? "PASS" : "FAIL", passed, total);
     return passed == total ? 1 : 0;
+}
+
+// ---- T5a：迟滞免疫（机制 A，ss_dual 单测 1 协议）----
+//
+// 协议：三角波 0→4V→0（20s 周期，峰值显著超阈），tau=1.0s，
+//   VT+=2.0 / VT−=1.8 / reset=1.85（reset >= VT− 的复位纪律）。
+// 判据：
+//   T5a-1 响应    ：≥ 1 次 spike（上升沿发放）
+//   T5a-2 无 chatter：总 spike == 1。legacy 实落在输入 > VT+ 的 10s 窗口内
+//     spike→reset→立即再武装→反复发放（ss_dual 单测 1 实测 single ≥ 3；
+//     S/D 实验 chatter 3546→46）。
+// 全程不调 aic_hal_reset（观测循环）。
+
+static int t5a_hysteresis(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5a 迟滞免疫验证（机制 A 选用项）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = {
+        .tau = 1.0f, .threshold = 2.0f, .reset_level = 1.85f,
+        .threshold_low = 1.8f, .dt = dt
+    };
+    printf("  配置分级: %s\n", classify_config(&cfg));
+    f->aic_hal_init(&cfg);
+
+    // 三角波：20s 周期（0→4V 前 10s，4V→0 后 10s），跑一个完整周期
+    float period = 20.0f, peak = 4.0f;
+    int steps = (int)(period / dt);
+    float *stim = (float *)calloc(steps, sizeof(float));
+    int n = stimulus_generate_triangle(period, peak, dt, period, stim, steps);
+
+    float first_ts;
+    int spikes = run_observe(f, n, stim, &first_ts, NULL, dt);
+    free(stim);
+
+    int passed = 0, total = 2;
+    printf("  三角波 0→4V→0（20s）总 spike = %d（机制 A 期望 1；legacy 对照 ≥ 3）\n", spikes);
+
+    if (spikes >= 1) {
+        printf("[PASS] T5a-1 上升沿有响应（首 spike @ %.2fs）\n", first_ts);
+        passed++;
+    } else {
+        printf("[FAIL] T5a-1 超阈扫描下零 spike——无法对输入响应\n");
+    }
+
+    if (spikes == 1) {
+        printf("[PASS] T5a-2 无 chatter：VT+ 平台期内不重复发放（施密特滞回生效）\n");
+        passed++;
+    } else {
+        printf("[FAIL] T5a-2 chatter：%d 次 spike（spike 后未武装等待 VT−，机制 A 未生效）\n", spikes);
+    }
+
+    printf("  → T5a %s (%d/%d，机制选用项)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
+// ---- T5b-1：输入噪声免疫（F11 A 组协议，机制 A/B 选用项）----
+//
+// 协议（doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md A 组）：
+//   R 参考：1Hz 正弦（amp 1.15 / offset 1.65）× 5s 无噪 → 基线计数 C0
+//   A 组  ：同波形叠加 ±50mV（1σ）高斯噪声 × N=20（LCG 种子 42）→ Ci
+// 判据：max-over-N |Ci − C0| / C0 ≤ 10%
+//   （F11 实测：max +4.0%，余量 6pp；噪声源与制造公差源拆分——制造公差
+//    源单独击穿 ≤10%，形态留第 10 项拍板 = T5b-2，未决期间不执行）
+// 驱动循环用标准 reset 口径（与 T2 / F11 R 组一致）。
+
+#define T5B1_TRIALS 20
+#define T5B1_SEED   42u
+
+static int t5b1_input_noise(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5b-1 输入噪声免疫验证（机制选用项，F11 A 组协议）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike || !f->aic_hal_reset) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+    f->aic_hal_init(&cfg);
+
+    float amplitude = 1.15f, offset = 1.65f, freq = 1.0f;
+    float duration = 5.0f;
+    int steps = (int)(duration / dt);
+    float *stim = (float *)calloc(steps, sizeof(float));
+    int n = stimulus_generate_sine(amplitude, offset, freq, 0.0f, dt, duration, stim, steps);
+
+    // R 参考：无噪
+    struct spike_log log;
+    run_simulation(f, dt, n, stim, &log);
+    int c0 = log.count;
+
+    // A 组：±50mV 高斯噪声 × N（LCG 种子 42，跨试验连续取流——与 F11 一致）
+    cert_rng_seed(T5B1_SEED);
+    int counts[T5B1_TRIALS];
+    int cmin = 0, cmax = 0, max_dev_idx = 0;
+    float max_dev = 0.0f;
+    for (int trial = 0; trial < T5B1_TRIALS; trial++) {
+        float *noisy = (float *)calloc(steps, sizeof(float));
+        for (int i = 0; i < n; i++) noisy[i] = stim[i] + 0.05f * cert_rng_gauss();
+        f->aic_hal_init(&cfg);
+        run_simulation(f, dt, n, noisy, &log);
+        counts[trial] = log.count;
+        if (trial == 0 || counts[trial] < cmin) cmin = counts[trial];
+        if (trial == 0 || counts[trial] > cmax) cmax = counts[trial];
+        float dev = (c0 > 0) ? (float)(counts[trial] - c0) / (float)c0 : 0.0f;
+        if (dev > max_dev) { max_dev = dev; max_dev_idx = trial; }
+        free(noisy);
+    }
+    free(stim);
+
+    printf("  参考(无噪) spike 计数 = %d；噪声组 %d 次：%d~%d\n",
+           c0, T5B1_TRIALS, cmin, cmax);
+    printf("  最大偏差 +%.1f%%（第 %d 次试验；判据 ≤ 10%%，F11 实测 max +4.0%%）\n",
+           max_dev * 100.0f, max_dev_idx + 1);
+
+    if (c0 <= 0) {
+        printf("[FAIL] 参考计数为 0——协议配置错误\n");
+        printf("  → T5b-1 FAIL\n");
+        return 0;
+    }
+    if (max_dev <= 0.10f) {
+        printf("[PASS] 输入噪声 ±50mV 下 spike 计数偏差 ≤ 10%%（max-over-N）\n");
+        printf("  → T5b-1 PASS（机制选用项）\n");
+        return 1;
+    }
+    printf("[FAIL] 输入噪声下 spike 计数偏差 %.1f%% 超过 10%% 判据\n", max_dev * 100.0f);
+    printf("  → T5b-1 FAIL\n");
+    return 0;
+}
+
+// ---- T5c：不应期（机制 B，ss_dual 单测 3 协议）----
+//
+// 协议：spike 后持续 2.8V 超阈输入 0.8s；refractory_period = 0.5s；
+//   tau=0.01 / VT+=2.0 / VT−=1.8 / reset=1.85。
+// 判据：
+//   T5c-1 不应期内只发放 1 次：总 spike == 2（0.5s 不应期 + 恢复后 1 次；
+//     legacy 实测 ≈500 次/0.8s——每 1.6ms 充放一次）
+//   T5c-2 间隔 ≥ T_r：第二次 − 第一次 ≥ 0.5s − 2ms（步长量化容差）
+// 全程不调 aic_hal_reset（观测循环）。
+
+static int t5c_refractory(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5c 不应期验证（机制 B 选用项，ss_dual 单测 3 协议）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = {
+        .tau = 0.01f, .threshold = 2.0f, .reset_level = 1.85f,
+        .threshold_low = 1.8f, .refractory_period = 0.5f, .dt = dt
+    };
+    printf("  配置分级: %s\n", classify_config(&cfg));
+    f->aic_hal_init(&cfg);
+
+    const float t_r = cfg.refractory_period;
+    const float dur = 0.8f;   // > T_r，覆盖整个不应期 + 恢复后一次发放
+    int steps = (int)(dur / dt);
+    float *stim = (float *)calloc(steps, sizeof(float));
+    for (int i = 0; i < steps; i++) stim[i] = 2.8f;   // 持续超阈
+    int n = steps;
+
+    float first_ts, second_ts;
+    int spikes = run_observe(f, n, stim, &first_ts, &second_ts, dt);
+    free(stim);
+
+    // legacy 对照估算：无机制时每次 spike 后从 reset_level 充到 threshold
+    // t_recharge = tau × ln((Vin − reset)/(Vin − threshold))
+    float t_recharge = cfg.tau * logf((2.8f - cfg.reset_level) / (2.8f - cfg.threshold));
+    int legacy_est = (t_recharge > 0.0f) ? (int)(dur / t_recharge) : 0;
+
+    int passed = 0, total = 2;
+    printf("  持续 2.8V × %.1fs 总 spike = %d（机制 B 期望 2；legacy 对照 ≈%d）\n",
+           dur, spikes, legacy_est);
+
+    if (spikes == 2) {
+        printf("[PASS] T5c-1 不应期内门控生效：0.8s 内仅 2 次发放（0.5s 不应期 + 恢复后 1 次）\n");
+        passed++;
+    } else {
+        printf("[FAIL] T5c-1 发放 %d 次（期望 2）——不应期门控未生效\n", spikes);
+    }
+
+    if (spikes >= 2 && (second_ts - first_ts) >= t_r - 0.002f) {
+        printf("[PASS] T5c-2 两次 spike 间隔 %.1fms ≥ T_r %.0fms（−2ms 步长容差）\n",
+               (second_ts - first_ts) * 1000.0f, t_r * 1000.0f);
+        passed++;
+    } else {
+        printf("[FAIL] T5c-2 间隔 %.1fms < T_r %.0fms（或 spike 数不足）\n",
+               (second_ts - first_ts) * 1000.0f, t_r * 1000.0f);
+    }
+
+    printf("  → T5c %s (%d/%d，机制选用项)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
+// ---- T5e：委托复位弱判据（机制 C 前置，审计 F4 短期项）----
+//
+// 强判据（上游抑制 spike 后本神经元重新武装并再发放）依赖 C6 网络原语
+// 参考实现，留组织期。短期弱判据（F4）：厂商空转 fire() 至少要被看见——
+// fire 前后 read_membrane 不异常（不崩溃、不 NaN）。
+//
+// 协议：legacy 神经元 + 突触（weight=+7, unit_current=1.0）；
+//   阈下 1.6V × 100 步 → m1；fire() × 10；再 1.6V × 100 步 → m2；
+//   超阈 2.8V × 200 步（含 spike 路径）→ m3。
+// 判据：m1/m2/m3 全部有限（不 NaN/Inf）且 spike 路径正常。
+
+static int t5e_delegated_reset_weak(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5e 委托复位弱判据（机制 C 前置，审计 F4 短期项）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike
+        || !f->aic_hal_read_membrane || !f->aic_syn_hal_init || !f->aic_syn_hal_fire) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+    printf("  配置分级: %s\n", classify_config(&cfg));
+    f->aic_hal_init(&cfg);
+    struct aic_synapse_cfg scfg = { .weight = 7, .unit_current = 1.0f };
+    f->aic_syn_hal_init(&scfg);
+
+    int passed = 0, total = 2;
+    int finite = 1, spike_ok = 0;
+
+    float m1 = 0.0f, m2 = 0.0f, m3 = 0.0f;
+    for (int i = 0; i < 100; i++) { f->aic_hal_feed_input(1.6f); }
+    m1 = f->aic_hal_read_membrane();
+    for (int i = 0; i < 10; i++) { f->aic_syn_hal_fire(); }
+    for (int i = 0; i < 100; i++) { f->aic_hal_feed_input(1.6f); }
+    m2 = f->aic_hal_read_membrane();
+    for (int i = 0; i < 200; i++) {
+        f->aic_hal_feed_input(2.8f);
+        if (f->aic_hal_check_spike()) { spike_ok = 1; f->aic_hal_reset(); }
+    }
+    m3 = f->aic_hal_read_membrane();
+
+    if (!isfinite(m1) || !isfinite(m2) || !isfinite(m3)) finite = 0;
+    printf("  fire 前后膜电位：m1=%.4f m2=%.4f m3=%.4f（%s）\n",
+           m1, m2, m3, finite ? "全部有限" : "出现 NaN/Inf");
+
+    if (finite) {
+        printf("[PASS] T5e-1 fire 前后 read_membrane 有限——厂商空转 fire() 被看见（弱判据）\n");
+        passed++;
+    } else {
+        printf("[FAIL] T5e-1 fire 后膜电位异常（NaN/Inf）\n");
+    }
+
+    if (spike_ok) {
+        printf("[PASS] T5e-2 突触事件后 spike 路径正常（2.8V 超阈有响应）\n");
+        passed++;
+    } else {
+        printf("[FAIL] T5e-2 突触事件后 spike 路径异常\n");
+    }
+    printf("  [注] 强判据（抑制后重新武装并再发放）依赖 C6 网络原语参考实现，留组织期\n");
+
+    printf("  → T5e %s (%d/%d，机制选用项·弱判据)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
+// ---- T5f：legacy 退化验证（版本退化硬门）----
+//
+// 宪法：停止机制全 <= 0 时退化为 legacy 单启动种子（版本退化出口，
+// 按 v0.1 cert 判据验收）。本项把该出口变成硬门：显式零值配置下
+// T1/T2 数值必须与 v0.1 基线逐项一致——
+//   T5f-1 T1 协议首 spike 延迟 = 11.0ms（±0.5ms）
+//   T5f-2 T2 协议每周期 spike 数 = 25（5 周期全部相等）
+//   T5f-3 T2 协议首 spike 延迟 = 9.0ms（±1.0ms）
+// 失败 = 向后兼容破坏 = 总体不达标（即使 5/5 通过）。
+
+static int t5f_legacy_degradation(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5f legacy 退化验证（版本退化硬门）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike || !f->aic_hal_reset) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    // 显式零值：全部 v0.5 新字段显式置 0（防止实现侧默认值非零）
+    struct aic_neuron_cfg cfg = {
+        .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt,
+        .v_rest = 0.0f, .threshold_low = 0.0f, .refractory_period = 0.0f,
+        .rail_voltage = 0.0f
+    };
+    printf("  配置分级: %s\n", classify_config(&cfg));
+    f->aic_hal_init(&cfg);
+
+    int passed = 0, total = 3;
+
+    // --- T5f-1：T1 协议首 spike 延迟 vs 11.0ms ---
+    {
+        float duration = 0.5f;
+        int steps = (int)(duration / dt);
+        float *stim = (float *)calloc(steps, sizeof(float));
+        int n = stimulus_generate_step(0.1f, 0.0f, 2.8f, dt, duration, stim, steps);
+        struct spike_log log;
+        f->aic_hal_init(&cfg);
+        run_simulation(f, dt, n, stim, &log);
+        free(stim);
+        float delay_ms = -1.0f;
+        for (int i = 0; i < log.count; i++) {
+            if (log.ts_s[i] >= 0.1f) { delay_ms = (log.ts_s[i] - 0.1f) * 1000.0f; break; }
+        }
+        if (delay_ms >= 10.5f && delay_ms <= 11.5f) {
+            printf("[PASS] T5f-1 首 spike 延迟 %.2fms = v0.1 基线 11.0ms（±0.5ms）\n", delay_ms);
+            passed++;
+        } else {
+            printf("[FAIL] T5f-1 首 spike 延迟 %.2fms 偏离 v0.1 基线 11.0ms（±0.5ms）\n", delay_ms);
+        }
+    }
+
+    // --- T5f-2/3：T2 协议每周期 spike 数 vs 25、首 spike 延迟 vs 9.0ms ---
+    {
+        float amplitude = 1.15f, offset = 1.65f, freq = 1.0f;
+        float duration = 5.0f;
+        int steps = (int)(duration / dt);
+        float *stim = (float *)calloc(steps, sizeof(float));
+        int n = stimulus_generate_sine(amplitude, offset, freq, 0.0f, dt, duration, stim, steps);
+        struct spike_log log;
+        f->aic_hal_init(&cfg);
+        run_simulation(f, dt, n, stim, &log);
+        // 注意：stim 保留到 cross 检测之后再释放（T5f-3 需要刺激越阈步）
+
+        int period = (int)(1.0f / dt + 0.5f);
+        int counts[8] = {0};
+        int n_periods = 0;
+        for (int p = 0; p * period < n && p < 8; p++) {
+            int lo = p * period;
+            int hi = (p + 1) * period < n ? (p + 1) * period : n;
+            for (int i = 0; i < log.count; i++) {
+                int idx = (int)(log.ts_s[i] / dt + 0.5f);
+                if (idx >= lo && idx < hi) counts[p]++;
+            }
+            n_periods++;
+        }
+        int all25 = (n_periods >= 2);
+        for (int p = 0; p < n_periods; p++) if (counts[p] != 25) all25 = 0;
+        if (all25) {
+            printf("[PASS] T5f-2 %d 个周期 spike 数全部 = 25（v0.1 基线）\n", n_periods);
+            passed++;
+        } else {
+            printf("[FAIL] T5f-2 周期 spike 数偏离 25：");
+            for (int p = 0; p < n_periods; p++) printf("%d ", counts[p]);
+            printf("\n");
+        }
+
+        // 首 spike 延迟：输入首次越 threshold 之后的延迟（先算 cross 再释放 stim）
+        int cross = -1;
+        for (int i = 0; i < n; i++) if (stim[i] > cfg.threshold) { cross = i; break; }
+        free(stim);
+        if (cross >= 0 && log.count >= 1) {
+            float delay_ms = (log.ts_s[0] - (float)cross * dt) * 1000.0f;
+            if (delay_ms >= 8.0f && delay_ms <= 10.0f) {
+                printf("[PASS] T5f-3 首 spike 延迟 %.2fms = v0.1 基线 9.0ms（±1.0ms）\n", delay_ms);
+                passed++;
+            } else {
+                printf("[FAIL] T5f-3 首 spike 延迟 %.2fms 偏离 v0.1 基线 9.0ms（±1.0ms）\n", delay_ms);
+            }
+        } else {
+            printf("[FAIL] T5f-3 无 spike 或刺激配置错误\n");
+        }
+    }
+
+    printf("  → T5f %s (%d/%d，版本退化硬门)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
+// ---- T8：不应期不累积（机制 B 选用项，v2 §5.3）----
+//
+// 协议：持续 2.8V 超阈输入 1.5s（= 3 × T_r，T_r=0.5s）；
+//   tau=0.01 / VT+=2.0 / VT−=1.8 / reset=1.85 / refractory=0.5s。
+// 判据：
+//   T8-1 不延长：每两个 spike 间隔 ∈ [T_r − 2ms, T_r + 0.1s]
+//     （累积型实现间隔逐次变长 → 总 spike 数下降）
+//   T8-2 不增发：总 spike == 3（1.5s / 0.5s；refractory 内发放的实现会超）
+// 全程不调 aic_hal_reset（观测循环）。
+
+static int t8_refractory_no_accumulate(const struct hal_funcs *f, float dt) {
+    printf("\n--- T8 不应期不累积验证（机制 B 选用项）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = {
+        .tau = 0.01f, .threshold = 2.0f, .reset_level = 1.85f,
+        .threshold_low = 1.8f, .refractory_period = 0.5f, .dt = dt
+    };
+    printf("  配置分级: %s\n", classify_config(&cfg));
+    f->aic_hal_init(&cfg);
+
+    const float t_r = cfg.refractory_period;
+    const float dur = 1.5f;   // 3 × T_r
+    int steps = (int)(dur / dt);
+    float *stim = (float *)calloc(steps, sizeof(float));
+    for (int i = 0; i < steps; i++) stim[i] = 2.8f;
+
+    // 观测循环记录全部 spike 时间戳（上限内）
+    float ts[16];
+    int n_ts = 0;
+    for (int i = 0; i < steps; i++) {
+        f->aic_hal_feed_input(stim[i]);
+        if (f->aic_hal_check_spike() && n_ts < 16) ts[n_ts++] = i * dt;
+    }
+    free(stim);
+
+    int passed = 0, total = 2;
+    printf("  持续 2.8V × %.1fs（3×T_r）总 spike = %d（期望 3）\n", dur, n_ts);
+
+    int intervals_ok = (n_ts >= 2);
+    for (int i = 1; i < n_ts && i < 16; i++) {
+        float gap = ts[i] - ts[i - 1];
+        if (gap < t_r - 0.002f || gap > t_r + 0.1f) intervals_ok = 0;
+    }
+    if (n_ts < 2) intervals_ok = 0;
+    if (intervals_ok) {
+        printf("[PASS] T8-1 各 spike 间隔 ∈ [T_r−2ms, T_r+100ms]——不应期不累积\n");
+        passed++;
+    } else {
+        printf("[FAIL] T8-1 spike 间隔越界（累积或缩短）\n");
+    }
+
+    if (n_ts == 3) {
+        printf("[PASS] T8-2 1.5s 内恰好 3 次发放——refractory 内无发放\n");
+        passed++;
+    } else {
+        printf("[FAIL] T8-2 发放 %d 次（期望 3）——refractory 内发放或不应期累积\n", n_ts);
+    }
+
+    printf("  → T8 %s (%d/%d，机制选用项)\n", passed == total ? "PASS" : "FAIL", passed, total);
+    return passed == total ? 1 : 0;
+}
+
+// ---- T6：欠压纪律 / 比例式免疫（候选判据，C5 方案 A 落地）----
+//
+// 协议（cert T6 以 rail ±10% 变体验证行为不变，审计 F5/F6 修复项）：
+//   比例式语义（C5 方案 A）：cfg.rail_voltage > 0 时参考电压按名义轨
+//   3.3V 表达、随实际 rail 同比例缩放（effective = nominal × rail/3.3）。
+//   cert 同步缩放刺激（同轨分压链：信号与参考同源波动、相消）。
+//     R0 基准：rail=3.30V，标准正弦 × 1.00 → 计数 C0、首 spike 时刻 T0
+//     R1 低压：rail=2.97V（−10%），正弦 × 0.90 → C1、T1
+//     R2 高压：rail=3.63V（+10%），正弦 × 1.10 → C2、T2
+//     R3 恢复：rail=3.30V，正弦 × 1.00 → C3、T3
+// 判据（候选，不计入 5/5）：C0==C1==C2==C3 且 |Ti − T0| ≤ 1ms（i=1,2,3）。
+//   比例式实现行为不变（免疫性可认证）；绝对参考系实现行为随 rail 漂移
+//   ——若实现声明绝对电压模式（rail_voltage<=0），本候选判据不适用
+//   （cert 无法区分"声明绝对"与"比例式失效"，报告以行为漂移标注）。
+
+static int t6_ratiometric(const struct hal_funcs *f, float dt) {
+    printf("\n--- T6 欠压纪律 / 比例式免疫（候选判据，不计入 5/5）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike || !f->aic_hal_reset) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    const float nominal_rail = 3.3f;
+    struct {
+        float rail;
+        float stim_scale;
+        const char *label;
+    } runs[4] = {
+        { nominal_rail,        1.00f, "R0 基准 (rail 3.30V)" },
+        { nominal_rail * 0.9f, 0.90f, "R1 低压 (rail 2.97V, −10%)" },
+        { nominal_rail * 1.1f, 1.10f, "R2 高压 (rail 3.63V, +10%)" },
+        { nominal_rail,        1.00f, "R3 恢复 (rail 3.30V)" },
+    };
+
+    float amplitude = 1.15f, offset = 1.65f, freq = 1.0f;
+    float duration = 5.0f;
+    int steps = (int)(duration / dt);
+    float *base = (float *)calloc(steps, sizeof(float));
+    int n = stimulus_generate_sine(amplitude, offset, freq, 0.0f, dt, duration, base, steps);
+
+    int counts[4];
+    float first_ts[4];
+    for (int r = 0; r < 4; r++) {
+        struct aic_neuron_cfg cfg = {
+            .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt,
+            .rail_voltage = runs[r].rail
+        };
+        float *stim = (float *)calloc(steps, sizeof(float));
+        for (int i = 0; i < n; i++) stim[i] = base[i] * runs[r].stim_scale;
+        f->aic_hal_init(&cfg);
+        struct spike_log log;
+        run_simulation(f, dt, n, stim, &log);
+        counts[r] = log.count;
+        first_ts[r] = (log.count > 0) ? log.ts_s[0] : -1.0f;
+        printf("  %s：spike %d 次，首 spike @ %s%.1fms\n",
+               runs[r].label, counts[r],
+               first_ts[r] >= 0.0f ? "" : "n/a",
+               first_ts[r] >= 0.0f ? first_ts[r] * 1000.0f : 0.0f);
+        free(stim);
+    }
+    free(base);
+
+    int count_same = (counts[0] == counts[1] && counts[1] == counts[2] && counts[2] == counts[3]);
+    int ts_same = 1;
+    for (int r = 1; r < 4; r++) {
+        if (first_ts[r] < 0.0f || first_ts[0] < 0.0f
+            || fabsf(first_ts[r] - first_ts[0]) > 0.001f) ts_same = 0;
+    }
+
+    if (count_same && ts_same) {
+        printf("[PASS] T6 比例式免疫成立：rail ±10%% 变体 + 同比例刺激下行为逐项一致\n");
+        printf("  → T6 PASS（候选判据，不计入 5/5）\n");
+        return 1;
+    }
+    printf("[FAIL] T6 行为随 rail 漂移（计数%s一致 / 首 spike 时刻%s一致）\n",
+           count_same ? "" : "不", ts_same ? "" : "不");
+    printf("  [注] 若实现声明绝对电压模式（rail_voltage<=0），本候选判据不适用；\n");
+    printf("        cert 无法区分\"声明绝对\"与\"比例式失效\"——报告以行为漂移标注。\n");
+    printf("  → T6 FAIL（候选判据，不计入 5/5）\n");
+    return 0;
+}
+
+// ---- T7：fan-in 时间总和（网络选用项——依赖 C6 参考实现，留组织期）----
+//
+// 判据（v2 §5.3）：≥2 路阈下输入在 τ 窗内汇入 → 合计可越阈；单路不发放。
+// 前置条件：C6 网络原语参考实现（aic_net_* 导出）+ 外部输入注入语义
+// （aicu_neuron_net.h 最小连接契约未含输入通道，S7 引擎收敛后细化）。
+// 当前宪法实现均不导出 aic_net_* → [SKIP]，不计入任何判定。
+
+static int t7_fanin_summation(const struct hal_funcs *f) {
+    printf("\n--- T7 fan-in 时间总和（网络选用项）---\n");
+    (void)f;
+    printf("[SKIP] 依赖 C6 网络原语参考实现（aic_net_* 符号未导出）与外部输入注入语义\n");
+    printf("       ——aicu_neuron_net.h 最小连接契约未含输入通道，留组织期\n");
+    printf("       （DEVELOPMENT_PLAN 2.2 / cert v1.0；S7 引擎已验证物理判据）\n");
+    printf("  → T7 SKIP（不计入判定）\n");
+    return -1;
 }
 
 // ---- 主程序 ----
@@ -631,9 +1283,10 @@ int main(int argc, char **argv) {
         print_help(); return 1;
     }
 
-    printf("===== AICU-Ready Cert Suite v0.2 =====\n");
+    printf("===== AICU-Ready Cert Suite v0.5 判据体系 =====\n");
     printf("加载被测实现: %s\n", impl_path);
-    printf("判据范围: T1–T4 现行（AICU-Ready 判定）+ T5d 草案（可重新武装性）\n");
+    printf("判据范围: T1–T4 + T5d 现行判定（5/5）；T5a/T5b-1/T5c/T5e/T5f/T8 机制选用；\n");
+    printf("          T6 候选；T5b-2 待决（第 10 项）；T7 跳过（依赖 C6 参考实现）\n");
 
     DL_HANDLE h;
     struct hal_funcs f;
@@ -641,27 +1294,90 @@ int main(int argc, char **argv) {
         return 2;
     }
 
+    // ---- 运行期版本守卫（审计 F9 / 修宪案 C7）----
+    // v0.5 起 struct aic_neuron_cfg 追加字段破坏 ABI：旧 .so 用旧结构体
+    // 布局，静默跑只会产出错误数字。加载时即校验，不符拒测。
+    printf("\n--- 版本守卫（C7）---\n");
+    if (!f.aic_ss_specs_version) {
+        printf("[拒绝] 被测实现未导出 aic_ss_specs_version——v0.5 起 struct aic_neuron_cfg\n");
+        printf("       追加字段破坏 ABI，旧 .so 必须按源码重编译后再测（v2 §5.4 口径）。\n");
+        DL_CLOSE(h);
+        return 2;
+    }
+    uint32_t impl_ver = f.aic_ss_specs_version();
+    if (impl_ver != AICU_SPEC_VERSION) {
+        printf("[拒绝] 被测实现版本 0x%04X != cert 编译期版本 0x%04X——按源码重编译后再测。\n",
+               impl_ver, (unsigned)AICU_SPEC_VERSION);
+        DL_CLOSE(h);
+        return 2;
+    }
+    printf("[PASS] 版本一致：0x%04X（v%d.%d）\n", impl_ver,
+           (int)((impl_ver >> 8) & 0xFF), (int)(impl_ver & 0xFF));
+
+    // ---- 现行判定：T1–T4 + T5d（全体必过，5/5）----
     int pass = 0, run = 0;
 
     int r1 = t1_threshold(&f, dt);   if (r1 >= 0) { run++; if (r1) pass++; }
     int r2 = t2_sine_delay(&f, dt);  if (r2 >= 0) { run++; if (r2) pass++; }
     int r3 = t3_weight_clamp(&f);    if (r3 >= 0) { run++; if (r3) pass++; }
     int r4 = t4_param_validation(&f, dt); if (r4 >= 0) { run++; if (r4) pass++; }
-    // T5d：草案判据（审计 F2 / v2 §5.3），单独报告、不计入 AICU-Ready 4/4
-    int r5 = t5d_rearm(&f, dt);
+    int r5 = t5d_rearm(&f, dt);      if (r5 >= 0) { run++; if (r5) pass++; }
 
+    // ---- 机制选用项 + 候选 + 待决/跳过（扩展报告，不影响 5/5）----
+    printf("\n===== 机制选用 / 候选判据（扩展报告）=====\n");
+    int ra  = t5a_hysteresis(&f, dt);
+    int rb1 = t5b1_input_noise(&f, dt);
+    int rc  = t5c_refractory(&f, dt);
+    int re  = t5e_delegated_reset_weak(&f, dt);
+    int rf  = t5f_legacy_degradation(&f, dt);
+    int r8  = t8_refractory_no_accumulate(&f, dt);
+    int r6  = t6_ratiometric(&f, dt);
+    int r7  = t7_fanin_summation(&f);
+
+    // ---- 汇总 ----
     printf("\n===== 汇总 =====\n");
     if (run == 0) {
-        printf("所有测试项均因缺少必要 HAL 而跳过\n");
+        printf("所有现行判据均因缺少必要 HAL 而跳过\n");
     } else {
-        printf("通过: %d / %d  %s\n", pass, run, pass == run ? "✅ AICU-Ready" : "❌ 未达标");
+        printf("[AICU-Ready 判定] 通过: %d / %d（T1–T4 + T5d） %s\n",
+               pass, run, pass == run ? "✅ AICU-Ready" : "❌ 未达标");
     }
 
-    printf("T5d 可重新武装性（草案判据，暂不计入认证判定）: ");
-    if (r5 < 0)      printf("[SKIP] 缺少必要 HAL 符号\n");
-    else if (r5 == 1) printf("PASS ✅\n");
+    // 版本退化硬门（T5f）：失败即总体不达标
+    printf("[版本退化硬门] T5f legacy: ");
+    if (rf < 0)      printf("[SKIP]\n");
+    else if (rf == 1) printf("PASS ✅\n");
+    else              printf("FAIL ❌（legacy 路径破坏 = 向后兼容失败）\n");
+
+    // 机制检出（行为探测；宪法暂无厂商声明 API——防"选最易实现机制导致
+    // 区分度失真"，v2 §5.4 风险 3，先以 cert 行为检出替代）
+    printf("[机制检出] ");
+    int mech_a = (ra == 1), mech_b = (rc == 1 && r8 == 1), mech_c = (re == 1);
+    if (mech_a) printf("A ");
+    if (mech_b) printf("B ");
+    if (mech_c) printf("C(弱) ");
+    if (!mech_a && !mech_b && !mech_c) printf("均未检出（legacy 单启动种子，T5f 硬门必须通过）");
+    printf("\n");
+
+    // 候选 / 待决 / 跳过
+    printf("[机制选用项] T5a %s / T5b-1 %s / T5c %s / T5e(弱) %s / T8 %s\n",
+           ra  == 1 ? "PASS" : (ra  < 0 ? "SKIP" : "FAIL"),
+           rb1 == 1 ? "PASS" : (rb1 < 0 ? "SKIP" : "FAIL"),
+           rc  == 1 ? "PASS" : (rc  < 0 ? "SKIP" : "FAIL"),
+           re  == 1 ? "PASS" : (re  < 0 ? "SKIP" : "FAIL"),
+           r8  == 1 ? "PASS" : (r8  < 0 ? "SKIP" : "FAIL"));
+    printf("[候选判据] T6 比例式免疫: ");
+    if (r6 < 0)       printf("[SKIP]\n");
+    else if (r6 == 1) printf("PASS ✅\n");
     else              printf("FAIL ❌\n");
+    printf("[待决] T5b-2 制造公差: 判据形态留第 10 项拍板（放宽 ~±30%% / 收窄参数集 / 均值或分位数），\n");
+    printf("       未决期间不执行（F11 B 组实测单独击穿 ≤10%%：max +20.0%%(N=20)~+28.0%%(N=500)）\n");
+    printf("[跳过] T7 fan-in 时间总和: 依赖 C6 网络原语参考实现 + 外部输入注入语义，留组织期\n");
+    (void)r7;
 
     DL_CLOSE(h);
-    return (pass == run && run > 0) ? 0 : 1;
+
+    // 退出码：现行判定 5/5 且 legacy 硬门不过 FAIL
+    int legacy_gate_fail = (rf == 0);
+    return (pass == run && run > 0 && !legacy_gate_fail) ? 0 : 1;
 }
