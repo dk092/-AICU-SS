@@ -32,6 +32,7 @@
 #include "ss_dual.h"
 #include "ss_noise.h"
 #include "ss_fanin.h"
+#include "ss_sleep.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -133,6 +134,7 @@ static float heart_wave(float t_s, float bpm) {
 #define MODE_DUAL    2   // 番茄灯双阈值实验（非宪法扩展）
 #define MODE_NOISE   3   // 噪声/chatter 基线实验（非宪法扩展，审计 F11）
 #define MODE_FANIN   4   // T7 fan-in 判据形式原型实验（非宪法，预研）
+#define MODE_SLEEP   5   // 睡眠分期最小原型（非宪法，S12 剩余项）
 
 // ---- 番茄灯实验模式默认参数（ORG_EVOLUTION_PLAN 阶段 1）----
 #define TOMATO_FOCUS_DEFAULT     1500.0f   // 专注段 25min
@@ -187,6 +189,10 @@ typedef struct {
     // ---- T7 fan-in 判据形式原型（非宪法，--fanin-t7，预研）----
     int         fanin_enable;        // 1 = 启用 fan-in 原型实验
     int         fanin_mode;          // 0=single 1=window 2=triple 3=graded 4=noise
+
+    // ---- 睡眠分期最小原型（非宪法，--sleep-staging，S12 剩余项）----
+    int         sleep_enable;        // 1 = 启用睡眠分期原型实验
+    int         sleep_seed;          // LCG 种子（默认 42，固定可复现）
 } cli_args_t;
 
 // mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
@@ -220,6 +226,8 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
     a->noise_seed          = 42;
     a->fanin_enable        = 0;
     a->fanin_mode          = 1;   // 默认跑窗扫描（信息量最大）
+    a->sleep_enable        = 0;
+    a->sleep_seed          = 42;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -291,6 +299,11 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->mode = MODE_FANIN;
         } else if (strcmp(p, "--fanin-mode") == 0 && i + 1 < argc) {
             a->fanin_mode = atoi(argv[++i]);
+        } else if (strcmp(p, "--sleep-staging") == 0) {
+            a->sleep_enable = 1;
+            a->mode = MODE_SLEEP;
+        } else if (strcmp(p, "--sleep-seed") == 0 && i + 1 < argc) {
+            a->sleep_seed = atoi(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -341,6 +354,10 @@ static void print_help(void) {
     printf("  --fanin-t7                   启用：fan-in 时间总和判据形态测量\n");
     printf("  --fanin-mode <0-4>           0=单源基线 1=双源窗扫描(缺省) 2=三源组合\n");
     printf("                               3=分级vs平权 4=窗边缘噪声\n");
+    printf("\n睡眠分期最小原型（非宪法扩展，S12 剩余项；范式验证 demo，非临床）：\n");
+    printf("  --sleep-staging               启用：4 特征通道 → 3 状态单元（Wake/NREM/REM）\n");
+    printf("                               30s epoch argmax 判定；退出码 0 = 标注 epoch 全对\n");
+    printf("  --sleep-seed <int>            LCG 随机种子（缺省 42，固定可复现）\n");
 }
 
 // ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
@@ -706,6 +723,14 @@ int main(int argc, char **argv) {
             .seed    = 42u,
         };
         return ss_fanin_run(&fc) == 0 ? 0 : 1;
+    }
+
+    // --- 0''. 睡眠分期最小原型（自包含，非宪法，S12 剩余项）---
+    if (args.sleep_enable) {
+        ss_sleep_cfg_t sc;
+        ss_sleep_cfg_default(&sc);
+        sc.seed = (unsigned int)args.sleep_seed;
+        return ss_sleep_cli(&sc);
     }
 
     // --- 1. 加载网络 ---

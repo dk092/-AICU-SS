@@ -137,10 +137,12 @@ jobs:
           echo "net_demo OK"
           cd ../../tools/ss-sim
           # 缺口 B P1 后 ss_net.c 不再 #include HAL 源，须显式并列编译
-          # ss_neuron.c + ss_synapse.c（与 Makefile sim 目标同源列表）。
+          # ss_neuron.c + ss_synapse.c（与 Makefile sim 目标同源列表；
+          # ss_sleep.c 为 2026-10-18 深夜睡眠分期原型新增，main.c 引用其
+          # ss_sleep_cli，漏编即 Windows sim 链接断）。
           x86_64-w64-mingw32-gcc -std=c99 -O2 -DAIC_STATIC -I ../../specs \
             ss_neuron.c ss_synapse.c \
-            main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_net.c \
+            main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_sleep.c ss_net.c \
             -lm -o /tmp/win-ss-sim.exe
           echo "sim OK"
           x86_64-w64-mingw32-gcc -std=c99 -O2 -DAIC_STATIC -I ../../specs \

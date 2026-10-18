@@ -50,6 +50,7 @@ add_executable(ss-sim-app
     ss_dual.c
     ss_noise.c
     ss_fanin.c
+    ss_sleep.c
     ss_net.c
 )
 target_include_directories(ss-sim-app PRIVATE

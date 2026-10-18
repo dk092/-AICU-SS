@@ -26,6 +26,7 @@
 | `ss_synapse.c` | 可编程模拟突触 | `specs/aicu_synapse_interface.h` 的 `aic_syn_hal_*` 四函数 |
 | `ss_ringbuf.c` | aicu-bus 环形缓冲区 + LFSR 磨损均衡 | 验证 `PROTOTYPE_VALIDATION_PLAN.md` §3.2 的 R1-R4 |
 | `ss_dual.c` | 双阈值 + 不应期**实验核**（非宪法，`--dual-threshold`） | v0.5 草案停止机制的 PC 先行，见下节 |
+| `ss_sleep.c` | 睡眠分期最小原型（非宪法，`--sleep-staging`） | 4 特征通道 rate coding → 3 状态单元加权 fan-in 分类，见下节 |
 | `main.c` | 最小可运行示例程序 | 演示完整流程 |
 
 ## 编译 & 运行
@@ -170,6 +171,30 @@ spike）/ AB 组合场景（噪声 + 公差同时注入，F11 §3-2 行动项的
 
 实验内核不变量由 `tests/test_noise.c` 锁定（参考确定性 / 阈下免疫 / 同种子
 可复现）。
+
+## 睡眠分期最小原型模式（非宪法，`--sleep-staging`）
+
+`ss_sleep.c` 是 README S12 剩余项「sleep staging 最小原型」的落地：验证路线图
+第 2 阶段愿景「多 SS 单元经标准接口互连做模式分类」——与 `--dual-threshold` /
+`--noise-baseline` / `--fanin-t7` 同级，**只存在于 ss-sim，不进 specs/、不动
+cert 路径、默认关闭**。
+
+```bash
+./ss-sim --sleep-staging                    # 默认种子 42，7 epoch（6 标注 + 1 转移）
+./ss-sim --sleep-staging --sleep-seed 7     # 换种子（LCG 跨平台可复现）
+```
+
+拓扑：4 路生理特征通道（hr/hrv/mov/dhr）各驱动 1 个输入 SS 单元（rate coding，
+泊松脉冲 3.3V×10ms 1:1 转发），经 12 条加权突触汇聚到 3 个状态判定单元
+（Wake/NREM/REM）；30s epoch 统计各状态单元 spike 数，argmax 判定（全零或并列
+→ UNCERTAIN，不强行判定）。退出码 0 = 全部标注 epoch 判对（自检语义）。
+
+**诚实声明**：特征数值为演示性合成（未做临床标定）、权重为手设演示标定（非学习
+产物）——本原型只验证范式，**不宣称睡眠监测/诊断能力**。设计注记（含生理依据、
+separability 验算、实施轮物理校准与实测发放率）见
+`doc/AICU-SS-睡眠分期最小原型设计注记-2026-10-18.md`；不变量由
+`tests/test_sleep.c` 80 断言锁定（separability + 端到端 6/6 + 3 种子 + 零特征
++ 同种子逐位可复现 + API 健全性）。
 
 ## 扩展方向
 

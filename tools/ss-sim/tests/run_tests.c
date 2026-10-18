@@ -18,6 +18,7 @@
 #include "../ss_synapse.c"  // 多实例突触接口（去 static，提供定义）
 #include "../ss_net.c"      // 网络引擎层（引用上面 ops，不重编 .c）
 #include "../ss_ringbuf.c"
+#include "../ss_sleep.c"    // 睡眠分期最小原型（S12 剩余项；同 TU 拿 ss_net_run）
 
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
 // 注意：必须与实现源码编入同一个翻译单元——test_framework.h 的通过/失败
@@ -32,6 +33,7 @@
 #include "test_noise.c"
 #include "test_fanin.c"
 #include "test_v05.c"
+#include "test_sleep.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -45,6 +47,7 @@ int main(void) {
     test_noise_all();
     test_fanin_all();
     test_v05_all();
+    test_sleep_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);
