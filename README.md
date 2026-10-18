@@ -270,9 +270,58 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
    - **定位**：**Project Tarski 衍生参考实现仓**（Apache 2.0，原作者 ETM-Code / Eoghan Collins / Mateusz Brucki）。用于印证 AICU-SS 标准中的“模拟 LIF 神经元 + 可编程模拟突触”抽象，并提供硬件精确模拟器 / 训练链参考。
 
      `| EN: Position: A derived reference implementation repository of Project Tarski (Apache 2.0, original authors ETM-Code / Eoghan Collins / Mateusz Brucki). It validates the "analog LIF neuron + programmable analog synapse" abstraction in AICU-SS standards and provides a hardware-exact emulator / training-chain reference.`
-   - **内容**：通过 git submodule 固定引入上游 Gilgamesh / Tarski-Emulator / Tarski-Schematics（pin 到固定 commit），派生实现位于 `synapse_ref/` 与 `emulator_ref/`。其作者经历、项目经历与在 AICU-SS 中的作用详见 [doc/reference-tarski.md](doc/reference-tarski.md)。
+  - **内容**：通过 git submodule 固定引入上游 Gilgamesh / Tarski-Emulator / Tarski-Schematics（pin 到固定 commit），派生实现位于 `synapse_ref/` 与 `emulator_ref/`。其作者经历、项目经历与在 AICU-SS 中的作用详见 [doc/reference-tarski.md](doc/reference-tarski.md)。
 
-     `| EN: Content: Pins upstream Gilgamesh / Tarski-Emulator / Tarski-Schematics via git submodule (fixed commit); derived implementations live in synapse_ref/ and emulator_ref/. See doc/reference-tarski.md for the authors' background, project history, and its role in AICU-SS.`
+    `| EN: Content: Pins upstream Gilgamesh / Tarski-Emulator / Tarski-Schematics via git submodule (fixed commit); derived implementations live in synapse_ref/ and emulator_ref/. See doc/reference-tarski.md for the authors' background, project history, and its role in AICU-SS.`
+4. **[bizflow-server](https://gitee.com/aicu-ss/bizflow-server)** （参考实现）
+
+   `| EN: (Reference Implementation)`
+   - **定位**：**支付域（无障碍手杖）云端侧参考实现**——多租户商户收银集群（biz_flow_id 全流程幂等 + MQTT HMAC 验签 + 历史数据收购不迁移）。**非标准、非产品线**；AICU-SS 组织的使命是标准 + 认证 + 参考实现，不经营收银业务。
+
+     `| EN: Position: cloud-side reference implementation for the payment domain (accessibility cane) — a multi-tenant merchant cashier cluster (biz_flow_id end-to-end idempotency + MQTT HMAC verification + acquisition-proof history). Not a standard, not a product line; the organization's mission is standards + certification + reference implementations, not operating a cashier business.`
+   - **内容**：Go + Gin + GORM + MQTT + PostgreSQL + Redis；冻结基础表（trace_flow 等）+ 扩展表全部走抽象层 + 租户维度 + 业务钩子。关联性分析与差距清单见 [doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md](doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md)。
+
+     `| EN: Content: Go + Gin + GORM + MQTT + PostgreSQL + Redis; frozen base tables (trace_flow etc.) with all extensions via abstraction layer + tenant dimension + business hooks. See doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md for the relationship analysis and gap list.`
+5. **[cane-sdk](https://gitee.com/aicu-ss/cane-sdk)** （参考实现）
+
+   `| EN: (Reference Implementation)`
+   - **定位**：**第二应用锚**（第一应用锚为 Watchdog4heart-BT 心率看门狗）——支付域设备端参考实现：数币嵌入式无障碍手杖的 ESP32 轻应用 SDK，离线优先（NFC 本地关键路径、一天一同步），自研 UNKNOWN 终态 / 双时钟 / 两级账本（关键流水不可覆盖、满则拒绝新交易）。
+
+     `| EN: Position: the second application anchor (the first being Watchdog4heart-BT's heart-rate watchdog) — device-side reference implementation for the payment domain: an ESP32 light-app SDK for a digital-currency accessibility cane, offline-first (NFC local critical path, once-a-day sync), with self-developed UNKNOWN terminal state / dual clock / two-level ledger (critical records never overwritten; new transactions refused when full).`
+   - **为什么是应用锚**（证据）：与第一锚同构的不对称代价——**漏记一笔关键流水 = 资金事故**（对应看门狗的"漏检致命"），多记一条埋点可容忍（对应"误报可容忍"）；其两级账本与见证链 append-only 纪律独立收敛到同一答案。
+
+     `| EN: Why an application anchor (evidence): the same asymmetric cost structure as the first anchor — losing one critical record is a funds incident (corresponding to the watchdog's "missed detection is fatal"), while an extra trace record is tolerable (corresponding to "false alarms are tolerable"); its two-level ledger and the witness chain's append-only discipline independently converged on the same answer.`
+
+***
+
+## 架构定位补充：域中立 · 两层抽象 · 见证内核
+
+`| EN: Architecture Positioning Addendum: Domain Neutrality · Two-Layer Abstraction · Witness Kernel`
+
+**本仓标准不绑定任何应用域。** `specs/` 定义的是跨域共享的技术层原语；任何应用域（医疗看护、支付、农业、军用……）的业务逻辑属于该域的参考实现，不属于宪法。
+
+`| EN: The standards in this repository are not bound to any application domain. specs/ defines cross-domain shared technical-layer primitives; the business logic of any application domain (medical care, payment, agriculture, military, ...) belongs to that domain's reference implementation, not to the constitution.`
+
+**两层抽象**（跨域共享的只有技术层）：
+
+`| EN: Two-Layer Abstraction (only the technical layer is shared across domains):`
+
+| 层 | 内容 | 跨域共享？ |
+|---|---|---|
+| 逻辑层 | 工作域声明 / 分级判决 / 确定性解除 / 记录格式 / 回放基准 | ❌ 各域自有 |
+| 技术层 | bus / 直接写入封印节点 / 链式哈希 / 反射弧 | ✅ 共享 |
+
+`| EN: Logic layer: domain declaration / graded verdict / deterministic release / record format / replay baseline — domain-specific. Technical layer: bus / direct write to sealing node / chained hash / reflex arc — shared.`
+
+**见证内核三层**（各域参考实现的公共内核）：
+
+`| EN: Witness Kernel, three layers (the common kernel of every domain's reference implementation):`
+
+1. **记录层**：数据产生瞬间就地封印，append-only（追加=污染可检测，修改=篡改不可检测）；
+2. **判决层**：判决下沉到物理层/节点内完成，总线只搬运已成形结果；
+3. **年检层**：回放基准 + 精度链 + 封印完整性；取证口 = 年检口（append-only + 挑战响应分权）。
+
+`| EN: Record layer: seal at the moment of data creation, append-only (appending = detectable pollution, modification = undetectable tampering). Verdict layer: verdicts sink to the physical layer / complete within the node; the bus only carries formed results. Annual-inspection layer: replay baseline + precision chain + seal integrity; the forensics port IS the inspection port (append-only + challenge-response separation).`
 
 ***
 
@@ -349,8 +398,12 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
   `| EN: Future: Establish the AICU-SS Standards Alliance, promote it as an industry and national recommended standard, and begin interfacing with quantum computing research institutions to define "Quantum-Edge" collaborative computing protocols.`
 
 > **AI 具身设计路线**：本项目的架构与制度归口审评结果，汇总于 [doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md](doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md)（含 §12 制度审评、§13–§19 架构审评、33 条拍板清单、能力边界与外部事实索引）。**后续架构讨论请先读该文档，避免重复推演。**
+>
+> **主仓约束检查与方向研判（2026-10-18）**：回归基线实测、B 批拍板建议、未来工作方向，见 [doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md)。
+>
+> **组织扩张审评（2026-10-18）**：bizflow-server 与 cane-sdk 两仓的关联性、跑偏研判与归位计划，见 [doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md](doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md)。
 
-`| EN: AI embodiment design route: the architecture and regulatory-anchoring review results are consolidated in doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md (§12 institutional review, §13–§19 architecture review, 33-item decision list, capability boundaries and external-fact index). Read it before further architecture discussion to avoid re-deriving settled conclusions.`
+`| EN: AI embodiment design route: the architecture and regulatory-anchoring review results are consolidated in doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md (§12 institutional review, §13–§19 architecture review, 33-item decision list, capability boundaries and external-fact index). Read it before further architecture discussion to avoid re-deriving settled conclusions. Main-repo constraint check and direction review (2026-10-18): measured regression baseline, Batch-B decision recommendations, and future directions — see doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md. Organization expansion review (2026-10-18): relationship, drift assessment, and repositioning plan for the bizflow-server and cane-sdk repositories — see doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md.`
 
 ***
 
