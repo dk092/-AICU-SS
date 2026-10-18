@@ -59,9 +59,13 @@
 #if defined(_WIN32)
 #  define WIN32_LEAN_AND_MEAN
 #  include <windows.h>
+#  include <stdint.h>
 #  define DL_HANDLE  HMODULE
 #  define DL_OPEN(p) LoadLibraryA(p)
-#  define DL_SYM(h,s) GetProcAddress((h),(s))
+// GetProcAddress 返回 FARPROC（函数指针）；经 (void *)(uintptr_t) 双重转换
+// 后与 Linux 的 dlsym（返回 void *）同型——调用点的函数指针强转由各站点
+// 统一承担，且避开 -Wcast-function-type（Windows -Wall 下零警告）。
+#  define DL_SYM(h,s) ((void *)(uintptr_t)GetProcAddress((h),(s)))
 #  define DL_CLOSE(h) FreeLibrary((h))
 #else
 #  include <dlfcn.h>

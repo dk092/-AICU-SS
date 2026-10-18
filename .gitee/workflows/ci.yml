@@ -26,7 +26,7 @@ jobs:
           make clean && make all
           ./cert-suite --impl ./libss-sim.so
 
-      - name: ② ss-sim unit tests (189/189)
+      - name: ② ss-sim unit tests (230/230)
         run: |
           cd tools/ss-sim
           make test
@@ -120,12 +120,32 @@ jobs:
             neuron_lif.c synapse_mock.c mismatch.c -lm -o /tmp/win-uno.exe
           echo "uno OK"
           cd ../../tools/ss-sim
+          # 缺口 B P1 后 ss_net.c 不再 #include HAL 源，须显式并列编译
+          # ss_neuron.c + ss_synapse.c（与 Makefile sim 目标同源列表）。
           x86_64-w64-mingw32-gcc -std=c99 -O2 -DAIC_STATIC -I ../../specs \
-            main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_net.c -lm -o /tmp/win-ss-sim.exe
+            ss_neuron.c ss_synapse.c \
+            main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_net.c \
+            -lm -o /tmp/win-ss-sim.exe
           echo "sim OK"
           x86_64-w64-mingw32-gcc -std=c99 -O2 -DAIC_STATIC -I ../../specs \
             tests/run_tests.c -lm -o /tmp/win-run_tests.exe
           echo "run_tests OK"
+
+      - name: Windows DLL 构建 + aic_net_* 导出（缺口 B 回归面）
+        run: |
+          cd tools/ss-sim
+          # Windows Makefile 的 lib 目标等价命令（OS=Windows_NT 分支：
+          # .dll 命名 + 无 -ldl）；三源并列 = aic_net_* 可被 cert 探测。
+          x86_64-w64-mingw32-gcc -std=c99 -O2 -Wall -Wextra -I ../../specs \
+            -DAIC_BUILD_DLL -shared -fPIC \
+            ss_neuron.c ss_synapse.c ss_net.c -lm -o /tmp/libss-sim.dll
+          for sym in aic_net_create aic_net_add_neuron aic_net_connect \
+                     aic_net_step aic_net_set_input aic_net_set_authority_health \
+                     aic_net_read_spike aic_hal_init aic_syn_hal_init; do
+            x86_64-w64-mingw32-objdump -t /tmp/libss-sim.dll | grep -q " $sym\$" \
+              || { echo "::error::DLL 未导出 $sym"; exit 1; }
+          done
+          echo "DLL 导出 OK（9 HAL + aic_net_*，与 Linux libss-sim.so 同符号集）"
 
       - name: Windows cert-suite（DLL 消费者态，不定义静态宏）
         run: |
