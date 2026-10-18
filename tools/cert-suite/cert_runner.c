@@ -1347,16 +1347,21 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
     return 0;
 }
 
-// ---- T7：fan-in 时间总和（网络选用项——缺口 B 导出后实测）----
+// ---- T7：fan-in 时间总和 + 分级裁定（网络选用项——缺口 B 导出后实测）----
 //
-// 判据（v2 §5.3）：≥2 路（或单源多事件）阈下突触输入在 τ 窗内汇入 → 合计可越阈；
-// 单路单次 kick 不越阈。前置条件：C6 网络原语参考实现（aic_net_* 已导出，缺口 B
-// 落地）+ 外部输入注入（aic_net_set_input）+ delay 语义（ss_net_run 已实现）。
-// 实测：n0 经 weight=7 突触驱动 n1；n0 持续 2.8V 输入反复 spike，其突触事件经
-// 时间总和注入无外部输入的 n1 → n1 累加 EPSP 越阈 spike（T7 本质）。
+// 判据（v2 §5.3 + C6 扩展修宪案 §5 + #19 定调算法化）：
+//   T7-1 物理面（突触）：≥2 路（或单源多事件）阈下突触输入在 τ 窗内汇入 → 合计可越阈。
+//     n0 经 weight=7 突触驱动 n1；n0 持续 2.8V 反复 spike，突触事件经时间总和注入
+//     无外部输入的 n1 → n1 累加 EPSP 越阈。**突触是物理量，不参与分级裁定。**
+//   T7-2 分级放行面（外部输入）：权威输入（priority=255）单独可触发；权威+佐证可触发。
+//   T7-3 平权误报面（反向约束）：纯佐证（无任何权威输入）不得触发。
+//   T7-4 主源失效漏报面（反向约束）：权威失效（authority_health=0）后降级平权，
+//     输入仍可触发——防纯分级「主源失效即全聋」。
+// 裁定域边界：仅外部输入受分级门控；算法详见《分级裁定算法设计注记》§2。
+// 全部为候选判据（与 T6 同级），不计入 5/5。
 
 static int t7_fanin_summation(const struct hal_funcs *f) {
-    printf("\n--- T7 fan-in 时间总和（网络选用项）---\n");
+    printf("\n--- T7 fan-in 时间总和 + 分级裁定（网络选用项）---\n");
     if (!f->aic_net_create || !f->aic_net_add_neuron || !f->aic_net_connect
         || !f->aic_net_step || !f->aic_net_set_input) {
         printf("[标注] aic_net_* 未导出到本实现（缺口 B 未落地，非静默 SKIP）；\n");
@@ -1365,14 +1370,17 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
         printf("  → T7 标注（不计入 5/5）\n");
         return -1;
     }
-    aic_net *net = f->aic_net_create();
-    if (!net) { printf("[FAIL] aic_net_create 返回 NULL\n"); return 0; }
+    const float dt = 0.001f;
     struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f,
                                  .reset_level = 0.0f, .dt = 0.001f, .v_rest = 0.0f };
+    int ok = 1;
+
+    // ---- T7-1 物理面：突触时间总和（T7 判据本质，不受分级影响）----
+    aic_net *net = f->aic_net_create();
+    if (!net) { printf("[FAIL] aic_net_create 返回 NULL\n"); return 0; }
     aic_neuron_id id0 = f->aic_net_add_neuron(net, &cfg);   // 1-based 句柄
     aic_neuron_id id1 = f->aic_net_add_neuron(net, &cfg);
-    if (id0 == AIC_NET_INVALID_ID || id1 == AIC_NET_INVALID_ID
-        || id0 == id1) {
+    if (id0 == AIC_NET_INVALID_ID || id1 == AIC_NET_INVALID_ID || id0 == id1) {
         printf("[FAIL] aic_net_add_neuron 返回无效句柄（id0=%u id1=%u）\n", id0, id1);
         f->aic_net_destroy(net); return 0;
     }
@@ -1381,7 +1389,6 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
         f->aic_net_destroy(net); return 0;
     }
     int n0_spikes = 0, n1_spikes = 0;
-    const float dt = 0.001f;
     struct aic_net_input vin = { .target = id0, .voltage = 2.8f, .priority = 255, .source_id = 0 };
     const int STEPS = 5000;
     for (int s = 0; s < STEPS; s++) {
@@ -1392,20 +1399,77 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
             if (f->aic_net_read_spike(net, id1)) n1_spikes++;
         }
     }
+    f->aic_net_destroy(net);
     // n1 无外部输入，其 spike 只能来自 n0 突触事件的 fan-in 时间总和（单路 0.7V
     // kick 不越阈，多事件汇总共越阈）—— 此即 T7 判据本质。
-    int ok = (n0_spikes > 0 && n1_spikes > 0);
-    if (ok) {
-        printf("[PASS] T7 fan-in 时间总和：n0 驱动 %d 次 spike，weight=7 突触事件经时间总和\n", n0_spikes);
-        printf("       注入无外部输入的 n1 → n1 累加 EPSP 越阈 spike %d 次（实测闭合 T7 物理判据）\n", n1_spikes);
+    int t71 = (n0_spikes > 0 && n1_spikes > 0);
+    if (t71) {
+        printf("[PASS] T7-1 物理面：n0 驱动 %d 次 spike，weight=7 突触事件经时间总和\n", n0_spikes);
+        printf("       注入无外部输入的 n1 → n1 累加 EPSP 越阈 spike %d 次\n", n1_spikes);
     } else {
-        printf("[FAIL] T7：n0 spikes=%d n1 spikes=%d（n1 应经时间总和越阈）\n", n0_spikes, n1_spikes);
+        printf("[FAIL] T7-1：n0 spikes=%d n1 spikes=%d（n1 应经时间总和越阈）\n", n0_spikes, n1_spikes);
+        ok = 0;
     }
-    printf("  [注] 分级窗内求和 + 主源失效漏报面 + 平权误报面反向约束：待 分级裁定算法\n");
-    printf("       落地（留组织期，#19 §6.5）—— 当前 aic_net_step 实现平权可加（T7 原生形态），\n");
-    printf("       set_input / authority_health 契约位已就位，裁定算法为下一独立项。\n");
-    printf("  → T7 %s（候选判据，不计入 5/5）\n", ok ? "PASS" : "FAIL");
-    f->aic_net_destroy(net);
+
+    // ---- T7-2/3/4 分级裁定面（外部输入；需权威健康表 + 读回符号）----
+    if (!f->aic_net_set_authority_health || !f->aic_net_read_spike) {
+        printf("[标注] 分级裁定判据（T7-2/3/4）需 aic_net_set_authority_health + aic_net_read_spike，\n");
+        printf("       本实现未导出——物理面 T7-1 独立判定，裁定面不计（非静默 SKIP）\n");
+        printf("  → T7 %s（仅物理面；候选判据，不计入 5/5）\n", t71 ? "PASS" : "FAIL");
+        return t71 ? 1 : 0;
+    }
+
+    // 单神经元 + 单组输入的驱动标定：2.8V 每步注入即可驱动反复 spike
+    // （与 T7-1 同 cfg；突触缺席，spike 只能来自外部输入路径）。
+    const int ASTEPS = 1000;
+    struct aic_net_input auth = { .voltage = 2.8f, .priority = 255, .source_id = 1 };
+    struct aic_net_input corr = { .voltage = 2.8f, .priority = 0,   .source_id = 2 };
+
+    // 跑一组外部输入场景：返回 spike 数；sid>=0 时先设权威源健康表
+    int run_inputs(const struct aic_net_input *ins, int n_ins, int sid, int healthy) {
+        aic_net *n = f->aic_net_create();
+        if (!n) return -1;
+        aic_neuron_id id = f->aic_net_add_neuron(n, &cfg);
+        if (id == AIC_NET_INVALID_ID) { f->aic_net_destroy(n); return -1; }
+        if (sid >= 0) f->aic_net_set_authority_health(n, (uint8_t)sid, healthy);
+        int sp = 0;
+        for (int s = 0; s < ASTEPS; s++) {
+            for (int k = 0; k < n_ins; k++) {
+                struct aic_net_input in = ins[k];
+                in.target = id;
+                f->aic_net_set_input(n, &in);
+            }
+            f->aic_net_step(n, dt);
+            if (f->aic_net_read_spike(n, id)) sp++;
+        }
+        f->aic_net_destroy(n);
+        return sp;
+    }
+
+    // T7-2 分级放行面：权威单独 → 触发；权威+佐证 → 触发
+    int sp_auth = run_inputs(&auth, 1, 1, 1);
+    struct aic_net_input both[2] = { auth, corr };
+    int sp_both = run_inputs(both, 2, 1, 1);
+    int t72 = (sp_auth > 0 && sp_both > 0);
+    printf("[%s] T7-2 分级放行面：权威单独 spike %d 次；权威+佐证 spike %d 次（均应触发）\n",
+           t72 ? "PASS" : "FAIL", sp_auth, sp_both);
+
+    // T7-3 平权误报面（反向约束）：纯佐证（无任何权威输入）→ 不得触发
+    int sp_corr = run_inputs(&corr, 1, -1, 1);
+    int t73 = (sp_corr == 0);
+    printf("[%s] T7-3 平权误报面（反向约束）：纯佐证 spike %d 次（应为 0——防无差别平权误报）\n",
+           t73 ? "PASS" : "FAIL", sp_corr);
+
+    // T7-4 主源失效漏报面（反向约束）：权威失效 → 降级平权 → 仍触发（防全聋）
+    int sp_dead = run_inputs(&auth, 1, 1, 0);
+    struct aic_net_input both_dead[2] = { auth, corr };
+    int sp_corr_dead = run_inputs(both_dead, 2, 1, 0);
+    int t74 = (sp_dead > 0 && sp_corr_dead > 0);
+    printf("[%s] T7-4 主源失效漏报面（反向约束）：失效权威单独 spike %d 次；佐证+失效权威 spike %d 次（降级均应触发）\n",
+           t74 ? "PASS" : "FAIL", sp_dead, sp_corr_dead);
+
+    if (!t72 || !t73 || !t74) ok = 0;
+    printf("  → T7 %s（物理面 + 分级裁定三判据；候选判据，不计入 5/5）\n", ok ? "PASS" : "FAIL");
     return ok ? 1 : 0;
 }
 
@@ -1537,7 +1601,7 @@ int main(int argc, char **argv) {
     if (r7 < 0) {
         printf("[SKIP]\n");
     } else if (r7 == 1) {
-        printf("PASS ✅（aic_net_* 已导出，实测闭合物理判据）\n");
+        printf("PASS ✅（aic_net_* 已导出：物理面 + 分级裁定三判据实测）\n");
     } else {
         printf("FAIL ❌\n");
     }

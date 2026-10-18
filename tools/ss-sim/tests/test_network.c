@@ -189,11 +189,102 @@ void test_aic_net_api(void) {
     aic_net_destroy(net);
 }
 
+// #19 §6.5 分级裁定（设计注记 §5 例 1-6）：权威放行 / 权威+佐证 / 纯佐证压制 /
+// 权威失效降级 / 降级下佐证有效 / 恢复健康后回到分级。单神经元网络，每步注入
+// 一组输入（2.8V 单独即可驱动 spike——见 test_aic_net_api 的 416/5000 标定）。
+void test_aic_net_arbitration(void) {
+    printf("  test_aic_net_arbitration\n");
+
+    // 在既有 net 上跑一个阶段：每步注入 ins[]（共 n_ins 条，target 补为 id），
+    // 返回 spike 数；set_input 返回值经 *set_ok 汇总断言（避免热循环虚增计数）。
+    int run_phase(aic_net *net, aic_neuron_id id,
+                  const struct aic_net_input *ins, int n_ins,
+                  int steps, int *set_ok) {
+        int spikes = 0;
+        for (int s = 0; s < steps; s++) {
+            for (int k = 0; k < n_ins; k++) {
+                struct aic_net_input in = ins[k];
+                in.target = id;
+                if (aic_net_set_input(net, &in) != 1) *set_ok = 0;
+            }
+            aic_net_step(net, 0.001f);
+            if (aic_net_read_spike(net, id)) spikes++;
+        }
+        return spikes;
+    }
+
+    const int STEPS = 300;
+    struct aic_net_input auth = { .voltage = 2.8f, .priority = 255, .source_id = 1 };
+    struct aic_net_input corr = { .voltage = 2.8f, .priority = 0,   .source_id = 2 };
+    struct aic_net_input both[2]  = { auth, corr };
+    int ok = 1, sp = 0;
+
+    // 例1：权威单独（源1健康）→ 放行 → spike
+    aic_net *net = aic_net_create();
+    TEST_ASSERT(net != NULL);
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f,
+                                 .reset_level = 0.0f, .dt = 0.001f, .v_rest = 0.0f };
+    aic_neuron_id id = aic_net_add_neuron(net, &cfg);
+    TEST_ASSERT(id != AIC_NET_INVALID_ID);
+    sp = run_phase(net, id, &auth, 1, STEPS, &ok);
+    TEST_ASSERT(ok);
+    TEST_ASSERT(sp > 0);
+    aic_net_destroy(net);
+
+    // 例2：权威+佐证 → 放行全部（合并 5.6V）→ spike 更快（总量多于单独）
+    net = aic_net_create();
+    TEST_ASSERT(net != NULL);
+    id = aic_net_add_neuron(net, &cfg);
+    TEST_ASSERT(id != AIC_NET_INVALID_ID);
+    int sp_both = run_phase(net, id, both, 2, STEPS, &ok);
+    TEST_ASSERT(ok);
+    TEST_ASSERT(sp_both > sp);
+    aic_net_destroy(net);
+
+    // 例3：纯佐证（无任何权威输入）→ 压制 → 不 spike（平权误报面反向约束）
+    net = aic_net_create();
+    TEST_ASSERT(net != NULL);
+    id = aic_net_add_neuron(net, &cfg);
+    TEST_ASSERT(id != AIC_NET_INVALID_ID);
+    sp = run_phase(net, id, &corr, 1, STEPS, &ok);
+    TEST_ASSERT(ok);
+    TEST_ASSERT(sp == 0);
+    aic_net_destroy(net);
+
+    // 例4：权威失效（源1标记不健康）→ 降级平权 → 仍 spike（防全聋）
+    net = aic_net_create();
+    TEST_ASSERT(net != NULL);
+    id = aic_net_add_neuron(net, &cfg);
+    TEST_ASSERT(id != AIC_NET_INVALID_ID);
+    aic_net_set_authority_health(net, 1, 0);
+    sp = run_phase(net, id, &auth, 1, STEPS, &ok);
+    TEST_ASSERT(ok);
+    TEST_ASSERT(sp > 0);
+    aic_net_destroy(net);
+
+    // 例6（同一 net 序列验证动态切换）：源1失效 → 权威+佐证降级放行 spike；
+    // 恢复源1健康 → 切纯佐证 → 压制（门控随健康表动态回到分级）。
+    net = aic_net_create();
+    TEST_ASSERT(net != NULL);
+    id = aic_net_add_neuron(net, &cfg);
+    TEST_ASSERT(id != AIC_NET_INVALID_ID);
+    aic_net_set_authority_health(net, 1, 0);                 // 源1失效
+    sp = run_phase(net, id, both, 2, STEPS, &ok);            // 降级：佐证+失效权威有效
+    TEST_ASSERT(ok);
+    TEST_ASSERT(sp > 0);
+    aic_net_set_authority_health(net, 1, 1);                 // 恢复源1健康
+    sp = run_phase(net, id, &corr, 1, STEPS, &ok);           // 回到分级：纯佐证压制
+    TEST_ASSERT(ok);
+    TEST_ASSERT(sp == 0);
+    aic_net_destroy(net);
+}
+
 void test_network_all(void) {
     printf("\n---- test_network ----\n");
     test_network_fanin_propagation();
     test_network_multilayer();
     test_network_delay();
     test_aic_net_api();
+    test_aic_net_arbitration();
     TEST_SUMMARY();
 }

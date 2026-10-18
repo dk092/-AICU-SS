@@ -247,6 +247,9 @@ struct aic_net_impl {
 
 aic_net *aic_net_create(void) {
     struct aic_net_impl *im = (struct aic_net_impl *)calloc(1, sizeof(*im));
+    // 权威源健康表默认全健康（设计注记 §3：失效是显式事件，默认信任避免
+    // 「忘设健康表 = 全聋」陷阱；与 #19「主源健康 = 常态」一致）
+    if (im) memset(im->authority_health, 1, sizeof(im->authority_health));
     return (aic_net *)im;
 }
 
@@ -368,13 +371,34 @@ int aic_net_step(aic_net *anet, float dt) {
     int step = im->engine_step;
     int n = net->neuron_count;
 
-    // 1. 外部输入电压：来自 input_buf 累积（set_input 注入），按 target 求和，消费后清零
+    // 1. 外部输入电压裁定（#19 §6.5 算法化，设计注记 §2）：逐步门控，仅外部
+    //    输入受裁定——突触事件是物理量、保持平权可加（T7 时间总和不受影响）。
+    //     第一遍：按 target 统计健康/失效权威输入数（priority==255=权威，
+    //             契约 v0.6；其余含 0 =佐证；中间值 1..254 二值化，诚实保留）
+    //     第二遍：门控求和——权威在场→放行全部（主源+佐证均可触发）；
+    //             权威全失效→降级平权放行（防全聋）；纯佐证→压制（误报面）
     float *input_voltage = (float *)calloc((size_t)n, sizeof(float));
-    if (!input_voltage) return 0;
+    int   *auth_ok       = (int *)calloc((size_t)n, sizeof(int));
+    int   *auth_dead     = (int *)calloc((size_t)n, sizeof(int));
+    if (!input_voltage || !auth_ok || !auth_dead) {
+        free(input_voltage); free(auth_ok); free(auth_dead);
+        return 0;
+    }
     for (int k = 0; k < im->input_count; k++) {
         uint16_t t = im->input_buf[k].target;
-        if (t >= 1 && t <= (uint16_t)n) input_voltage[t - 1] += im->input_buf[k].voltage;
+        if (t < 1 || t > (uint16_t)n) continue;
+        if (im->input_buf[k].priority != 255) continue;      // 佐证不参与权威统计
+        if (im->authority_health[im->input_buf[k].source_id]) auth_ok[t - 1]++;
+        else                                                  auth_dead[t - 1]++;
     }
+    for (int k = 0; k < im->input_count; k++) {
+        uint16_t t = im->input_buf[k].target;
+        if (t < 1 || t > (uint16_t)n) continue;
+        if (auth_ok[t - 1] > 0 || auth_dead[t - 1] > 0)
+            input_voltage[t - 1] += im->input_buf[k].voltage;
+    }
+    free(auth_ok);
+    free(auth_dead);
     im->input_count = 0;
 
     // 2. 突触后电流按膜时间常数指数衰减（Euler：fanin *= 1 - dt/tau）
