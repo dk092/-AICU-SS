@@ -14,16 +14,21 @@ project(ss-sim C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-# ---- 动态库：HAL 实现（9 个 aic_hal_* + aic_syn_hal_* 全局函数）----
+# ---- 动态库：HAL 实现（9 个 aic_hal_* + aic_syn_hal_* + 10 个 aic_net_*）----
+# 缺口 B 导出重构（2026-10-18）后：ss_net.c 不再 #include ss_neuron.c /
+# ss_synapse.c（多实例接口经 ss_neuron_multi.h 共享），故三个源文件在此
+# **并列独立编译**进动态库——aic_net_* 契约符号随 .so/.dll 导出，cert T7
+# 方可探测实测（Linux 与 Windows 路径一致）。
 add_library(ss-sim SHARED
     ss_neuron.c
     ss_synapse.c
+    ss_net.c
 )
 target_include_directories(ss-sim PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../../specs
 )
-# 打开 AIC_BUILD_DLL 让 ss_neuron.c / ss_synapse.c 的 AIC_EXPORT 展开
-# 成 __declspec(dllexport)（Windows）或 default visibility（Linux/macOS）。
+# 打开 AIC_BUILD_DLL 让 HAL/网络符号的 AIC_EXPORT 展开成
+# __declspec(dllexport)（Windows）或 default visibility（Linux/macOS）。
 target_compile_definitions(ss-sim PRIVATE AIC_BUILD_DLL)
 # Linux/macOS 额外兜底：所有符号默认可见
 set_target_properties(ss-sim PROPERTIES
@@ -34,14 +39,16 @@ set_target_properties(ss-sim PROPERTIES
 # ---- 主程序（应用层 + 网络引擎层）----
 # 注意：目标名必须与动态库目标 ss-sim 区分（CMake 不允许重名），
 # 通过 OUTPUT_NAME 保持产出二进制名为 ss-sim。
-# ss_net.c 内部 #include ss_neuron.c + ss_synapse.c（单 TU 技巧），
-# HAL 符号由 ss_net.c 所在 TU 唯一提供，**不能**在此再列 ss_neuron.c /
-# ss_synapse.c（否则 aic_hal_* 符号重复定义，与 Makefile sim 目标同理）。
+# P1 重构后 ss_net.c 不再带入 HAL 源，故此处显式编入 ss_neuron.c +
+# ss_synapse.c（静态链接，AIC_STATIC 让 AIC_EXPORT 展开为空）。
 add_executable(ss-sim-app
+    ss_neuron.c
+    ss_synapse.c
     main.c
     net_load.c
     ss_ringbuf.c
     ss_dual.c
+    ss_noise.c
     ss_fanin.c
     ss_net.c
 )

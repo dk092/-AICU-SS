@@ -1361,6 +1361,34 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
 // 裁定域边界：仅外部输入受分级门控；算法详见《分级裁定算法设计注记》§2。
 // 全部为候选判据（与 T6 同级），不计入 5/5。
 
+// T7 分级裁定面的单场景驱动器（文件作用域 static——MSVC 不支持 GCC 嵌套
+// 函数，保持 cert-suite 的 MSVC 可编译性）：单神经元 + 每步注入 ins[]
+// （共 n_ins 条，target 补为 id），sid>=0 时先设权威源健康表；返回 spike
+// 数（-1 = 创建/加神经元失败）。突触缺席，spike 只能来自外部输入路径。
+#define T7_ARB_STEPS 1000
+static int t7_run_inputs(const struct hal_funcs *f,
+                         const struct aic_neuron_cfg *cfg, float dt,
+                         const struct aic_net_input *ins, int n_ins,
+                         int sid, int healthy) {
+    aic_net *n = f->aic_net_create();
+    if (!n) return -1;
+    aic_neuron_id id = f->aic_net_add_neuron(n, cfg);
+    if (id == AIC_NET_INVALID_ID) { f->aic_net_destroy(n); return -1; }
+    if (sid >= 0) f->aic_net_set_authority_health(n, (uint8_t)sid, healthy);
+    int sp = 0;
+    for (int s = 0; s < T7_ARB_STEPS; s++) {
+        for (int k = 0; k < n_ins; k++) {
+            struct aic_net_input in = ins[k];
+            in.target = id;
+            f->aic_net_set_input(n, &in);
+        }
+        f->aic_net_step(n, dt);
+        if (f->aic_net_read_spike(n, id)) sp++;
+    }
+    f->aic_net_destroy(n);
+    return sp;
+}
+
 static int t7_fanin_summation(const struct hal_funcs *f) {
     printf("\n--- T7 fan-in 时间总和 + 分级裁定（网络选用项）---\n");
     if (!f->aic_net_create || !f->aic_net_add_neuron || !f->aic_net_connect
@@ -1423,49 +1451,27 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
 
     // 单神经元 + 单组输入的驱动标定：2.8V 每步注入即可驱动反复 spike
     // （与 T7-1 同 cfg；突触缺席，spike 只能来自外部输入路径）。
-    const int ASTEPS = 1000;
     struct aic_net_input auth = { .voltage = 2.8f, .priority = 255, .source_id = 1 };
     struct aic_net_input corr = { .voltage = 2.8f, .priority = 0,   .source_id = 2 };
 
-    // 跑一组外部输入场景：返回 spike 数；sid>=0 时先设权威源健康表
-    int run_inputs(const struct aic_net_input *ins, int n_ins, int sid, int healthy) {
-        aic_net *n = f->aic_net_create();
-        if (!n) return -1;
-        aic_neuron_id id = f->aic_net_add_neuron(n, &cfg);
-        if (id == AIC_NET_INVALID_ID) { f->aic_net_destroy(n); return -1; }
-        if (sid >= 0) f->aic_net_set_authority_health(n, (uint8_t)sid, healthy);
-        int sp = 0;
-        for (int s = 0; s < ASTEPS; s++) {
-            for (int k = 0; k < n_ins; k++) {
-                struct aic_net_input in = ins[k];
-                in.target = id;
-                f->aic_net_set_input(n, &in);
-            }
-            f->aic_net_step(n, dt);
-            if (f->aic_net_read_spike(n, id)) sp++;
-        }
-        f->aic_net_destroy(n);
-        return sp;
-    }
-
     // T7-2 分级放行面：权威单独 → 触发；权威+佐证 → 触发
-    int sp_auth = run_inputs(&auth, 1, 1, 1);
+    int sp_auth = t7_run_inputs(f, &cfg, dt, &auth, 1, 1, 1);
     struct aic_net_input both[2] = { auth, corr };
-    int sp_both = run_inputs(both, 2, 1, 1);
+    int sp_both = t7_run_inputs(f, &cfg, dt, both, 2, 1, 1);
     int t72 = (sp_auth > 0 && sp_both > 0);
     printf("[%s] T7-2 分级放行面：权威单独 spike %d 次；权威+佐证 spike %d 次（均应触发）\n",
            t72 ? "PASS" : "FAIL", sp_auth, sp_both);
 
     // T7-3 平权误报面（反向约束）：纯佐证（无任何权威输入）→ 不得触发
-    int sp_corr = run_inputs(&corr, 1, -1, 1);
+    int sp_corr = t7_run_inputs(f, &cfg, dt, &corr, 1, -1, 1);
     int t73 = (sp_corr == 0);
     printf("[%s] T7-3 平权误报面（反向约束）：纯佐证 spike %d 次（应为 0——防无差别平权误报）\n",
            t73 ? "PASS" : "FAIL", sp_corr);
 
     // T7-4 主源失效漏报面（反向约束）：权威失效 → 降级平权 → 仍触发（防全聋）
-    int sp_dead = run_inputs(&auth, 1, 1, 0);
+    int sp_dead = t7_run_inputs(f, &cfg, dt, &auth, 1, 1, 0);
     struct aic_net_input both_dead[2] = { auth, corr };
-    int sp_corr_dead = run_inputs(both_dead, 2, 1, 0);
+    int sp_corr_dead = t7_run_inputs(f, &cfg, dt, both_dead, 2, 1, 0);
     int t74 = (sp_dead > 0 && sp_corr_dead > 0);
     printf("[%s] T7-4 主源失效漏报面（反向约束）：失效权威单独 spike %d 次；佐证+失效权威 spike %d 次（降级均应触发）\n",
            t74 ? "PASS" : "FAIL", sp_dead, sp_corr_dead);
