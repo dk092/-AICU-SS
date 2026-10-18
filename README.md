@@ -291,6 +291,24 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
    - **为什么是应用锚**（证据）：与第一锚同构的不对称代价——**漏记一笔关键流水 = 资金事故**（对应看门狗的"漏检致命"），多记一条埋点可容忍（对应"误报可容忍"）；其两级账本与见证链 append-only 纪律独立收敛到同一答案。
 
      `| EN: Why an application anchor (evidence): the same asymmetric cost structure as the first anchor — losing one critical record is a funds incident (corresponding to the watchdog's "missed detection is fatal"), while an extra trace record is tolerable (corresponding to "false alarms are tolerable"); its two-level ledger and the witness chain's append-only discipline independently converged on the same answer.`
+6. **[thetomatolight](https://gitee.com/aicu-ss/thetomatolight)** （应用层）
+
+   `| EN: (Application Layer)`
+   - **定位**：**番茄灯产品仓**（FocusGuard Tomato Light：ESP32-S3/C6 固件 + KiCad 硬件 + HTML demo + 测试页）——v0.5 **第二应用锚**（番茄灯干扰检测场景）的**语义出处**（T5c/T5a 判据的实证场景来源）。**应用层，当前与标准无代码交互**：无 RC 积分、无突触、无物理阈值发放，传感器 GPIO 数字读取 + 软件状态机。
+
+     `| EN: Position: the tomato-light product repo (FocusGuard Tomato Light: ESP32-S3/C6 firmware + KiCad hardware + HTML demo + test pages) — the semantic source of the second application anchor (tomato-light interference detection; the empirical scenario behind T5c/T5a). Application layer, currently with zero code interaction with the standard: no RC integration, no synapse, no physical threshold firing — GPIO digital reads + software state machine.`
+   - **内容**：7 状态枚举状态机（IDLE/FOCUS/WARNING/BREAK/FLASHING/ACTIVITY_REMINDER）、WS2812 呼吸灯、SSD1306 显示、蜂鸣器音效、Web 配置 API、DHT11 温度、软复位；关键设计资产 `Documents/design_decisions.md`（选型/电源/传感器策略）/ `pinout.md`。⚠️ **硬件图纸不采信**（BOM 曾列 LM358/LM393 但原理图与 PCB 中均不存在），硬件层需重绘（C 批，🔒 等 v0.5 定稿后）。git tag：v0.0.0-mvp / v0.0.1 / esp32s3-mvp-v1.0.0；Firmware 分 now/archive 两级归档。
+
+     `| EN: Content: 7-state state machine (IDLE/FOCUS/WARNING/BREAK/FLASHING/ACTIVITY_REMINDER), WS2812 breathing light, SSD1306 display, buzzer, web config API, DHT11 temperature, soft reset; key design assets in Documents/design_decisions.md and pinout.md. ⚠️ Hardware schematics not trusted (BOM once listed LM358/LM393 but neither exists in schematic or PCB); the hardware layer needs redrawing (Batch C, locked until v0.5 finalization). Git tags: v0.0.0-mvp / v0.0.1 / esp32s3-mvp-v1.0.0.`
+7. **[TheTomatoLight4Wechat](https://gitee.com/aicu-ss/TheTomatoLight4Wechat)** （应用层）
+
+   `| EN: (Application Layer)`
+   - **定位**：**番茄灯微信小程序端**（与 thetomatolight 独立仓、独立版本/分支/发布；未来经蓝牙/aicu-bus 联动属阶段 3）。**应用层，当前与标准无代码交互**：纯 `wx.*` API，零网络请求、零蓝牙/socket、零 AICU-SS 标准引用。
+
+     `| EN: Position: the WeChat mini-program side of the tomato light (independent repo with independent versioning/branching/releases from thetomatolight; future Bluetooth/aicu-bus linkage is Phase 3). Application layer, currently with zero code interaction with the standard: pure wx.* APIs, zero network requests, zero Bluetooth/socket, zero AICU-SS references.`
+   - **内容**：原生微信小程序（无框架），25+5 番茄钟，首页 + 专注页两页；计时、干扰检测（触摸计数 + 2s 冷却 + Toast）、三层呼吸灯动画、许可证弹窗；Apache 2.0。git 无 tag（ORG 计划开放待办 #4：补 tag、明确分支策略，需该仓写权限）。
+
+     `| EN: Content: native WeChat mini-program (no framework), 25+5 pomodoro, home + focus pages; timer, interference detection (touch counting + 2s cooldown + toast), three-layer breathing-light animation, license dialog; Apache 2.0. No git tags yet (ORG plan open item #4: add tags and define branch strategy; requires write access to that repo).`
 
 ***
 
