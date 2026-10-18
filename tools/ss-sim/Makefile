@@ -33,7 +33,7 @@ endif
 
 # ---- 源文件 ----
 HAL_SRCS  := ss_neuron.c ss_synapse.c
-APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c
+APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c
 NET_SRCS  := ss_net.c                     # 网络引擎层（只编进主程序，不编进动态库）
 CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 
@@ -62,7 +62,7 @@ cert: $(CERT_SRCS)
 
 # --- 单元测试（tests/ 目录，直接 include 源码的单文件链接方案）---
 test:
-	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) tests/run_tests.c -lm -o run_tests
+	$(CC) $(CFLAGS) $(STATIC_DEFS) -DAIC_TEST $(INCLUDES) tests/run_tests.c -lm -o run_tests
 	./run_tests
 
 test-clean:

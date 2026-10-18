@@ -42,6 +42,7 @@ add_executable(ss-sim-app
     net_load.c
     ss_ringbuf.c
     ss_dual.c
+    ss_fanin.c
     ss_net.c
 )
 target_include_directories(ss-sim-app PRIVATE
@@ -86,5 +87,7 @@ target_include_directories(run_tests PRIVATE
 )
 # Windows 静态链接出口（C10）：同 ss-sim-app（AIC_STATIC 让 AIC_EXPORT 展开
 # 为空，静态可执行引用直达定义）；Linux/macOS no-op。
-target_compile_definitions(run_tests PRIVATE AIC_STATIC)
+# AIC_TEST：让 ss_fanin.c 的突触交叉验证走自包含模型（规避 ss_net.c 与
+# net_load.h 各自重定义 struct 的 TU 冲突，见 ss_fanin.c 顶部注释）。
+target_compile_definitions(run_tests PRIVATE AIC_STATIC AIC_TEST)
 target_link_libraries(run_tests PRIVATE m)

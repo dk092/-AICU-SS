@@ -26,6 +26,7 @@
 #include "test_network.c"
 #include "test_dual.c"
 #include "test_noise.c"
+#include "test_fanin.c"
 #include "test_v05.c"
 
 int main(void) {
@@ -38,6 +39,7 @@ int main(void) {
     test_network_all();
     test_dual_all();
     test_noise_all();
+    test_fanin_all();
     test_v05_all();
 
     printf("===== 全部汇总 =====\n");

@@ -31,6 +31,7 @@
 #include "ss_net.h"
 #include "ss_dual.h"
 #include "ss_noise.h"
+#include "ss_fanin.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -131,6 +132,7 @@ static float heart_wave(float t_s, float bpm) {
 #define MODE_NETWORK 1   // 多神经元网络引擎（fan-in / fan-out）
 #define MODE_DUAL    2   // 番茄灯双阈值实验（非宪法扩展）
 #define MODE_NOISE   3   // 噪声/chatter 基线实验（非宪法扩展，审计 F11）
+#define MODE_FANIN   4   // T7 fan-in 判据形式原型实验（非宪法，预研）
 
 // ---- 番茄灯实验模式默认参数（ORG_EVOLUTION_PLAN 阶段 1）----
 #define TOMATO_FOCUS_DEFAULT     1500.0f   // 专注段 25min
@@ -181,6 +183,10 @@ typedef struct {
     int         noise_enable;        // 1 = 启用噪声基线实验
     int         noise_trials;        // 每组试验次数（默认 20）
     int         noise_seed;          // LCG 种子（默认 42，固定可复现）
+
+    // ---- T7 fan-in 判据形式原型（非宪法，--fanin-t7，预研）----
+    int         fanin_enable;        // 1 = 启用 fan-in 原型实验
+    int         fanin_mode;          // 0=single 1=window 2=triple 3=graded 4=noise
 } cli_args_t;
 
 // mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
@@ -212,6 +218,8 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
     a->tomato_seed         = TOMATO_SEED_DEFAULT;
     a->noise_trials        = 20;
     a->noise_seed          = 42;
+    a->fanin_enable        = 0;
+    a->fanin_mode          = 1;   // 默认跑窗扫描（信息量最大）
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -278,6 +286,11 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->noise_trials = atoi(argv[++i]);
         } else if (strcmp(p, "--noise-seed") == 0 && i + 1 < argc) {
             a->noise_seed = atoi(argv[++i]);
+        } else if (strcmp(p, "--fanin-t7") == 0) {
+            a->fanin_enable = 1;
+            a->mode = MODE_FANIN;
+        } else if (strcmp(p, "--fanin-mode") == 0 && i + 1 < argc) {
+            a->fanin_mode = atoi(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -324,6 +337,10 @@ static void print_help(void) {
     printf("  --noise-baseline             启用：T2 同构刺激 + ±50mV 噪声 / 制造公差 / 阈下稳定 / 组合场景\n");
     printf("  --noise-trials <n>           每组试验次数（缺省 20）\n");
     printf("  --noise-seed <int>           LCG 随机种子（缺省 42，固定可复现）\n");
+    printf("\nT7 fan-in 判据形式原型（非宪法扩展，C6 修宪案预研）：\n");
+    printf("  --fanin-t7                   启用：fan-in 时间总和判据形态测量\n");
+    printf("  --fanin-mode <0-4>           0=单源基线 1=双源窗扫描(缺省) 2=三源组合\n");
+    printf("                               3=分级vs平权 4=窗边缘噪声\n");
 }
 
 // ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
@@ -676,6 +693,19 @@ int main(int argc, char **argv) {
             .seed       = (unsigned int)args.noise_seed,
         };
         return ss_noise_run(&nc) == 0 ? 0 : 1;
+    }
+
+    // --- 0'. T7 fan-in 判据形式原型实验（自包含，非宪法，预研）---
+    if (args.fanin_enable) {
+        ss_fanin_cfg_t fc = {
+            .mode    = args.fanin_mode,
+            .sub_v   = 1.2f,    // threshold 的 60%：单源阈下、双源窗内可越阈
+            .pulse_w = 0.06f,
+            .noise_v = 0.05f,
+            .trials  = 20,
+            .seed    = 42u,
+        };
+        return ss_fanin_run(&fc) == 0 ? 0 : 1;
     }
 
     // --- 1. 加载网络 ---
