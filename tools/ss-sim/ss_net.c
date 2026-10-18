@@ -1,45 +1,21 @@
 // tools/ss-sim/ss_net.c — 网络引擎层实现
 //
-// 技巧：先 #include ss_neuron.c + ss_synapse.c，这样两个文件里的
-// static 多实例接口（aic_ss_neuron_state / aic_ss_neuron_init_state /
-// aic_ss_neuron_step / aic_ss_synapse_state / aic_ss_syn_init_state /
-// aic_ss_syn_inject 等）在本翻译单元里可见。
-// 然后实现 ss_net_run / ss_net_step / ss_net_init_states。
+// 多实例接口（aic_ss_neuron_state / aic_ss_synapse_state 及其 ops）经
+// ss_neuron_multi.h 拿到（唯一定义点，缺口 B 重构）；不再 #include ss_neuron.c /
+// ss_synapse.c —— 那会把 aic_hal_* 全局符号拖入本 TU，导致无法编进 libss-sim.so。
+// struct ss_net / struct ss_syn_node 来自 net_load.h（唯一定义点）。
 //
-// 注意：为了避免 net_load.h 里的 "typedef struct aic_ss_neuron_state aic_ss_neuron_state"
-// 与 ss_neuron.c 里的匿名 typedef 冲突（两者不完全等价），本文件不 include net_load.h，
-// 而是在这里直接定义 struct ss_net 和 struct ss_syn_node（布局与 net_load.h 保持一致）。
-//
-// 警告：本文件**不能**编进 libss-sim.so（会产生 aic_hal_* 全局符号重复），
-// 只能编进 ss-sim 主程序。
+// 现本文件可独立编进 libss-sim.so（与 ss_neuron.c / ss_synapse.c 链接、不重编），
+// 使 aic_net_* 网络原语可被 cert 经 dlsym 导出探测（缺口 B 闭合）。
 
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-// === 先 include 依赖的源文件（拿 static 多实例接口）===
-#include "ss_neuron.c"
-#include "ss_synapse.c"
-
-// === 为了不 include net_load.h，自己定义 struct ss_syn_node 和 struct ss_net ===
-// 布局必须与 net_load.h 保持完全一致。
-
-struct ss_syn_node {
-    int     pre_id;
-    int     post_id;
-    int8_t  weight;
-    float   unit_current;
-    float   delay;          // C6 扩展缺口 C：突触传播延迟 (s)；<=0 退化固有 1-step
-};
-
-struct ss_net {
-    int neuron_count;
-    int synapse_count;
-    struct aic_neuron_cfg *neuron_cfgs;
-    aic_ss_neuron_state   *neurons;     // 指向 ss_neuron.c 里定义的完整类型
-    struct ss_syn_node    *synapses;
-};
+// === 多实例接口（唯一定义点）+ 网络 struct（net_load.h 提供 ss_net / ss_syn_node）===
+#include "ss_neuron_multi.h"
+#include "net_load.h"
 
 // === 自己的头 ===
 #include "ss_net.h"

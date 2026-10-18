@@ -32,9 +32,9 @@ struct ss_syn_node {
     float   delay;          // C6 扩展缺口 C：突触传播延迟 (s)；<=0 退化固有 1-step（向后兼容）
 };
 
-// 多实例神经元运行时状态（类型名与 ss_neuron.c 保持一致，typedef 在这里前置声明）
-// 定义在 ss_neuron.c 内部；外部调用者通过 ss_net 间接使用。
-typedef struct aic_ss_neuron_state aic_ss_neuron_state;
+// 多实例神经元运行时状态：唯一定义见 ss_neuron_multi.h（缺口 B 重构，消除
+// net_load.h / ss_neuron.c / ss_net.c 三处 typedef 漂移风险）。
+#include "ss_neuron_multi.h"
 
 // 整个 AICU-SS 网络
 struct ss_net {

@@ -36,19 +36,9 @@
 #include <stdlib.h>
 #include <time.h>
 #include "aicu_hal.h"
+#include "ss_neuron_multi.h"   // 多实例状态/ops 唯一定义点（缺口 B 重构）
 
-// ===== 多实例复用接口 =====
-
-// 软件 LIF 神经元状态（PC 模拟器版，名称带 ss_ 以与 firmware 版区分）
-typedef struct {
-    struct aic_neuron_cfg cfg;  // 宪法配置（v0.5：tau / threshold / reset_level / dt / v_rest / threshold_low / refractory_period）
-    float membrane;             // 当前膜电位 (V)
-    float v_rest;               // 静息电位 (V)，来自 cfg.v_rest（v0.1 硬编码 0.0 的升格）
-    float dt;                   // 离散步长 (s)
-    int   spiked;               // 上一步是否发放（观测用）
-    int   armed;                // v0.5 机制 A：1=已武装（可发放），0=未武装（跌回 VT− 才重新武装）
-    int   refractory_left;      // v0.5 机制 B：剩余不应期步数（0=不在不应期）
-} aic_ss_neuron_state;
+// ===== 多实例复用接口（定义见 ss_neuron_multi.h；本文件去 static 提供定义）=====
 
 // ---- Device Mismatch（不进 specs/ 宪法，属于 PC 模拟器扩展）----
 // 模拟硬件制造公差：
@@ -146,7 +136,7 @@ static float aic_ss_voltage_to_current(float voltage, float tau) {
 
 // 初始化一个 LIF 神经元状态实例。
 // 若 cfg.tau <= 0 或 cfg.dt <= 0，自动回落默认值，保证后续数值计算不崩溃。
-static void aic_ss_neuron_init_state(aic_ss_neuron_state *st,
+void aic_ss_neuron_init_state(aic_ss_neuron_state *st,
                                      const struct aic_neuron_cfg *cfg,
                                      float dt) {
     if (!st || !cfg) return;
@@ -181,7 +171,7 @@ static void aic_ss_neuron_init_state(aic_ss_neuron_state *st,
 //   机制 B（refractory_period > 0）：绝对不应期——不应期内门控输入（i_in = 0，只漏电），
 //     语义与 ss_dual 实验核一致（tests/test_dual.c 3 已验证）；
 //   地板纪律（C3 / 审计 F3）：持续地板是 v_rest，reset_level 仅是 spike 后瞬时复位值。
-static float aic_ss_neuron_step(aic_ss_neuron_state *st, float i_in) {
+float aic_ss_neuron_step(aic_ss_neuron_state *st, float i_in) {
     if (!st) return 0.0f;
 
     int mech_a = (st->cfg.threshold_low > 0.0f);
@@ -220,11 +210,11 @@ static float aic_ss_neuron_step(aic_ss_neuron_state *st, float i_in) {
     return st->membrane;
 }
 
-static float aic_ss_neuron_read(const aic_ss_neuron_state *st) {
+float aic_ss_neuron_read(const aic_ss_neuron_state *st) {
     return st ? st->membrane : 0.0f;
 }
 
-static void aic_ss_neuron_reset(aic_ss_neuron_state *st) {
+void aic_ss_neuron_reset(aic_ss_neuron_state *st) {
     if (!st) return;
     st->membrane = st->cfg.reset_level;
     st->spiked = 0;

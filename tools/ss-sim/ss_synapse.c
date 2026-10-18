@@ -20,16 +20,12 @@
 
 #include <stdint.h>
 #include "aicu_synapse_interface.h"
+#include "ss_neuron_multi.h"   // 多实例状态/ops 唯一定义点（缺口 B 重构）
 
-// ===== 多实例复用接口 =====
-
-// 软件突触状态（PC 模拟器版）
-typedef struct {
-    struct aic_synapse_cfg cfg;  // 宪法配置（weight / unit_current）
-} aic_ss_synapse_state;
+// ===== 多实例复用接口（定义见 ss_neuron_multi.h；本文件去 static 提供定义）=====
 
 // 初始化一个突触状态实例（锁存权重到"移位寄存器"的软件等价）。
-static void aic_ss_syn_init_state(aic_ss_synapse_state *st,
+void aic_ss_syn_init_state(aic_ss_synapse_state *st,
                                   const struct aic_synapse_cfg *cfg) {
     if (!st || !cfg) return;
     // 钳制权重到宪法允许范围 [-7, +7]
@@ -42,17 +38,17 @@ static void aic_ss_syn_init_state(aic_ss_synapse_state *st,
 
 // 一次预脉冲事件：返回应注入后神经元膜电位积分器的电流 = weight × unit_current。
 // weight=0 时返回 0（等效开路）。事件驱动，每次调用代表一个脉冲。
-static float aic_ss_syn_inject(const aic_ss_synapse_state *st) {
+float aic_ss_syn_inject(const aic_ss_synapse_state *st) {
     if (!st) return 0.0f;
     return (float)(st->cfg.weight) * st->cfg.unit_current;
 }
 
-static int8_t aic_ss_syn_get_weight(const aic_ss_synapse_state *st) {
+int8_t aic_ss_syn_get_weight(const aic_ss_synapse_state *st) {
     return st ? st->cfg.weight : 0;
 }
 
 // 重编程权重。注意：按宪法约定，set_weight 后需再次 init 重新锁存。
-static void aic_ss_syn_set_weight(aic_ss_synapse_state *st, int8_t weight) {
+void aic_ss_syn_set_weight(aic_ss_synapse_state *st, int8_t weight) {
     if (!st) return;
     int8_t w = weight;
     if (w > AIC_SYN_WEIGHT_MAX) w = AIC_SYN_WEIGHT_MAX;

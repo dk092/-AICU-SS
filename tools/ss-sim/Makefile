@@ -47,14 +47,16 @@ all: sim lib cert
 # 所在翻译单元唯一提供——**不能**再单独编 $(HAL_SRCS)，否则链接期符号重复定义。
 # $(HAL_SRCS) 保留在依赖列表里：HAL 实现改动也要触发主程序重编。
 sim: $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS)
-	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
+	$(CC) $(CFLAGS) $(STATIC_DEFS) $(INCLUDES) $(HAL_SRCS) $(APP_SRCS) $(NET_SRCS) -lm -o ss-sim
 
 # --- 动态库（仅 HAL 实现，AIC_BUILD_DLL 打开符号导出）---
 lib: libss-sim.so
 
-libss-sim.so: $(HAL_SRCS)
+# 缺口 B 重构：ss_net.c 现已独立编译（不再 include ss_neuron.c/ss_synapse.c，
+# 经 ss_neuron_multi.h 拿多实例接口），可随 .so 导出，使 aic_net_* 可被 cert 探测。
+libss-sim.so: $(HAL_SRCS) $(NET_SRCS)
 	$(CC) $(CFLAGS) $(INCLUDES) -DAIC_BUILD_DLL -shared -fPIC \
-	    $(HAL_SRCS) -lm -o $@
+	    $(HAL_SRCS) $(NET_SRCS) -lm -o $@
 
 # --- cert-suite（动态加载 libss-sim.so）---
 cert: $(CERT_SRCS)

@@ -8,11 +8,15 @@
 // （aicu_export.h 在没定义 AIC_BUILD_DLL 时是 __declspec(dllimport)，
 // 但我们是单文件静态编译，这个符号根本不会被链接器看到，所以其实无所谓）
 //
-// ss_net.c 内部会 #include ss_neuron.c + ss_synapse.c（单 TU 技巧，为访问
-// static 多实例接口），因此这里**不能**再直接 include 那两个文件——否则同一
-// 翻译单元内符号双定义。ss_ringbuf.c 不被 ss_net.c 带入，需单独 include。
+// 缺口 B 重构：ss_net.c 不再 #include ss_neuron.c / ss_synapse.c（改为经
+// ss_neuron_multi.h 拿多实例接口），因此这里须显式 include 三者。顺序：先 HAL
+// 实现（ss_neuron.c / ss_synapse.c 提供多实例 ops 定义），后网络引擎层（ss_net.c
+// 引用其 ops，不重编 .c）——同一翻译单元内每文件仅一份定义，无双定义。
+// ss_ringbuf.c 不被上述任何文件带入，需单独 include。
 
-#include "../ss_net.c"      // 带入 ss_neuron.c + ss_synapse.c + 网络引擎层
+#include "../ss_neuron.c"   // 多实例神经元接口（去 static，提供定义）
+#include "../ss_synapse.c"  // 多实例突触接口（去 static，提供定义）
+#include "../ss_net.c"      // 网络引擎层（引用上面 ops，不重编 .c）
 #include "../ss_ringbuf.c"
 
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
