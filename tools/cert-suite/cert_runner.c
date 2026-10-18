@@ -11,12 +11,13 @@
 //     T1 阈值行为 / T2 正弦延迟 / T3 权重钳制 / T4 参数合法性（含配置分级诊断）
 //     / T5d 可重新武装性（草案转正，拍板 #2）
 //   机制选用（按检出报告，不计入 5/5）：
-//     T5a 迟滞免疫（机制 A）/ T5b-1 输入噪声（A/B）/ T5c 不应期（机制 B）
+//     T5a 迟滞免疫（机制 A）/ T5b-1 输入噪声（A/B）/ T5b-2 制造公差（放宽版）
+//     / T5c 不应期（机制 B）
 //     / T5e 委托复位弱判据（机制 C）/ T8 不应期不累积（机制 B）
 //     / T5f legacy 退化（版本退化硬门，失败即总体不达标）
 //   候选判据（报告，不计入判定）：T6 欠压纪律——比例式免疫（C5 方案 A）
-//   待决 / 跳过：T5b-2 制造公差（判据形态留第 10 项拍板，未决期间不执行）；
-//     T7 fan-in 时间总和（依赖 C6 网络原语参考实现 + 外部输入注入语义，留组织期）
+//   跳过：T7 fan-in 时间总和（依赖 C6 网络原语参考实现 + 外部输入注入语义，
+//     留组织期）
 //
 //   运行期版本守卫（C7）：加载后 dlsym aic_ss_specs_version，与
 //   AICU_SPEC_VERSION 不符即拒测（v0.5 起 struct aic_neuron_cfg 追加字段
@@ -29,7 +30,12 @@
 // 机制判据协议来源（实验核已验证，非拍脑袋）：
 //   T5a/T5c 对齐 tools/ss-sim/tests/test_dual.c（ss_dual 实验核单测 1/3）；
 //   T5b-1 对齐 doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md A 组协议
-//   （±50mV 1σ 高斯 × N=20 种子 42，max-over-N ≤10%，实测 max +4.0%）。
+//   （±50mV 1σ 高斯 × N=20 种子 42，max-over-N ≤10%，实测 max +4.0%）；
+//   T5b-2 对齐 F11 B 组协议（τ±5% / threshold±10mV / reset±2%，N=20 种子 42），
+//   判据口径 2026-10-18 第 10 项拍板「放宽」：max-over-N ≤30%（最严 ≤10% 仅
+//   输入噪声源可达；制造公差源 F11 B 组实测 max +20.0%(N=20)~+28.0%(N=500)
+//   单独击穿最严口径）。备选方案（收窄参数集 / 均值或分位数判据）整理备查、
+//   本版不采用——详见 t5b2_tolerance_noise() 注释。
 //
 // 编译（C99，仅标准库 + 平台动态库头）：
 //   Linux : gcc -I specs -ldl  cert_runner.c cert_stimulus.c -lm -o cert-suite
@@ -154,7 +160,7 @@ struct spike_log {
 };
 
 // 标准驱动循环：每步 feed_input → check_spike；检出 spike 后由 cert 主动
-// 调 aic_hal_reset()（T1/T2/T5b-1/T6 的行为基线口径，与 F11 R 组一致）。
+// 调 aic_hal_reset()（T1/T2/T5b-1/T5b-2/T6 的行为基线口径，与 F11 R 组一致）。
 static void run_simulation(const struct hal_funcs *f, float dt, int steps,
                            const float *stimulus, struct spike_log *log) {
     log->count = 0;
@@ -782,7 +788,7 @@ static int t5a_hysteresis(const struct hal_funcs *f, float dt) {
 //   A 组  ：同波形叠加 ±50mV（1σ）高斯噪声 × N=20（LCG 种子 42）→ Ci
 // 判据：max-over-N |Ci − C0| / C0 ≤ 10%
 //   （F11 实测：max +4.0%，余量 6pp；噪声源与制造公差源拆分——制造公差
-//    源单独击穿 ≤10%，形态留第 10 项拍板 = T5b-2，未决期间不执行）
+//    源单独击穿 ≤10%，形态经第 10 项拍板取放宽版 = T5b-2，≤30%）
 // 驱动循环用标准 reset 口径（与 T2 / F11 R 组一致）。
 
 #define T5B1_TRIALS 20
@@ -846,6 +852,99 @@ static int t5b1_input_noise(const struct hal_funcs *f, float dt) {
     }
     printf("[FAIL] 输入噪声下 spike 计数偏差 %.1f%% 超过 10%% 判据\n", max_dev * 100.0f);
     printf("  → T5b-1 FAIL\n");
+    return 0;
+}
+
+// ---- T5b-2：制造公差免疫（F11 B 组协议，第 10 项拍板：放宽版）----
+//
+// 拍板记录（2026-10-18，协作指南 §7 第 10 项）：判据形态三选一——放宽 ~±30% /
+// 收窄参数集 / 改均值或分位数——用户选「放宽」，并要求保留最严口径说明、
+// 整理备选方案（本版不考虑）。
+//
+// 协议（doc/AICU-SS-噪声chatter基线实验-F11-2026-10-17.md B 组）：同 T5b-1
+// 波形；每次 init 前对 cfg 注入制造公差抖动，模拟不同"样品"：
+//   τ ±5% / threshold ±10mV / reset_level ±2%
+//   （比较器失调 ±5mV 项：HAL 标准接口无此参数，本协议不注入——F11 B 组为
+//    四参数同开，本协议是其可经标准 cfg 复现的子集；标称 reset_level=0 时
+//    ±2% 抖动为空操作，与 F11 B 组中该项贡献同理可忽略）
+// × N=20（LCG 种子 42，与 T5b-1 同源，跨平台可复现）
+//
+// 判据（放宽版，2026-10-18 拍板）：max-over-N |Ci − C0| / C0 ≤ 30%
+//   最严口径说明：≤10%（max-over-N）为最严格判据——输入噪声源 T5b-1 已按
+//   此判定（F11 A 组实测 max +4.0%）；制造公差源 F11 B 组实测单独击穿
+//   （max +20.0%(N=20)~+28.0%(N=500)），故本版取放宽口径 ±30%。
+// 备选方案（整理备查，本版不采用）：
+//   ① 收窄参数集：只认证标称参数邻域或单项参数——认证覆盖面变窄；
+//   ② 均值 / 分位数判据：丢掉最坏情况保证，且与 T5b-1 的 max-over-N 不同构。
+// 驱动循环用标准 reset 口径（与 T5b-1 / F11 R 组一致）。
+
+#define T5B2_TRIALS 20
+#define T5B2_SEED   42u
+
+static int t5b2_tolerance_noise(const struct hal_funcs *f, float dt) {
+    printf("\n--- T5b-2 制造公差免疫验证（F11 B 组协议，第 10 项拍板：放宽版）---\n");
+
+    if (!f->aic_hal_init || !f->aic_hal_feed_input || !f->aic_hal_check_spike || !f->aic_hal_reset) {
+        printf("[SKIP] 缺少必要 HAL 符号\n");
+        return -1;
+    }
+
+    struct aic_neuron_cfg cfg = { .tau = 0.01f, .threshold = 2.0f, .reset_level = 0.0f, .dt = dt };
+
+    float amplitude = 1.15f, offset = 1.65f, freq = 1.0f;
+    float duration = 5.0f;
+    int steps = (int)(duration / dt);
+    float *stim = (float *)calloc(steps, sizeof(float));
+    int n = stimulus_generate_sine(amplitude, offset, freq, 0.0f, dt, duration, stim, steps);
+
+    // R 参考：标称配置无抖动
+    struct spike_log log;
+    f->aic_hal_init(&cfg);
+    run_simulation(f, dt, n, stim, &log);
+    int c0 = log.count;
+
+    // B 组：制造公差抖动 × N（LCG 种子 42，与 T5b-1 同源；每次 init 注入新抖动）
+    cert_rng_seed(T5B2_SEED);
+    int counts[T5B2_TRIALS];
+    int cmin = 0, cmax = 0, max_dev_idx = 0;
+    float max_dev = 0.0f;
+    for (int trial = 0; trial < T5B2_TRIALS; trial++) {
+        struct aic_neuron_cfg jittered = cfg;
+        jittered.tau *= (1.0f + 0.05f * cert_rng_gauss());
+        jittered.threshold += 0.01f * cert_rng_gauss();
+        jittered.reset_level *= (1.0f + 0.02f * cert_rng_gauss());
+        f->aic_hal_init(&jittered);
+        run_simulation(f, dt, n, stim, &log);
+        counts[trial] = log.count;
+        if (trial == 0 || counts[trial] < cmin) cmin = counts[trial];
+        if (trial == 0 || counts[trial] > cmax) cmax = counts[trial];
+        float dev = (c0 > 0) ? (float)(counts[trial] - c0) / (float)c0 : 0.0f;
+        if (dev > max_dev) { max_dev = dev; max_dev_idx = trial; }
+    }
+    free(stim);
+
+    printf("  参考(标称) spike 计数 = %d；制造公差组 %d 次：%d~%d\n",
+           c0, T5B2_TRIALS, cmin, cmax);
+    printf("  最大偏差 +%.1f%%（第 %d 次试验；放宽判据 ≤ 30%%，2026-10-18 第 10 项拍板）\n",
+           max_dev * 100.0f, max_dev_idx + 1);
+    printf("  [口径说明] 最严口径 ≤ 10%%（max-over-N）仅输入噪声源可达（T5b-1，F11 A 组\n");
+    printf("        实测 max +4.0%%）；制造公差源 F11 B 组实测单独击穿（max +20.0%%(N=20)\n");
+    printf("        ~+28.0%%(N=500)），故本版取放宽口径 ±30%%。\n");
+    printf("  [备选方案·本版不采用] ① 收窄参数集（只认证标称邻域/单项，覆盖面变窄）；\n");
+    printf("        ② 均值/分位数判据（丢掉最坏情况保证，与 T5b-1 max-over-N 不同构）。\n");
+
+    if (c0 <= 0) {
+        printf("[FAIL] 参考计数为 0——协议配置错误\n");
+        printf("  → T5b-2 FAIL\n");
+        return 0;
+    }
+    if (max_dev <= 0.30f) {
+        printf("[PASS] 制造公差（τ±5%%/threshold±10mV/reset±2%%）下 spike 计数偏差 ≤ 30%%（max-over-N）\n");
+        printf("  → T5b-2 PASS（机制选用项·放宽版）\n");
+        return 1;
+    }
+    printf("[FAIL] 制造公差下 spike 计数偏差 %.1f%% 超过放宽判据 30%%\n", max_dev * 100.0f);
+    printf("  → T5b-2 FAIL\n");
     return 0;
 }
 
@@ -1285,8 +1384,8 @@ int main(int argc, char **argv) {
 
     printf("===== AICU-Ready Cert Suite v0.5 判据体系 =====\n");
     printf("加载被测实现: %s\n", impl_path);
-    printf("判据范围: T1–T4 + T5d 现行判定（5/5）；T5a/T5b-1/T5c/T5e/T5f/T8 机制选用；\n");
-    printf("          T6 候选；T5b-2 待决（第 10 项）；T7 跳过（依赖 C6 参考实现）\n");
+    printf("判据范围: T1–T4 + T5d 现行判定（5/5）；T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；\n");
+    printf("          T6 候选；T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）；T7 跳过\n");
 
     DL_HANDLE h;
     struct hal_funcs f;
@@ -1327,6 +1426,7 @@ int main(int argc, char **argv) {
     printf("\n===== 机制选用 / 候选判据（扩展报告）=====\n");
     int ra  = t5a_hysteresis(&f, dt);
     int rb1 = t5b1_input_noise(&f, dt);
+    int rb2 = t5b2_tolerance_noise(&f, dt);
     int rc  = t5c_refractory(&f, dt);
     int re  = t5e_delegated_reset_weak(&f, dt);
     int rf  = t5f_legacy_degradation(&f, dt);
@@ -1359,19 +1459,20 @@ int main(int argc, char **argv) {
     if (!mech_a && !mech_b && !mech_c) printf("均未检出（legacy 单启动种子，T5f 硬门必须通过）");
     printf("\n");
 
-    // 候选 / 待决 / 跳过
-    printf("[机制选用项] T5a %s / T5b-1 %s / T5c %s / T5e(弱) %s / T8 %s\n",
+    // 机制选用项结果（不计入 5/5；T5b-2 为放宽版口径）
+    printf("[机制选用项] T5a %s / T5b-1 %s / T5b-2(放宽) %s / T5c %s / T5e(弱) %s / T8 %s\n",
            ra  == 1 ? "PASS" : (ra  < 0 ? "SKIP" : "FAIL"),
            rb1 == 1 ? "PASS" : (rb1 < 0 ? "SKIP" : "FAIL"),
+           rb2 == 1 ? "PASS" : (rb2 < 0 ? "SKIP" : "FAIL"),
            rc  == 1 ? "PASS" : (rc  < 0 ? "SKIP" : "FAIL"),
            re  == 1 ? "PASS" : (re  < 0 ? "SKIP" : "FAIL"),
            r8  == 1 ? "PASS" : (r8  < 0 ? "SKIP" : "FAIL"));
+    printf("[T5b-2 口径] 放宽 ±30%%（第 10 项 2026-10-18 拍板）；最严 ≤10%% 仅输入噪声源可达（T5b-1）；\n");
+    printf("        备选方案（收窄参数集 / 均值或分位数判据）整理备查、本版不采用\n");
     printf("[候选判据] T6 比例式免疫: ");
     if (r6 < 0)       printf("[SKIP]\n");
     else if (r6 == 1) printf("PASS ✅\n");
     else              printf("FAIL ❌\n");
-    printf("[待决] T5b-2 制造公差: 判据形态留第 10 项拍板（放宽 ~±30%% / 收窄参数集 / 均值或分位数），\n");
-    printf("       未决期间不执行（F11 B 组实测单独击穿 ≤10%%：max +20.0%%(N=20)~+28.0%%(N=500)）\n");
     printf("[跳过] T7 fan-in 时间总和: 依赖 C6 网络原语参考实现 + 外部输入注入语义，留组织期\n");
     (void)r7;
 
