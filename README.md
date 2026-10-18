@@ -474,7 +474,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | 批次 | 范围 | 状态 |
 |------|------|------|
 | **A 批** | v0.2 零成本项，**不动宪法**：T5d 判据（F2）/ check_spike 语义消歧（F1）/ hysteresis 补齐或删除（F12）/ SchematicDiagram 补比例式推理链（F6）/ 噪声基线实验（F11）/ 参考常量清单化（F5） | ✅ **v0.2 完成**（2026-10-17，6 项全部落地：d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6；其中 check_spike 宪法层定夺留线二，实现层消歧记录在 `tools/ss-sim/README.md`） |
-| **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | 🔒 等线二拍板 |
+| **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | ✅ **已拍板**（2026-10-18 用户确认 8 项，见 [doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md) §4）；修宪案待出，出案后方可动 specs/ |
 | **C 批** | 番茄灯硬件 SS 化：重绘模拟前端（现图纸不采信），传感→突触→膜积分→比较器 spike→ESP32 中断 | 🔒 等 v0.5 定稿 |
 
 `| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); completed 2026-10-17 (commits d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6; the constitution-level check_spike decision stays with Track 2, the implementation-layer disambiguation is recorded in tools/ss-sim/README.md). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; locked pending Track 2 decisions. Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
@@ -486,6 +486,8 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 线二的核心工作，就是把下列"还没决定怎么做"的清单逐项拍板（详见 [doc/REVERSE_CONSTRAINT_AUDIT-v0.5](doc/REVERSE_CONSTRAINT_AUDIT-v0.5-2026-10-17.md)）：
 
 `| EN: The core work of Track 2 is to decide each item in the following "undecided" list one by one:`
+
+> ✅ **2026-10-18：下表 8 项已全部拍板**（方向见 [约束检查文档](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md) §4）；线一 B 批解锁，按修宪流程出案后落地。
 
 | # | 待拍板项 | 对应 |
 |---|---------|------|
