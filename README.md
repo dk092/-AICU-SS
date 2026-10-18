@@ -121,7 +121,7 @@ AICU-SS 的演进是一个“生长”的过程：
 
 独立的 RC 膜电位电路
 
-完成特定边缘反射（如：心率>140则报警）。
+完成特定边缘反射（如：心率>140则报警）。（该示例的阈值参数 140 取自 Watchdog4heart-BT 的实际配置——它是本项目的第一应用锚，详见「项目构成」。）
 
 无直接交互，但为其定义了标准硬件接口。
 
@@ -131,7 +131,7 @@ EN: 1. Seed Phase
 
 Independent RC Membrane Potential Circuit
 
-Performs specific edge reflexes (e.g., alert if heart rate > 140).
+Performs specific edge reflexes (e.g., alert if heart rate > 140). (The threshold 140 in this example is taken from Watchdog4heart-BT's actual configuration — the project's first application anchor; see Project Structure.)
 
 No direct interaction, but defines the standard hardware interface for it.
 
@@ -248,13 +248,21 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 2. **[Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT)**​ （参考实现）
 
    `| EN: (Reference Implementation)`
-   - **定位**：**架构标准参考实现**。
+   - **定位**：**架构标准参考实现**；同时是**第一应用锚 + 宪法示例出处**（2026-10-18 正名——原组织叙事将其降格为"应用层范例"，属叙事错位）。
 
-     `| EN: Position: Architecture Standard Reference Implementation.`
-   - **内容**：展示如何基于上述标准，构建一个具体的“心率硬件看门狗”。包含 CC2540/ESP32 的硬件抽象层实现、应用逻辑，是标准的最佳实践范例。
+     `| EN: Position: Architecture Standard Reference Implementation — and, as re-designated on 2026-10-18, the First Application Anchor and the source of the constitution's worked example (the earlier organizational narrative demoted it to a mere application-layer example, a narrative misplacement).`
+   - **内容**：展示如何基于上述标准，构建一个具体的"夜间心率记录装置"（记录心率数值与 RR 间期，超出用户自设范围时本地提示）。
+     - ⚠️ **失实修正（2026-10-18）**：原表述称本仓"包含 CC2540/ESP32 的硬件抽象层实现、应用逻辑，是标准的最佳实践范例"——**不实**。该仓 `firmware/` 历史占位全部为 0 字节，**不存在任何 HAL 实现**；长期实际可运行的代码只有一个 Arduino 单文件（`esp32c6/rcc14dog/rcc14dog.ino`）。S0（2026-10-18）起按该仓 `docs/开发计划-AI具身见证链.md` 重建固件层：判决核（`wd_physic`）+ HRM 规范解析 + 可信时间，以及见证链模块占位骨架。
+
+     `| EN: Content: demonstrates how to build a concrete "night-time heart-rate recording device" on the above standards (records heart-rate values and RR intervals; locally alerts when values exceed user-set ranges). ⚠️ Correction (2026-10-18): the previous text claiming it "includes HAL implementations for CC2540/ESP32 ... a best-practice example of the standard" was inaccurate — the repo's firmware/ placeholders were all zero bytes with no HAL implementation at all; for a long time the only runnable code was a single Arduino sketch. Since S0 (2026-10-18) the firmware layer is being rebuilt per the repo's docs/开发计划-AI具身见证链.md: verdict core (wd_physic) + spec-compliant HRM parsing + trusted time, plus a placeholder skeleton for the witness-chain modules.`
+   - **为什么是第一应用锚**（证据）：
+     - ① **宪法示例的数值出处**：本仓源码配置 `heartRateThreshold = 140`，与上方种子期示例「心率 > 140 则报警」**完全一致**——宪法文档解释"种子期能干什么"时所举的例子，直接取自本仓源码参数。它不只是时间上的起点，更是**标准文本的内容来源**。
+     - ② **宪法数学模型的原型**：本仓 `PhysicField`（心率历史、一阶/二阶差分、异常偏差积分、动态阈值 θ(t)、分级输出）与宪法 θ(t) = a + b·w(t) + c·u(t) **四项同源**。
+     - ③ **唯一有真实不对称代价的应用锚**：漏检致命 vs 误报可容忍——本标准的调参判据（θ 保守、回差深）即来源于它。天平与番茄灯提供不了这一层。
+
+     `| EN: Why the first application anchor (evidence): (1) Numeric source of the constitution's example — this repo's source config heartRateThreshold = 140 matches the seed-phase example "alert if heart rate > 140" above exactly; the example the constitution uses to explain what the seed phase can do is taken directly from this repo's parameters. It is not merely the starting point in time, but the content source of the standard text. (2) Prototype of the constitution's mathematical model — this repo's PhysicField (heart-rate history, first/second-order differences, anomaly integral, dynamic threshold θ(t), graded output) shares all four terms with θ(t) = a + b·w(t) + c·u(t). (3) The only application anchor with real asymmetric cost — a missed detection is fatal while a false alarm is tolerable; this standard's tuning doctrine (conservative θ, deep hysteresis) originates here, something the balance and tomato-light anchors cannot provide.`
    - **当前定位（2026-10-18 新增）**：**S1/S2 原型的落点**。按该仓 `docs/开发计划-AI具身见证链.md` 推进——以 **TF 卡 + MMC + ESP32 + 传感器** 的极简 BOM，实现"虚拟总线 + 固定指针直写 + 锚点"，先跑通**语义层**（直写、封印、链式哈希、偏移/原始双视图），物理隔离（Egress Node 固件锁死）后置。
 
-     `| EN: Content: Demonstrates how to build a concrete "Heart Rate Hardware Watchdog" based on the above standards. Includes HAL implementations for CC2540/ESP32 and application logic, serving as a best-practice example of the standard.`
      `| EN: Current role (added 2026-10-18): home of the S1/S2 prototype. Progresses per docs/开发计划-AI具身见证链.md — with a minimal BOM of TF card + MMC + ESP32 + sensor, it implements "virtual bus + fixed-pointer direct write + anchor", exercising the semantic layer first (direct write, sealing, chained hash, offset/raw dual view); physical isolation (locked-down Egress Node) is deferred.`
 3. **[aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski)** （第三方参考实现）
 
