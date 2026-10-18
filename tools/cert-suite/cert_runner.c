@@ -6,7 +6,10 @@
 //   3. 逐条跑判据项，喂标准刺激波形，检查 spike 行为
 //   4. 每条打印 PASS / FAIL，汇总总分
 //
-// v0.5 判据体系（B 批修宪案 C8 落地，2026-10-18）：
+// 判据体系（B 批修宪案 C8 落地的 T1–T5d 现行集 + 机制选用项，2026-10-18；
+// C6 扩展修宪案 2026-10-18 在 v0.6 增补网络原语/delay/外部输入契约，不改
+// 上述核心 9-HAL 判据）：运行期标题按 AICU_SPEC_VERSION 动态打印，避免在
+// 宪法 bump 后标题失真。
 //   现行判定（全体必过，AICU-Ready 5/5）：
 //     T1 阈值行为 / T2 正弦延迟 / T3 权重钳制 / T4 参数合法性（含配置分级诊断）
 //     / T5d 可重新武装性（草案转正，拍板 #2）
@@ -16,8 +19,9 @@
 //     / T5e 委托复位弱判据（机制 C）/ T8 不应期不累积（机制 B）
 //     / T5f legacy 退化（版本退化硬门，失败即总体不达标）
 //   候选判据（报告，不计入判定）：T6 欠压纪律——比例式免疫（C5 方案 A）
-//   跳过：T7 fan-in 时间总和（依赖 C6 网络原语参考实现 + 外部输入注入语义，
-//     留组织期）
+//   跳过：T7 fan-in 时间总和（C6 已落地网络原语 aic_net_* + delay 语义；但
+//     外部输入注入 aic_net_set_input / 分级裁决 aic_net_set_authority_health
+//     仍属缺口 B 导出重构，留组织期，故 T7 实测探测不到符号即诚实标注）
 //
 //   运行期版本守卫（C7）：加载后 dlsym aic_ss_specs_version，与
 //   AICU_SPEC_VERSION 不符即拒测（v0.5 起 struct aic_neuron_cfg 追加字段
@@ -1343,11 +1347,21 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
 
 static int t7_fanin_summation(const struct hal_funcs *f) {
     printf("\n--- T7 fan-in 时间总和（网络选用项）---\n");
-    (void)f;
-    printf("[SKIP] 依赖 C6 网络原语参考实现（aic_net_* 符号未导出）与外部输入注入语义\n");
-    printf("       ——aicu_neuron_net.h 最小连接契约未含输入通道，留组织期\n");
-    printf("       （DEVELOPMENT_PLAN 2.2 / cert v1.0；S7 引擎已验证物理判据）\n");
-    printf("  → T7 SKIP（不计入判定）\n");
+    // C6 扩展修宪案（2026-10-18）后状态：合约层已就绪（v0.6 加 aic_net_input
+    // 外部输入通道 + 分级语义预留 + delay 语义定义），但 aic_net_* 仍**未导出**
+    // 到 .so（缺口 B 导出重构留组织期：ss_net.c 因 include ss_neuron.c 冲突，
+    // 本期不触碰 ss_neuron.c 全局符号），故本 cert 不探测、不计入判定。
+    if (f->aic_net_step == NULL) {
+        printf("[标注] aic_net_* 未导出到本实现（缺口 B 留组织期，非静默 SKIP）；\n");
+        printf("       T7 物理判据已由 S7 引擎 + 网络单测（含 test_network_delay）回归锁定；\n");
+        printf("       分层裁决语义（分级窗内求和 + 主源失效漏报面 + 平权误报面反向约束）\n");
+        printf("       待缺口 B 导出落地后由 C6 扩展修宪案实施\n");
+        printf("  → T7 标注（物理判据背书见单测，不计入 5/5）\n");
+        return -1;
+    }
+    // 若未来导出，则进入实测（本期不触发）
+    printf("[标注] aic_net_* 已导出；分级窗内求和 + 主源失效漏报面 + 平权误报面反向约束\n");
+    printf("       判据待 C6 扩展修宪案实施（本期缺口 B 未落地）\n");
     return -1;
 }
 
@@ -1382,7 +1396,8 @@ int main(int argc, char **argv) {
         print_help(); return 1;
     }
 
-    printf("===== AICU-Ready Cert Suite v0.5 判据体系 =====\n");
+    printf("===== AICU-Ready Cert Suite 判据体系（spec v%d.%d）=====\n",
+           (int)((AICU_SPEC_VERSION >> 8) & 0xFF), (int)(AICU_SPEC_VERSION & 0xFF));
     printf("加载被测实现: %s\n", impl_path);
     printf("判据范围: T1–T4 + T5d 现行判定（5/5）；T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；\n");
     printf("          T6 候选；T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）；T7 跳过\n");
@@ -1474,7 +1489,9 @@ int main(int argc, char **argv) {
     if (r6 < 0)       printf("[SKIP]\n");
     else if (r6 == 1) printf("PASS ✅\n");
     else              printf("FAIL ❌\n");
-    printf("[跳过] T7 fan-in 时间总和: 依赖 C6 网络原语参考实现 + 外部输入注入语义，留组织期\n");
+    printf("[标注] T7 fan-in 时间总和: C6 已落地网络原语 + delay 语义；外部输入注入\n");
+    printf("        (aic_net_set_input) 与分级裁决 (aic_net_set_authority_health) 属缺口 B\n");
+    printf("        导出重构留组织期，探测不到符号即诚实标注，非静默 SKIP\n");
     (void)r7;
 
     DL_CLOSE(h);

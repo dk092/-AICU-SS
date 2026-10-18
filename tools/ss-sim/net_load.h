@@ -29,6 +29,7 @@ struct ss_syn_node {
     int     post_id;        // 后神经元 id
     int8_t  weight;         // [-7, +7]，由 loader 钳制
     float   unit_current;   // 单位注入电流 (A)
+    float   delay;          // C6 扩展缺口 C：突触传播延迟 (s)；<=0 退化固有 1-step（向后兼容）
 };
 
 // 多实例神经元运行时状态（类型名与 ss_neuron.c 保持一致，typedef 在这里前置声明）

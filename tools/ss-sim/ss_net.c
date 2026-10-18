@@ -30,6 +30,7 @@ struct ss_syn_node {
     int     post_id;
     int8_t  weight;
     float   unit_current;
+    float   delay;          // C6 扩展缺口 C：突触传播延迟 (s)；<=0 退化固有 1-step
 };
 
 struct ss_net {
@@ -130,19 +131,55 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
         return 0;
     }
 
+    // 突触延迟事件队列（C6 扩展缺口 C：尊重 aic_net_connect 的 delay 参数）
+    //   模型：突触传播固有 1 step（同 v0.5 行为），delay 提供额外 round(delay/dt) 步；
+    //   delay <= 0 退化为固有 1-step 突触传播（向后兼容既有零延迟连接）。
+    int   ev_cap   = net->synapse_count * 4 + 16;
+    int   ev_count = 0;
+    int  *ev_post  = (int *)calloc((size_t)ev_cap, sizeof(int));
+    float *ev_amt  = (float *)calloc((size_t)ev_cap, sizeof(float));
+    int  *ev_due   = (int *)calloc((size_t)ev_cap, sizeof(int));
+    if (!ev_post || !ev_amt || !ev_due) {
+        free(fanin); free(input_voltage); free(fire_count);
+        free(ev_post); free(ev_amt); free(ev_due);
+        return 0;
+    }
+
     if (spike_total) memset(spike_total, 0, sizeof(int) * (size_t)net->neuron_count);
 
     for (int step = 0; step < total_steps; step++) {
-        // 1. 计算每个神经元这一步的外部输入电压（fan-in 不走电压域，见下）
+        // 1. 计算每个神经元这一步的外部输入电压
         for (int i = 0; i < net->neuron_count; i++) {
             input_voltage[i] = input_fn ? input_fn(i, step, dt_s) : 0.0f;
         }
 
-        // 2. 跑一步（fanin 作为突触后电流直接进入积分器）
+        // 2. 突触后电流按膜时间常数指数衰减（Euler：fanin *= 1 - dt/tau）
+        for (int i = 0; i < net->neuron_count; i++) {
+            float tau = net->neurons[i].cfg.tau;
+            if (tau <= 0.0f) tau = 1.0f;
+            float decay = 1.0f - dt_s / tau;
+            if (decay < 0.0f) decay = 0.0f;   // dt > tau 时一步耗尽
+            fanin[i] *= decay;
+        }
+        // 2b. 处理到期突触事件（C6 扩展：delay 最小实现）
+        int w = 0;
+        for (int e = 0; e < ev_count; e++) {
+            if (ev_due[e] == step) {
+                fanin[ev_post[e]] += ev_amt[e];
+            } else {
+                if (w != e) {
+                    ev_post[w] = ev_post[e]; ev_amt[w] = ev_amt[e]; ev_due[w] = ev_due[e];
+                }
+                w++;
+            }
+        }
+        ev_count = w;
+
+        // 3. 跑一步（fanin 作为突触后电流直接进入积分器）
         int fires = ss_net_step(net, step, dt_s, input_voltage, fanin, fire_count);
         total_fires += fires;
 
-        // 3. 记录 fire_log
+        // 4. 记录 fire_log / spike_total
         if (fire_log) {
             for (int i = 0; i < net->neuron_count; i++) {
                 fire_log[(int)step * net->neuron_count + i] = fire_count[i];
@@ -154,15 +191,7 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
             }
         }
 
-        // 4. 突触后电流按膜时间常数指数衰减（Euler：fanin *= 1 - dt/tau），
-        //    再累加本步 spike 产生的注入——形成 EPSP 时间总和
-        for (int i = 0; i < net->neuron_count; i++) {
-            float tau = net->neurons[i].cfg.tau;
-            if (tau <= 0.0f) tau = 1.0f;
-            float decay = 1.0f - dt_s / tau;
-            if (decay < 0.0f) decay = 0.0f;   // dt > tau 时一步耗尽
-            fanin[i] *= decay;
-        }
+        // 5. push 本步 spike 的突触事件（含 delay）
         for (int j = 0; j < net->synapse_count; j++) {
             const struct ss_syn_node *syn = &net->synapses[j];
             if (syn->pre_id >= 0 && syn->pre_id < net->neuron_count
@@ -173,7 +202,26 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
                 scfg.unit_current = syn->unit_current;
                 aic_ss_synapse_state tmp_state;
                 aic_ss_syn_init_state(&tmp_state, &scfg);
-                fanin[syn->post_id] += aic_ss_syn_inject(&tmp_state);
+                float amt = aic_ss_syn_inject(&tmp_state);
+                int due = step + 1 + (int)(syn->delay / dt_s + 0.5f);  // round
+                if (ev_count >= ev_cap) {
+                    ev_cap *= 2;
+                    int  *np = (int *)realloc(ev_post, sizeof(int)*(size_t)ev_cap);
+                    float *na = (float *)realloc(ev_amt, sizeof(float)*(size_t)ev_cap);
+                    int  *nd = (int *)realloc(ev_due, sizeof(int)*(size_t)ev_cap);
+                    if (!np || !na || !nd) {  // realloc 失败：丢弃后续事件，不崩溃
+                        free(np ? np : ev_post); free(na ? na : ev_amt); free(nd ? nd : ev_due);
+                        ev_cap /= 2;
+                    } else {
+                        ev_post = np; ev_amt = na; ev_due = nd;
+                    }
+                }
+                if (ev_count < ev_cap) {
+                    ev_post[ev_count] = syn->post_id;
+                    ev_amt[ev_count]  = amt;
+                    ev_due[ev_count]  = due;
+                    ev_count++;
+                }
             }
         }
     }
@@ -181,5 +229,8 @@ int ss_net_run(struct ss_net *net, int total_steps, float dt_s,
     free(fanin);
     free(input_voltage);
     free(fire_count);
+    free(ev_post);
+    free(ev_amt);
+    free(ev_due);
     return total_fires;
 }

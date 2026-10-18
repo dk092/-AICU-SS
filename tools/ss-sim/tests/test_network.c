@@ -30,6 +30,7 @@ void test_network_fanin_propagation(void) {
     syns[0].post_id      = 1;
     syns[0].weight       = 7;
     syns[0].unit_current = 100.0f;
+    syns[0].delay        = 0.0f;
     net.synapses = syns;
 
     TEST_ASSERT(ss_net_init_states(&net) == 0);
@@ -79,9 +80,9 @@ void test_network_multilayer(void) {
     // 4 → 2 隐藏层（每个隐藏层接收全部 4 输入）
     // 2 → 1 输出层
     struct ss_syn_node syns[10] = {
-        {0, 4, 3, 100.0f}, {1, 4, 2, 100.0f}, {2, 4, -3, 100.0f}, {3, 4, 1, 100.0f},
-        {0, 5, -2, 100.0f}, {1, 5, 3, 100.0f}, {2, 5, 1, 100.0f}, {3, 5, 2, 100.0f},
-        {4, 6, 4, 100.0f}, {5, 6, 4, 100.0f}
+        {0, 4, 3, 100.0f, 0.0f}, {1, 4, 2, 100.0f, 0.0f}, {2, 4, -3, 100.0f, 0.0f}, {3, 4, 1, 100.0f, 0.0f},
+        {0, 5, -2, 100.0f, 0.0f}, {1, 5, 3, 100.0f, 0.0f}, {2, 5, 1, 100.0f, 0.0f}, {3, 5, 2, 100.0f, 0.0f},
+        {4, 6, 4, 100.0f, 0.0f}, {5, 6, 4, 100.0f, 0.0f}
     };
     net.synapses = syns;
 
@@ -113,9 +114,50 @@ void test_network_multilayer(void) {
     ss_net_free_states(&net);
 }
 
+// C6 扩展缺口 C：突触延迟语义验证
+// 2 神经元网络（0→1），神经元 0 持续 2.8V 驱动自 step 100（稳定周期 spike），
+// 神经元 1 仅接收延迟注入；验证 delay=0.05s（=50 步 @1ms）时神经元 1 首次
+// spike 比 delay=0 晚约 50 步（允许 ±5），证明 delay 事件队列尊重连接延迟。
+void test_network_delay(void) {
+    printf("  test_network_delay\n");
+
+    float input_fn(int nid, int step, float dt_s) {
+        (void)dt_s;
+        return (nid == 0 && step >= 100) ? 2.8f : 0.0f;
+    }
+    int run(float delay_s) {
+        struct ss_net net;
+        memset(&net, 0, sizeof(net));
+        net.neuron_count  = 2;
+        net.synapse_count = 1;
+        struct aic_neuron_cfg cfgs[2] = {
+            {.tau=0.01f, .threshold=2.0f, .reset_level=0.0f, .dt=0.001f},
+            {.tau=0.01f, .threshold=2.0f, .reset_level=0.0f, .dt=0.001f}
+        };
+        net.neuron_cfgs = cfgs;
+        struct ss_syn_node syn = {.pre_id=0, .post_id=1, .weight=7, .unit_current=100.0f, .delay=delay_s};
+        net.synapses = &syn;
+        if (ss_net_init_states(&net) != 0) return -2;
+        int fire_log[2000] = {0};
+        ss_net_run(&net, 1000, 0.001f, input_fn, fire_log, NULL);
+        int first1 = -1;
+        for (int s = 0; s < 1000; s++) if (fire_log[s*2+1]) { first1 = s; break; }
+        ss_net_free_states(&net);
+        return first1;
+    }
+
+    int f0 = run(0.0f);
+    int fd = run(0.05f);
+    TEST_ASSERT(f0 > 0);
+    TEST_ASSERT(fd > 0);
+    // delay=0.05s = 50 步 @1ms；神经元1首次spike应比delay=0晚约50步（允许±5）
+    TEST_ASSERT(fd - f0 >= 45 && fd - f0 <= 55);
+}
+
 void test_network_all(void) {
     printf("\n---- test_network ----\n");
     test_network_fanin_propagation();
     test_network_multilayer();
+    test_network_delay();
     TEST_SUMMARY();
 }

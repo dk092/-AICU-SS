@@ -457,7 +457,7 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
                 cs_skip_ws(&cs);
                 if (!cs_expect(&cs, '{')) { free(key); free(json); return -1; }
 
-                struct ss_syn_node sn = { 0, 0, 0, DEFAULT_UNIT_CUR };
+                struct ss_syn_node sn = { .pre_id = 0, .post_id = 0, .weight = 0, .unit_current = DEFAULT_UNIT_CUR };
                 for (;;) {
                     char *k2 = next_object_key(&cs);
                     if (!k2) break;
@@ -479,6 +479,7 @@ int ss_net_load(const char *json_path, struct ss_net *net) {
                         sn.weight = (int8_t)w;
                     }
                     else if (strcmp(k2, "unit_current") == 0) { double v; parse_number(&cs, &v); sn.unit_current = (float)v; }
+                    else if (strcmp(k2, "delay") == 0) { double v; parse_number(&cs, &v); sn.delay = (float)v; }
                     else { skip_value(&cs); }
                     free(k2);
                 }
@@ -549,7 +550,7 @@ void ss_net_print(const struct ss_net *net) {
     }
     for (int i = 0; i < net->synapse_count; i++) {
         const struct ss_syn_node *s = &net->synapses[i];
-        printf("  synapse[%d]: pre=%d → post=%d  weight=%d  unit_current=%.6f\n",
-               i, s->pre_id, s->post_id, s->weight, s->unit_current);
+        printf("  synapse[%d]: pre=%d → post=%d  weight=%d  unit_current=%.6f  delay=%.4fs\n",
+               i, s->pre_id, s->post_id, s->weight, s->unit_current, s->delay);
     }
 }

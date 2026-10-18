@@ -1,4 +1,4 @@
-// specs/aicu_hal.h — AICU-SS 宪法 HAL 总入口（v0.5）
+// specs/aicu_hal.h — AICU-SS 宪法 HAL 总入口（v0.6）
 //
 // 本头是 AICU-SS 标准的统一入口：包含全部宪法级原语接口（神经元 + 突触 +
 // 网络连接）与平台无关宏。硬件厂商 / 实现者只需 #include 本文件即可获得完整标准契约。
@@ -24,7 +24,7 @@
 // ---- 平台无关宏（宪法级，实现者可直接使用）----
 #define AIC_SS_SPECS_VERSION_MAJOR 0
 #define AIC_SS_SPECS_VERSION_MINOR 5
-#define AICU_SPEC_VERSION 0x0500   // v0.5：编译期版本（运行期查询见 aic_ss_specs_version）
+#define AICU_SPEC_VERSION 0x0600   // v0.6：编译期版本（运行期查询见 aic_ss_specs_version；C6 扩展修宪案 bump）
 
 // 单神经元支持的最大并行输入通道数（参考 ss-balance-v1 的 8 路传感器）
 #ifndef AIC_MAX_INPUTS
