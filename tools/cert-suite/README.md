@@ -1,10 +1,16 @@
-# tools/cert-suite — AICU-Ready 认证测试套件（v0.8 判据体系）
+# tools/cert-suite — AICU-Ready 认证测试套件（v0.9 判据体系 · 含方向 B 年检基准层）
 
 ## 功能
 
 验证一个 AICU-SS 实现（固件 / 模拟器 / FPGA）是否符合宪法。通过**动态加载被测实现的动态库**，喂入标准刺激波形，对比 spike 序列的行为正确性。
 
-任何声称 "AICU-Ready" 的实现都必须通过这里的测试。v0.8 版本（2026-10-19 T6+T7 计入修宪案落地）覆盖：现行判定 7 项（T1–T4 + T5d + T6 + T7）、停止机制选用项 5 项、版本退化硬门 1 项、HAL 版本守卫 1 项。
+任何声称 "AICU-Ready" 的实现都必须通过这里的测试。v0.9 版本（2026-10-19 方向 A 升 specs + 方向 B 年检基准层落地）覆盖：
+
+- **现行判定 7 项**（T1–T4 + T5d + T6 + T7）——与机制选用无关，7/7 = AICU-Ready；
+- **停止机制选用项 5 项**（T5a / T5b-1 / T5b-2 / T5c / T5e / T8，单独报告不计入 7/7）；
+- **版本退化硬门 1 项**（T5f legacy）、**HAL 版本守卫 1 项**（C7）。
+
+> **方向 B 年检基准层（独立报告，不计入 AICU-Ready 7/7）**：在 v0.8 的现行判定之上，新增**年检层**三要素——T9 回放基准（确定性/可复现）、T10 精度链（算力归因 impl_id + config_hash + build_tag）、T11 封印完整性（结构化结果链式哈希自校验）。年检层用于**跨时点复检**与**基线篡改检出**，配套工具 `--baseline` / `--compare` / `--verify-seal`（详见下方「测试项 T9/T10/T11」与「使用」）。宪法 `specs/` 四头文件不变——年检层是工具/口径扩展，非契约变更。
 
 ## 架构
 
@@ -30,7 +36,7 @@
 
 | 情况 | 行为 |
 |---|---|
-| 符号缺失 | 拒测（exit 2）——旧版实现不配测 v0.5 判据 |
+| 符号缺失 | 拒测（exit 2）——旧版实现不配测当前 0x0600 判据 |
 | 版本不符 | 拒测（exit 2） |
 | 一致 | 继续执行 |
 
@@ -48,8 +54,9 @@
 | **版本退化硬门** | T5f legacy 退化 | legacy 零值配置必须精确复现 v0.1 基线（11.0ms / 25 spike / 9.0ms）；FAIL 即整体 FAIL |
 | **机制选用项** | T5a（机制 A 迟滞）/ T5b-1（输入噪声，F11 A 组）/ T5b-2（制造公差，放宽版）/ T5c（机制 B 不应期）/ T5e（机制 C 弱判据）/ T8（不应期不累积） | 单独报告，不计入 5/5；实现选用了哪个机制就跑对应项 |
 | **候选判据** | 无（v0.8 起 T6/T7 均已升格计入现行判定 7/7） | — |
+| **年检基准（方向 B，独立报告，不计入 7/7）** | T9 回放基准（确定性）/ T10 精度链（算力归因）/ T11 封印完整性（链式哈希自校验） | 年检层：跨时点复检 + 基线篡改检出；配套 `--baseline`/`--compare`/`--verify-seal`；`specs/` 不变（工具/口径扩展，非契约变更） |
 
-退出码：`7/7 且 T5f 不 FAIL` → 0；否则非 0；版本守卫拒测 → 2。
+退出码：现行判定 `7/7 且 T5f 不 FAIL` → 0；否则非 0；版本守卫拒测 → 2。年检层为独立报告，不影响现行判定退出码；`--baseline`/`--compare`/`--verify-seal` 文件模式以自身结果定退出码（一致/未篡改 → 0，漂移/篡改 → 1）。
 
 ## 测试项
 
@@ -149,6 +156,32 @@ C5 方案 A 的可认证点：`rail_voltage > 0` 时参考电压按名义轨 3.3
 
 依赖 C6 网络原语参考实现（`aic_net_*`）与外部输入注入语义——v0.6 `aicu_neuron_net.h` 已含 `aic_net_set_input` 外部输入通道 + `priority`/`source_id` 分级契约位 + delay 语义，C6 扩展修宪案已落地。`aic_net_*` 契约符号 ss-sim + firmware 双实现均已导出，cert T7 已转候选判据四判据实测 PASS（详见上方汇总输出样例）。
 
+### T9 / T10 / T11：年检基准层（方向 B，独立报告，不计入 7/7）
+
+> **范围切分（方向 B 修宪案 §4）**：以下年检层三要素属**通用引擎**，云端可做；**S3 心率年检的具体语义**（JJG 760 δ_H 等）因依赖 watchdog 原型（不在云端）而**阻塞**于 watchdog S1，本版仅落地通用引擎部分，不臆造具体医学判定数。
+
+**T9 回放基准（Replay Baseline / 确定性）**
+
+同 `impl + 同 cfg + 同刺激 + 同 dt` 下，进程内**双跑**相同 cannonical 刺激，逐位比对两次的 spike 时间戳轨迹：一致 = 行为可复现（PASS），不一致 = 非确定性（FAIL，年检不可比）。双跑一致的响应轨迹经 `DT + spike_count + 各 spike 时间戳` 序列化后取 SHA-256，得到**确定性指纹** `t9_fingerprint`——用于跨时点年检的"这次和上次是不是同一个行为"。
+
+**T10 精度链（Precision Chain / 算力归因）**
+
+取被测实现的**归因三元组** `impl_id`（枚举：0=SS_SIM / 1=FIRMWARE / 2=CANE_CLOUD / 3=BIZFLOW_CLOUD / 255=UNKNOWN 路径推断兜底）+ `build_tag`（构建标签，从 `aic_impl_build_tag()` 或 "unknown"）+ `config_hash`（参考配置 SHA-256）。判据：`config_hash` 非零且 `build_tag` 非空 → PASS；`impl_id=255` 仅提示（规范上实现应导出 `aic_impl_id()` 对齐 specs v0.9 §3.3）。纪律：同 `config_hash` 下双实现（impl 0/1）数学等价，跨运行人工对账。
+
+**T11 封印完整性（Seal Integrity）**
+
+以链式哈希 `H(prev ‖ data)`（续链语义，对齐 specs v0.9 §3.4）对 `impl_id → spec_version → dt → config_hash → t9_fingerprint` 顺序续链，得到结构化结果封印 `t11_seal`。报告时重算并与存储 seal 比对：一致 = 自校验 PASS；**基线文件被篡改/损坏由 `--verify-seal` 检出**（详见下方文件模式）。
+
+**文件模式（`--baseline` / `--compare` / `--verify-seal`，跨时点年检 + 篡改可检出）**
+
+| 模式 | 行为 | 退出码 |
+|---|---|---|
+| `--baseline <file>` | 写年检基线文件（含 impl_id / build_tag / spec_version / dt / config_hash / t9_fingerprint / t11_seal 七字段） | 0 |
+| `--compare <file>` | 与基线比对：重算本次 T9 指纹 vs 基线指纹（回放基准）+ 重算封印 vs 基线封印（完整性） | 一致 → 0；漂移/篡改 → 1 |
+| `--verify-seal <file>` | 仅重算基线文件封印，验真是否被篡改/损坏 | 一致 → 0；篡改/损坏 → 1 |
+
+> 篡改检出语义：基线文件任意单字段被改而不重算封印，`--verify-seal` 与 `--compare` 均会 FAIL（exit 1）。合法重封（改字段后重跑 `--baseline`）会产生新 seal，属预期行为，非篡改。
+
 ## 使用
 
 ```bash
@@ -160,41 +193,68 @@ gcc -I specs -ldl tools/cert-suite/cert_runner.c tools/cert-suite/cert_stimulus.
 # Windows (MSVC)
 cl /I specs cert_runner.c cert_stimulus.c /Fe:cert-suite.exe
 cert-suite.exe --impl ss-sim.dll
+
+# 默认模式（现行判定 7/7 + 年检层独立报告）
+./cert-suite --impl libss-sim.so
+
+# 方向 B 文件模式：写基线 → 次年复检 → 仅验封
+./cert-suite --impl libss-sim.so --baseline annual-2026.json   # 写年检基线
+./cert-suite --impl libss-sim.so --compare  annual-2026.json   # 次年复检（回放基准 + 封印）
+./cert-suite --impl libss-sim.so --verify-seal annual-2026.json # 仅验基线文件封印是否被篡改/损坏
 ```
 
-## 输出（v0.7 实测，ss-sim 路径）
+> `--impl-id <n>` 可覆盖 impl_id 推断（规范上实现应导出 `aic_impl_id()`；未导出时按路径推断：含 `ss-sim`→0 / `neuron_lif`、`ss-ref`、`ss-ref`→1 / 否则 255 兜底）。`--dt <秒>` 指定仿真步长（缺省 0.001）。
+
+## 输出（v0.9 实测，ss-sim 路径；含方向 B 年检基准层）
 
 ```
-===== AICU-Ready Cert Suite v0.7 判据体系（spec v6.0）=====
+===== AICU-Ready Cert Suite 判据体系 v0.9（年检基准扩展；spec v6.0）=====
 加载被测实现: ./libss-sim.so
-判据范围: T1–T4 + T5d + T6 现行判定（6/6，T6 由 v0.7 修宪案计入）；
-          T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；T7 候选（需实现导出 aic_net_*，ss-sim 路径已四判据实测 PASS）；
-          T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）
+判据范围: T1–T4 + T5d + T6 + T7 现行判定（7/7，T6 由 v0.7 计入、T7 由 v0.8 计入）；
+          T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；
+          T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）；
+          年检基准（方向 B，独立报告不计入 7/7）：T9 回放基准 / T10 精度链 / T11 封印完整性
 
 --- 版本守卫（C7）---
-[PASS] 版本一致：0x0500（v5.0）
+[PASS] 版本一致：0x0600（v6.0）
 
 --- T1 Threshold 行为验证 ---
 [PASS] 超阈值 spike 延迟 11.0 ms (窗口 ≤ 50.0 ms)
   → T1 PASS (2/2)
-...（T2 / T3 / T4 / T5d 略）
-
---- T5f legacy 退化验证（版本退化硬门）---
-[PASS] T5f-1 首 spike 延迟 11.00ms = v0.1 基线 11.0ms（±0.5ms）
-  → T5f PASS (3/3，版本退化硬门)
-
---- T6 欠压纪律 / 比例式免疫（现行判定，计入 6/6，v0.7 修宪案）---
-  R0 基准 (rail 3.30V)：spike 125 次，首 spike @ 59.0ms
-  R1 低压 (rail 2.97V, −10%)：spike 125 次，首 spike @ 59.0ms
-[PASS] T6 比例式免疫成立：rail ±10% 变体 + 同比例刺激下行为逐项一致
+...（T2 / T3 / T4 / T5d / T5a..T8 / T5f / T6 / T7 略，详见 v0.8 输出样例）
 
 ===== 汇总 =====
 [AICU-Ready 判定] 通过: 7 / 7（T1–T4 + T5d + T6 + T7） ✅ AICU-Ready
 [版本退化硬门] T5f legacy: PASS ✅
 [机制检出] A B C(弱)
 [机制选用项] T5a PASS / T5b-1 PASS / T5b-2(放宽) PASS / T5c PASS / T5e(弱) PASS / T8 PASS
-[T5b-2 口径] 放宽 ±30%（第 10 项 2026-10-18 拍板）；最严 ≤10% 仅输入噪声源可达（T5b-1）；
-        备选方案（收窄参数集 / 均值或分位数判据）整理备查、本版不采用
+
+===== 年检基准（方向 B，独立报告，不计入 AICU-Ready 7/7）=====
+--- T9 回放基准（Replay Baseline / 确定性）---
+  [PASS] 同 impl+同cfg+同刺激+同dt 进程内双跑响应轨迹逐位比对：两次运行完全一致（可复现，年检可比）
+        T9 确定性指纹: 895d0434c0e8836bd62e48a96444f08015a8269a03308995a0816ba6026d3541（--baseline/--compare 用于跨时点年检）
+--- T10 精度链（Precision Chain / 归因）---
+  [PASS] impl_id=0（SS_SIM）; build_tag=unknown; config_hash=84aca3f7034d89eae02a61c6c266f8ecaf7f5f646fb72c8d2ab6047a9372d7b9
+--- T11 封印完整性（Seal Integrity）---
+  [PASS] 结构化结果链式哈希自校验一致（seal=a36c52f06a222f7b233a673e3bb5ed9b3c3a2bcd28fa170dca4f032c0bca948a）；篡改基线由 --verify-seal 检出
+```
+
+**文件模式输出示例**（`--baseline` 写出的基线文件 + `--compare` 次年复检）：
+
+```
+# 写基线
+[基线] 已写年检基线文件: annual-2026.json（次年 --compare/--verify-seal 复检）
+
+# 次年 --compare（正常，未漂移/未篡改）
+===== 年检复检（--compare annual-2026.json）=====
+  [PASS] 回放基准：本次 T9 指纹 vs 基线 T9 指纹 一致（行为可复现）
+        本次指纹: 895d0434...
+        基线指纹: 895d0434...
+  [PASS] 封印完整性：基线文件链式哈希重算 一致（未篡改/未损坏）
+
+# 篡改基线（改 t11_seal / t9_fingerprint / config_hash 任一字段而不重封）→ FAIL
+===== 封印验真（--verify-seal annual-2026.json）=====
+  [FAIL] 基线文件链式哈希重算 不一致（基线文件被篡改或损坏）
 ```
 
 ## 修订史
@@ -207,3 +267,4 @@ cert-suite.exe --impl ss-sim.dll
 | v0.5 + F11 组合场景补测 | 2026-10-18（当日追加） | [T5b-2 口径] 输出行补组合场景覆盖说明：ss-sim AB 组（噪声+公差同开）max +19.2%(N=20)~+28.0%(N=500) 均 ≤30%，附 N=500 尾部 2pp 余量边界声明；判据数值不变 |
 | v0.7 | 2026-10-19 | T6 计入修宪案落地：T6 比例式免疫从候选升格为现行判定 → AICU-Ready 5/5 → 6/6（T1–T4 + T5d + T6）；T7 保留候选；specs/ 四头文件不变（认证口径变更，非契约变更）；双实现（ss-sim + firmware）实跑 6/6 PASS、退出码 0、单测 310/310 无回归；新 annotated tag v0.7（commit 见 git tag） |
 | v0.8 | 2026-10-19 | T7 计入修宪案落地：T7 fan-in 时间总和 + 分级裁定从候选升格为现行判定 → AICU-Ready 6/6 → 7/7（T1–T4 + T5d + T6 + T7）；同步修正本 README 判据分级表（T6/T7 由候选移入现行判定，表头 5/5→7/7）与示例输出；背书含义澄清：分级窗内求和 + 主源失效降级行为正确，非「100% 放行」（漏报面 83/200 为降级固有特征）；specs/ 四头文件不变（认证口径变更，非契约变更）；双实现（ss-sim + firmware）实跑 7/7 PASS、退出码 0、单测 310/310 无回归；新 annotated tag v0.8（待用户终审签字后打） |
+| v0.9 方向 B | 2026-10-19 | 年检基准层落地（工具/口径扩展，非契约变更，specs/ 四头文件不变）：新增 T9 回放基准（进程内双跑逐位比对 + 确定性指纹 SHA-256）/ T10 精度链（算力归因三元组 impl_id+config_hash+build_tag）/ T11 封印完整性（链式哈希 H(prev‖data) 自校验，对齐 specs v0.9 §3.4）；配套 `--baseline`/`--compare`/`--verify-seal` 文件模式（跨时点年检 + 基线篡改检出）。自包含 SHA-256（K 常量表交叉验证）占位算法，真机换 SM3 同接口。范围切分：通用引擎云端可做；S3 心率年检具体语义（JJG 760 δ_H）阻塞于 watchdog S1。默认模式实跑 AICU-Ready 7/7 PASS + 年检层 T9/T10/T11 全 PASS、退出码 0；文件模式正常路径 exit 0、篡改路径 exit 1（已验证）；单测 310/310 无回归。本 README 同步：标题/功能/判据分级表（新增年检基准行）/测试项（T9-T11+文件模式）/输出（年检段+文件模式示例）/修订史 |

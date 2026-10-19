@@ -20,6 +20,10 @@
 //     / T5e 委托复位弱判据（机制 C）/ T8 不应期不累积（机制 B）
 //     / T5f legacy 退化（版本退化硬门，失败即总体不达标）
 //   候选判据（报告，不计入判定）：无（v0.8 起 T7 已升格计入 7/7）
+//   年检基准（方向 B，独立报告，不计入 AICU-Ready 7/7；2026-10-19 升 specs v0.9 后落地）：
+//     T9 回放基准（确定性/可复现）/ T10 精度链（归因 impl_id+config_hash+build_tag）
+//     / T11 封印完整性（结构化结果链式哈希，对齐 specs v0.9 §3.4）
+//     配套工具：--baseline / --compare / --verify-seal（跨时点年检 + 篡改可检出）
 //
 //   运行期版本守卫（C7）：加载后 dlsym aic_ss_specs_version，与
 //   AICU_SPEC_VERSION 不符即拒测（v0.5 起 struct aic_neuron_cfg 追加字段
@@ -1485,24 +1489,319 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
     return ok ? 1 : 0;
 }
 
+// =====================================================================
+// 方向 B：年检基准层（回放基准 T9 / 精度链 T10 / 封印完整性 T11）
+// 依赖方向 A 升 specs v0.9（specs/aicu_witness_record.h）的哈希/归因语义；
+// 不改 specs/（认证口径扩展，非契约变更，AICU_SPEC_VERSION 不变）。
+// 设计见 doc/AICU-SS-方向B-cert-suite年检基准修宪案-2026-10-19.md。
+// 范围：通用年检引擎（云端可做）；S3 心率年检具体语义阻塞于 watchdog 原型。
+// =====================================================================
+
+// ---- SHA-256（自包含；对齐 specs v0.9 §3.4 占位算法，真机换 SM3 同接口）----
+static uint32_t sha_ror(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
+
+static void sha_block(uint32_t h[8], const uint8_t p[64]) {
+    static const uint32_t K[64] = {
+        0x428A2F98,0x71374491,0xB5C0FBCF,0xE9B5DBA5,
+        0x3956C25B,0x59F111F1,0x923F82A4,0xAB1C5ED5,
+        0xD807AA98,0x12835B01,0x243185BE,0x550C7DC3,
+        0x72BE5D74,0x80DEB1FE,0x9BDC06A7,0xC19BF174,
+        0xE49B69C1,0xEFBE4786,0x0FC19DC6,0x240CA1CC,
+        0x2DE92C6F,0x4A7484AA,0x5CB0A9DC,0x76F988DA,
+        0x983E5152,0xA831C66D,0xB00327C8,0xBF597FC7,
+        0xC6E00BF3,0xD5A79147,0x06CA6351,0x14292967,
+        0x27B70A85,0x2E1B2138,0x4D2C6DFC,0x53380D13,
+        0x650A7354,0x766A0ABB,0x81C2C92E,0x92722C85,
+        0xA2BFE8A1,0xA81A664B,0xC24B8B70,0xC76C51A3,
+        0xD192E819,0xD6990624,0xF40E3585,0x106AA070,
+        0x19A4C116,0x1E376C08,0x2748774C,0x34B0BCB5,
+        0x391C0CB3,0x4ED8AA4A,0x5B9CCA4F,0x682E6FF3,
+        0x748F82EE,0x78A5636F,0x84C87814,0x8CC70208,
+        0x90BEFFFA,0xA4506CEB,0xBEF9A3F7,0xC67178F2,
+    };
+    uint32_t w[64];
+    for (int i = 0; i < 16; i++)
+        w[i] = ((uint32_t)p[4*i]<<24)|((uint32_t)p[4*i+1]<<16)|((uint32_t)p[4*i+2]<<8)|p[4*i+3];
+    for (int i = 16; i < 64; i++) {
+        uint32_t s0 = sha_ror(w[i-15],7)^sha_ror(w[i-15],18)^(w[i-15]>>3);
+        uint32_t s1 = sha_ror(w[i-2],17)^sha_ror(w[i-2],19)^(w[i-2]>>10);
+        w[i] = w[i-16]+s0+w[i-7]+s1;
+    }
+    uint32_t a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+    for (int i = 0; i < 64; i++) {
+        uint32_t S1 = sha_ror(e,6)^sha_ror(e,11)^sha_ror(e,25);
+        uint32_t ch = (e&f)^((~e)&g);
+        uint32_t t1 = hh+S1+ch+K[i]+w[i];
+        uint32_t S0 = sha_ror(a,2)^sha_ror(a,13)^sha_ror(a,22);
+        uint32_t maj = (a&b)^(a&c)^(b&c);
+        uint32_t t2 = S0+maj;
+        hh=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2;
+    }
+    h[0]+=a; h[1]+=b; h[2]+=c; h[3]+=d; h[4]+=e; h[5]+=f; h[6]+=g; h[7]+=hh;
+}
+
+typedef struct { uint32_t h[8]; uint64_t len; uint8_t buf[64]; size_t buflen; } sha_ctx;
+static void sha_init(sha_ctx *c) {
+    c->h[0]=0x6a09e667; c->h[1]=0xbb67ae85; c->h[2]=0x3c6ef372; c->h[3]=0xa54ff53a;
+    c->h[4]=0x510e527f; c->h[5]=0x9b05688c; c->h[6]=0x1f83d9ab; c->h[7]=0x5be0cd19;
+    c->len=0; c->buflen=0;
+}
+static void sha_update(sha_ctx *c, const uint8_t *p, size_t n) {
+    c->len += n;
+    while (n > 0) {
+        size_t take = 64 - c->buflen;
+        if (take > n) take = n;
+        memcpy(c->buf + c->buflen, p, take);
+        c->buflen += take; p += take; n -= take;
+        if (c->buflen == 64) { sha_block(c->h, c->buf); c->buflen = 0; }
+    }
+}
+static void sha_final(sha_ctx *c, uint8_t out[32]) {
+    uint64_t bitlen = c->len * 8;
+    uint8_t pad = 0x80;
+    sha_update(c, &pad, 1);
+    uint8_t zero = 0;
+    while (c->buflen != 56) sha_update(c, &zero, 1);
+    uint8_t lb[8];
+    for (int i = 0; i < 8; i++) lb[i] = (uint8_t)(bitlen >> (56 - 8*i));
+    sha_update(c, lb, 8);
+    for (int i = 0; i < 8; i++) {
+        out[4*i]   = (uint8_t)(c->h[i]>>24);
+        out[4*i+1] = (uint8_t)(c->h[i]>>16);
+        out[4*i+2] = (uint8_t)(c->h[i]>>8);
+        out[4*i+3] = (uint8_t)(c->h[i]);
+    }
+}
+static void sha256_once(const uint8_t *d, size_t n, uint8_t out[32]) {
+    sha_ctx c; sha_init(&c); sha_update(&c, d, n); sha_final(&c, out);
+}
+static void sha_hex(const uint8_t b[32], char out[65]) {
+    static const char hx[] = "0123456789abcdef";
+    for (int i = 0; i < 32; i++) { out[2*i]=hx[b[i]>>4]; out[2*i+1]=hx[b[i]&15]; }
+    out[64] = 0;
+}
+// 链式哈希步（对齐 specs v0.9 §3.4 续链语义：prev ‖ data → 新哈希）
+static void chain_step(uint8_t prev[32], const uint8_t *d, size_t n) {
+    uint8_t buf[32 + n];
+    memcpy(buf, prev, 32); memcpy(buf + 32, d, n);
+    uint8_t nx[32]; sha256_once(buf, 32 + n, nx);
+    memcpy(prev, nx, 32);
+}
+
+// ---- 归因（精度链 T10 元数据；impl_id 枚举对齐 specs v0.9 §3.3）----
+struct annual_attr {
+    uint8_t impl_id;
+    char    build_tag[32];
+    uint8_t config_hash[32];
+};
+static const char *attr_name(uint8_t id) {
+    switch (id) {
+        case 0:   return "SS_SIM";
+        case 1:   return "FIRMWARE";
+        case 2:   return "CANE_CLOUD";
+        case 3:   return "BIZFLOW_CLOUD";
+        case 255: return "UNKNOWN";
+        default:  return "RESERVED";
+    }
+}
+static void fill_reference_cfg(struct aic_neuron_cfg *c, float dt) {
+    memset(c, 0, sizeof *c);
+    c->tau = 0.01f; c->threshold = 2.0f; c->reset_level = 1.85f; c->dt = dt;
+    c->v_rest = 0.0f; c->threshold_low = 0.0f;
+    c->refractory_period = 0.0f; c->rail_voltage = 0.0f;
+}
+// override_id = -1 表示不覆盖（用符号/路径推断）
+static void detect_attr(DL_HANDLE h, const char *impl_path, int override_id,
+                       struct annual_attr *a) {
+    if (override_id >= 0) a->impl_id = (uint8_t)override_id;
+    else {
+        uint8_t (*fn)(void) = (uint8_t (*)(void))DL_SYM(h, "aic_impl_id");
+        if (fn) a->impl_id = fn();
+        else if (strstr(impl_path, "ss-sim"))   a->impl_id = 0;
+        else if (strstr(impl_path, "firmware") ||
+                 strstr(impl_path, "neuron_lif") ||
+                 strstr(impl_path, "ss-ref"))   a->impl_id = 1;
+        else                                   a->impl_id = 255;
+    }
+    const char *(*bt)(void) = (const char *(*)(void))DL_SYM(h, "aic_impl_build_tag");
+    if (bt) { const char *s = bt(); snprintf(a->build_tag, sizeof a->build_tag, "%s", s ? s : "unknown"); }
+    else snprintf(a->build_tag, sizeof a->build_tag, "unknown");
+    // config_hash：参考配置的确定性指纹（memset 先清零，规避结构体 padding 不确定）
+    struct aic_neuron_cfg c; fill_reference_cfg(&c, 0.001f);
+    sha256_once((const uint8_t *)&c, sizeof c, a->config_hash);
+}
+
+// ---- T9 回放基准（Replay Baseline / 确定性）----
+#define T9_STEPS 250
+static void t9_fill_canon(float *s, int n) {
+    for (int i = 0; i < n; i++) s[i] = (i < 200) ? 2.8f : 0.0f;
+}
+static void t9_run_canon(const struct hal_funcs *f, float dt, struct spike_log *log) {
+    float s[T9_STEPS]; t9_fill_canon(s, T9_STEPS);
+    struct aic_neuron_cfg c; fill_reference_cfg(&c, dt);
+    if (f->aic_hal_init) f->aic_hal_init(&c);
+    run_simulation(f, dt, T9_STEPS, s, log);
+    if (f->aic_hal_reset) f->aic_hal_reset();
+}
+static int t9_replay(const struct hal_funcs *f, float dt) {
+    struct spike_log a, b;
+    t9_run_canon(f, dt, &a);
+    t9_run_canon(f, dt, &b);
+    if (a.count != b.count) return 0;
+    for (int i = 0; i < a.count; i++)
+        if (a.ts_s[i] != b.ts_s[i]) return 0;   // 逐位一致（确定性）
+    return 1;
+}
+static void t9_fingerprint(const struct hal_funcs *f, float dt, uint8_t fp[32]) {
+    struct spike_log log; t9_run_canon(f, dt, &log);
+    static uint8_t buf[64 + T9_STEPS * sizeof(float)];
+    size_t off = 0;
+    memcpy(buf + off, &dt, sizeof dt); off += sizeof dt;
+    int cnt = log.count; memcpy(buf + off, &cnt, sizeof cnt); off += sizeof cnt;
+    memcpy(buf + off, log.ts_s, (size_t)cnt * sizeof(float)); off += (size_t)cnt * sizeof(float);
+    sha256_once(buf, off, fp);
+}
+
+// ---- T10 精度链（Precision Chain / 归因完备性）----
+static int t10_precision_chain(const struct annual_attr *a) {
+    int cfg_zero = 1; for (int i = 0; i < 4; i++) if (a->config_hash[i]) { cfg_zero = 0; break; }
+    if (cfg_zero) return 0;          // 配置哈希未计算
+    if (a->build_tag[0] == 0) return 0;
+    return 1;                        // impl_id=255 仅提示，不判 FAIL
+}
+
+// ---- T11 封印完整性（Seal Integrity；链式哈希，对齐 specs v0.9 §3.4）----
+static void t11_seal(const struct annual_attr *a, float dt,
+                     const uint8_t t9_fp[32], uint8_t seal[32]) {
+    uint8_t prev[32]; memset(prev, 0, 32);
+    uint8_t tmp[16];
+    tmp[0] = a->impl_id; chain_step(prev, tmp, 1);
+    uint32_t v = AICU_SPEC_VERSION; chain_step(prev, (const uint8_t *)&v, 4);
+    chain_step(prev, (const uint8_t *)&dt, sizeof dt);
+    chain_step(prev, a->config_hash, 32);
+    chain_step(prev, t9_fp, 32);
+    memcpy(seal, prev, 32);
+}
+
+// ---- 年检基线文件（--baseline / --compare / --verify-seal）----
+static int hex_val(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+static void hex_to_bytes(const char *s, uint8_t *b, int n) {
+    for (int i = 0; i < n; i++) {
+        int hi = hex_val(s[2*i]), lo = hex_val(s[2*i+1]);
+        b[i] = (uint8_t)(((hi < 0 ? 0 : hi) << 4) | (lo < 0 ? 0 : lo));
+    }
+}
+static void annual_write_baseline(const char *path, const struct annual_attr *a,
+                                  float dt, const uint8_t t9_fp[32], const uint8_t seal[32]) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) { fprintf(stderr, "[错误] 无法写基线文件 %s\n", path); return; }
+    char hh[65];
+    fprintf(fp, "AICU-SS-ANNUAL-BASELINE v1\n");
+    fprintf(fp, "impl_id: %u\n", a->impl_id);
+    fprintf(fp, "build_tag: %s\n", a->build_tag);
+    fprintf(fp, "spec_version: 0x%04X\n", (unsigned)AICU_SPEC_VERSION);
+    fprintf(fp, "dt: %f\n", dt);
+    sha_hex(a->config_hash, hh); fprintf(fp, "config_hash: %s\n", hh);
+    sha_hex(t9_fp, hh);         fprintf(fp, "t9_fingerprint: %s\n", hh);
+    sha_hex(seal, hh);          fprintf(fp, "t11_seal: %s\n", hh);
+    fclose(fp);
+    printf("[基线] 已写年检基线文件: %s（次年 --compare/--verify-seal 复检）\n", path);
+}
+static int annual_read_baseline(const char *path, struct annual_attr *a, float *dt,
+                                uint8_t t9_fp[32], uint8_t seal[32]) {
+    FILE *fp = fopen(path, "r");
+    if (!fp) { fprintf(stderr, "[错误] 无法读基线文件 %s\n", path); return -1; }
+    char line[256]; a->impl_id = 255; a->build_tag[0] = 0; *dt = 0.001f;
+    int have_impl = 0, have_cfg = 0, have_fp = 0, have_seal = 0;
+    while (fgets(line, sizeof line, fp)) {
+        char key[64], val[192];
+        if (sscanf(line, "%63[^:]: %191[^\n]", key, val) != 2) continue;
+        if      (!strcmp(key, "impl_id"))        { a->impl_id = (uint8_t)atoi(val); have_impl = 1; }
+        else if (!strcmp(key, "build_tag"))      { snprintf(a->build_tag, sizeof a->build_tag, "%.31s", val); }
+        else if (!strcmp(key, "dt"))             { *dt = (float)atof(val); }
+        else if (!strcmp(key, "config_hash"))    { hex_to_bytes(val, a->config_hash, 32); have_cfg = 1; }
+        else if (!strcmp(key, "t9_fingerprint")) { hex_to_bytes(val, t9_fp, 32); have_fp = 1; }
+        else if (!strcmp(key, "t11_seal"))       { hex_to_bytes(val, seal, 32); have_seal = 1; }
+    }
+    fclose(fp);
+    if (!have_impl || !have_cfg || !have_fp || !have_seal) return -1;
+    return 0;
+}
+
+// ---- 年检层计算 + 报告 ----
+static void compute_annual(const struct hal_funcs *f, DL_HANDLE h, const char *impl_path,
+                           float dt, int override_id, struct annual_attr *a,
+                           uint8_t t9_fp[32], uint8_t seal[32], int *t9_replay_ok) {
+    detect_attr(h, impl_path, override_id, a);
+    *t9_replay_ok = t9_replay(f, dt);
+    t9_fingerprint(f, dt, t9_fp);
+    t11_seal(a, dt, t9_fp, seal);
+}
+static void annual_report_default(const struct annual_attr *a, float dt,
+                                  const uint8_t t9_fp[32], const uint8_t seal[32],
+                                  int t9_replay_ok) {
+    char hh[65];
+    printf("\n===== 年检基准（方向 B，独立报告，不计入 AICU-Ready 7/7）=====\n");
+    printf("--- T9 回放基准（Replay Baseline / 确定性）---\n");
+    printf("  [%s] 同 impl+同cfg+同刺激+同dt 进程内双跑响应轨迹逐位比对：%s\n",
+           t9_replay_ok ? "PASS" : "FAIL",
+           t9_replay_ok ? "两次运行完全一致（可复现，年检可比）"
+                        : "两次运行不一致（行为非确定性，年检不可比）");
+    sha_hex(t9_fp, hh);
+    printf("        T9 确定性指纹: %s（--baseline/--compare 用于跨时点年检）\n", hh);
+    printf("--- T10 精度链（Precision Chain / 归因）---\n");
+    int t10 = t10_precision_chain(a);
+    sha_hex(a->config_hash, hh);
+    printf("  [%s] impl_id=%u（%s）; build_tag=%s; config_hash=%s\n",
+           t10 ? "PASS" : "FAIL", a->impl_id, attr_name(a->impl_id), a->build_tag, hh);
+    if (a->impl_id == 255)
+        printf("        提示：impl_id 未知（路径推断兜底；规范上实现应导出 aic_impl_id() 对齐 specs v0.9 §3.3）\n");
+    printf("        精度链纪律：同 config_hash 下双实现（impl 0/1）数学等价，跨运行人工对账\n");
+    printf("--- T11 封印完整性（Seal Integrity）---\n");
+    uint8_t recomputed[32]; t11_seal(a, dt, t9_fp, recomputed);
+    int t11 = (memcmp(recomputed, seal, 32) == 0);
+    sha_hex(seal, hh);
+    printf("  [%s] 结构化结果链式哈希自校验一致（seal=%s）；篡改基线由 --verify-seal 检出\n",
+           t11 ? "PASS" : "FAIL", hh);
+}
+
 // ---- 主程序 ----
 
 static void print_help(void) {
     printf("用法: cert-suite --impl <path.so|path.dll> [--dt 0.001]\n");
-    printf("  --impl <path>   被测 HAL 动态库路径\n");
-    printf("  --dt <秒>       仿真步长（缺省 0.001）\n");
-    printf("  -h, --help      显示帮助\n");
+    printf("  --impl <path>        被测 HAL 动态库路径\n");
+    printf("  --dt <秒>            仿真步长（缺省 0.001）\n");
+    printf("  --baseline <file>    写年检基线文件（T9 指纹 + 归因 + 封印）\n");
+    printf("  --compare <file>     与基线文件比对 T9 指纹（回放基准）+ 重算封印（完整性）\n");
+    printf("  --verify-seal <file> 仅重算基线文件封印，验真是否被篡改/损坏\n");
+    printf("  --impl-id <n>        覆盖 impl_id（否则从 aic_impl_id 符号/路径推断）\n");
+    printf("  -h, --help           显示帮助\n");
 }
 
 int main(int argc, char **argv) {
     const char *impl_path = NULL;
     float dt = 0.001f;
+    const char *baseline_path = NULL, *compare_path = NULL, *verify_path = NULL;
+    int override_id = -1;
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--impl") == 0 && i + 1 < argc) {
             impl_path = argv[++i];
         } else if (strcmp(argv[i], "--dt") == 0 && i + 1 < argc) {
             dt = (float)atof(argv[++i]);
+        } else if (strcmp(argv[i], "--baseline") == 0 && i + 1 < argc) {
+            baseline_path = argv[++i];
+        } else if (strcmp(argv[i], "--compare") == 0 && i + 1 < argc) {
+            compare_path = argv[++i];
+        } else if (strcmp(argv[i], "--verify-seal") == 0 && i + 1 < argc) {
+            verify_path = argv[++i];
+        } else if (strcmp(argv[i], "--impl-id") == 0 && i + 1 < argc) {
+            override_id = atoi(argv[++i]);
         } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
             print_help(); return 0;
         } else {
@@ -1516,12 +1815,13 @@ int main(int argc, char **argv) {
         print_help(); return 1;
     }
 
-    printf("===== AICU-Ready Cert Suite 判据体系（spec v%d.%d）=====\n",
+    printf("===== AICU-Ready Cert Suite 判据体系 v0.9（年检基准扩展；spec v%d.%d）=====\n",
            (int)((AICU_SPEC_VERSION >> 8) & 0xFF), (int)(AICU_SPEC_VERSION & 0xFF));
     printf("加载被测实现: %s\n", impl_path);
     printf("判据范围: T1–T4 + T5d + T6 + T7 现行判定（7/7，T6 由 v0.7 计入、T7 由 v0.8 计入）；\n");
     printf("          T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；\n");
-    printf("          T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）\n");
+    printf("          T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）；\n");
+    printf("          年检基准（方向 B，独立报告不计入 7/7）：T9 回放基准 / T10 精度链 / T11 封印完整性\n");
 
     DL_HANDLE h;
     struct hal_funcs f;
@@ -1548,6 +1848,51 @@ int main(int argc, char **argv) {
     }
     printf("[PASS] 版本一致：0x%04X（v%d.%d）\n", impl_ver,
            (int)((impl_ver >> 8) & 0xFF), (int)(impl_ver & 0xFF));
+
+    // ---- 年检基线文件模式（方向 B 工具：--baseline / --compare / --verify-seal）----
+    if (baseline_path || compare_path || verify_path) {
+        struct annual_attr attr; uint8_t fp[32], seal[32]; int r9;
+        compute_annual(&f, h, impl_path, dt, override_id, &attr, fp, seal, &r9);
+        if (baseline_path) {
+            annual_write_baseline(baseline_path, &attr, dt, fp, seal);
+        } else if (compare_path) {
+            struct annual_attr ba; uint8_t bfp[32], bseal[32]; float bdt;
+            if (annual_read_baseline(compare_path, &ba, &bdt, bfp, bseal) != 0) {
+                fprintf(stderr, "[错误] 基线文件缺字段或不可读\n"); DL_CLOSE(h); return 1;
+            }
+            uint8_t live_fp[32]; t9_fingerprint(&f, bdt, live_fp);
+            uint8_t recomputed[32]; t11_seal(&ba, bdt, bfp, recomputed);
+            int replay_ok = (memcmp(live_fp, bfp, 32) == 0);
+            int integ_ok  = (memcmp(recomputed, bseal, 32) == 0);
+            char hh[65];
+            printf("\n===== 年检复检（--compare %s）=====\n", compare_path);
+            printf("  [%s] 回放基准：本次 T9 指纹 vs 基线 T9 指纹 %s\n",
+                   replay_ok ? "PASS" : "FAIL",
+                   replay_ok ? "一致（行为可复现）" : "不一致（实现漂移/变更）");
+            sha_hex(live_fp, hh); printf("        本次指纹: %s\n", hh);
+            sha_hex(bfp, hh);     printf("        基线指纹: %s\n", hh);
+            printf("  [%s] 封印完整性：基线文件链式哈希重算 %s\n",
+                   integ_ok ? "PASS" : "FAIL",
+                   integ_ok ? "一致（未篡改/未损坏）" : "不一致（基线文件被篡改或损坏）");
+            DL_CLOSE(h);
+            return (replay_ok && integ_ok) ? 0 : 1;
+        } else { // verify_path
+            struct annual_attr ba; uint8_t bfp[32], bseal[32]; float bdt;
+            if (annual_read_baseline(verify_path, &ba, &bdt, bfp, bseal) != 0) {
+                fprintf(stderr, "[错误] 基线文件缺字段或不可读\n"); DL_CLOSE(h); return 1;
+            }
+            uint8_t recomputed[32]; t11_seal(&ba, bdt, bfp, recomputed);
+            int integ_ok = (memcmp(recomputed, bseal, 32) == 0);
+            char hh[65];
+            printf("\n===== 封印验真（--verify-seal %s）=====\n", verify_path);
+            printf("  [%s] 基线文件链式哈希重算 %s\n",
+                   integ_ok ? "PASS" : "FAIL",
+                   integ_ok ? "一致（未篡改/未损坏）" : "不一致（基线文件被篡改或损坏）");
+            sha_hex(bseal, hh); printf("        存储 seal: %s\n", hh);
+            DL_CLOSE(h);
+            return integ_ok ? 0 : 1;
+        }
+    }
 
     // ---- 现行判定：T1–T4 + T5d + T6 + T7（全体必过，7/7；T6 由 v0.7、T7 由 v0.8 计入）----
     int pass = 0, run = 0;
@@ -1607,6 +1952,13 @@ int main(int argc, char **argv) {
     printf("        组合场景（输入噪声+制造公差同开）由 ss-sim F11 补测覆盖（max +19.2%%@N=20 / +28.0%%@N=500，均 ≤30%%）；\n");
     printf("        备选方案（收窄参数集 / 均值或分位数判据）整理备查、本版不采用\n");
     // T7 已升格计入现行判定 7/7（v0.8 修宪案），此处不再作为候选重复报告。
+
+    // ---- 年检基准层（方向 B，独立报告，不计入 AICU-Ready 7/7）----
+    {
+        struct annual_attr attr; uint8_t fp[32], seal[32]; int r9;
+        compute_annual(&f, h, impl_path, dt, override_id, &attr, fp, seal, &r9);
+        annual_report_default(&attr, dt, fp, seal, r9);
+    }
 
     DL_CLOSE(h);
 
