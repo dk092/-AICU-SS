@@ -232,6 +232,26 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: This organization contains the following core repositories:`
 
+### 仓库关系一览（简洁版）
+
+`| EN: Repository Relationship Overview (concise)`
+
+**依赖流向**：应用锚提供场景与不对称代价 → 凝练为宪法判据（`specs/`）→ cert-suite 认证各域实现 → 各域参考实现落账见证链。组织级开发计划与协作者协作约定见 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)。
+
+`| EN: Dependency flow: application anchors supply scenarios and asymmetric costs → distilled into constitutional criteria (specs/) → cert-suite certifies each domain's implementation → each domain's reference implementation records to the witness chain. For the organization-level development plan and collaborator conventions, see doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md.`
+
+| 仓库 | 角色 | 与主仓/他仓的关系 | 代码交互现状 |
+|---|---|---|---|
+| [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓） | 宪法 + 认证 + 参考模拟器 | 组织中枢 | — |
+| [Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT) | **第一应用锚** | 宪法示例数值出处（`heartRateThreshold=140`）；N5/S3 年检口 ↔ 方向 B T9/T10/T11（S19 占位） | S0 重建中，尚未链接 specs |
+| [cane-sdk](https://gitee.com/aicu-ss/cane-sdk) | **第二应用锚**（支付域设备端） | 见证链记录层对齐 specs v0.9（T6） | PC 雏形差异已记录，收敛于 M1 真机适配 |
+| [bizflow-server](https://gitee.com/aicu-ss/bizflow-server) | 支付域云端参考实现 | ledger 落账 `impl_id=3`（T6 定稿） | ✅ 已接入 specs v0.9 记录格式 |
+| [aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski) | 第三方参考实现（Apache 2.0 派生） | 印证 LIF 神经元/突触抽象；S11 验证对象 | submodule pin 上游 |
+| [thetomatolight](https://gitee.com/aicu-ss/thetomatolight) | 番茄灯产品仓 | T5c/T5a 判据语义出处；C 批本地卫生（闸开，卡本地） | 当前无代码交互 |
+| [TheTomatoLight4Wechat](https://gitee.com/aicu-ss/TheTomatoLight4Wechat) | 番茄灯微信小程序 | thetomatolight 配套（独立仓/独立发布） | 当前无代码交互 |
+
+`| EN: aicu-ss (this repo) = constitution + certification + reference simulator (organization hub). Watchdog4heart-BT = first application anchor, numeric source of the constitution's example; its N5/S3 annual-inspection ports map 1:1 to direction B's T9/T10/T11 (S19 placeholder). cane-sdk = second application anchor, device-side payment domain, witness record layer aligned to specs v0.9. bizflow-server = payment-domain cloud reference, ledger uses impl_id=3, already on specs v0.9. aicu-ss-ref-tarski = third-party derived reference (Apache 2.0), validates the LIF/synapse abstraction; S11's verification target. thetomatolight = tomato-light product repo, semantic source of T5c/T5a criteria, Batch C pending local hygiene. TheTomatoLight4Wechat = WeChat mini-program companion.`
+
 1. **[AICU-SS](https://gitee.com/aicu-ss/aicu-ss)**​ （当前仓库）
 
    `| EN: (Current Repository)`
@@ -485,7 +505,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 |---|------|------|------|
 | S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150；F11 噪声实验核并入后为 158/158）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)） |
 | S12+ | **B 批修宪案 C1–C9 实施（宪法 v0.5 落地）** | ✅ **2026-10-18 完成** | specs/ 四件套升 v0.5（停止机制三选一 + v_rest + threshold_low + refractory_period + rail_voltage 比例式）+ 新增 `aicu_neuron_net.h` 连接契约；双实现（`ss_neuron.c` / `neuron_lif.c`）机制化且数学等价；cert-suite v0.5 判据体系（版本守卫 + 5/5 + T5f 硬门 + T5a/b1/b2/c/e/8 选用项 + T6 候选 + T7 跳过）；单测 189/189（test_v05.c 31 断言）；legacy 基线 11.0ms / 25 spike / 9.0ms 精确复现；T5b-1 max +4.0% / T5b-2（放宽版）max +16.0%（F11 背书）；当日追加落地：第 10 项 T5b-2「放宽」拍板 + 第 9 项 C10 静态出口（`aicu_export.h` 三态分支 + mingw 三态交叉验证）+ F11 组合场景补测（噪声+公差同开 max +19.2%(N=20)~+28.0%(N=500)，T5b-2 放宽版覆盖，[doc/AICU-SS-F11组合场景补测-2026-10-18.md](doc/AICU-SS-F11组合场景补测-2026-10-18.md)）。修宪案与终审结论见 [doc/AICU-SS-B批修宪案-2026-10-18.md](doc/AICU-SS-B批修宪案-2026-10-18.md) 与 [doc/AICU-SS-C10静态出口修宪案-2026-10-18.md](doc/AICU-SS-C10静态出口修宪案-2026-10-18.md) |
-| S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ⚪ 未开始 | 高精度定时器模拟 spike→DMA→环形缓冲区写入延迟 |
+| S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ✅ **2026-10-19 完成** | 神经元 spike → 高精度定时器锁存（CLOCK_MONOTONIC 纳秒）→ 虚拟 DMA 直写环形缓冲（`ss_ringbuf`，内存替代 NOR Flash + LFSR 磨损均衡）→ 测量锁存→提交延迟。落地 `tools/ss-sim/ss_bus_dma.c/h` + CLI `./ss-sim --bus-dma`（--bus-dma-count/rate/channel/seed）；四条不变量由 `tests/test_bus_dma.c` 锁定（写入完整性 2000/2000 零损坏、顺序保真、延迟有界 min≥0/mean<1ms/p99 不脱节、固定种子时间戳逐位可复现）。实施中顺带修复 `ss_ringbuf` 一个**真实潜在 bug**：`seq_idx` 原为文件级 static，同一进程内第二个 ringbuf 实例复用旧游标 → 写/读（peek）对块序列索引错位、回读损坏；已改为每实例状态（`rb->seq_idx`，init 置 1），该修复同时加固量产路径。`make test` 320/320 无回归（含 S10 新增 6 断言），默认模式/cert 7/7 向后兼容 |
 | S11 | kicad-extract 对 Tarski-Schematics 验证 | ⚪ 未开始 | 从 Project Tarski KiCad 自动提取 τ / threshold |
 | S12 | SS 互连标准预研（实验性 aic_net_* API） | ✅ **2026-10-18 完成** | 两项交付齐：① `firmware/ss-balance-v1/net_engine.c/h` 落地 `aic_net_*` **第二实现**（静态实例池 + 事件队列，与 ss-sim 参考实现逐行同语义）；cert T7 四判据双路径对拍**数字逐位一致**（物理面 416/1038、放行面 83/200、误报面 0、漏报面 83/200）；`make net` 45/45 语义断言；同轮修复 Windows DLL 导出缺口（`aic_net_read_spike`/`read_membrane` 补 `AIC_EXPORT` + CI 改查导出表——此前 Windows 路径 T7 呈现假 FAIL，Linux 才真实测），设计注记：[doc/AICU-SS-固件网络层设计注记-2026-10-18.md](doc/AICU-SS-固件网络层设计注记-2026-10-18.md)。② **sleep staging 最小原型落地**：`tools/ss-sim/ss_sleep.c/h`——4 路生理特征通道各驱动 1 个输入 SS 单元（rate coding，泊松脉冲 3.3V×10ms），经 12 条加权突触汇聚到 3 个状态判定单元（Wake/NREM/REM），30s AASM epoch argmax 判定；CLI `./ss-sim --sleep-staging`（`--sleep-seed` 可复现）；单测 80 断言（separability + 端到端 6/6 + 3 种子均 6/6 + 零特征 UNCERTAIN + 同种子逐位可复现 + API 健全性）；实测标注 epoch 判定边际 1.97–5.83×（Wake 数据 Wake≈340 vs 次高≈170；NREM 数据 NREM≈250 vs 60；REM 数据 REM≈220 vs 70）。设计注记（含演示性标定与两条诚实声明、实施轮两处物理校准）：[doc/AICU-SS-睡眠分期最小原型设计注记-2026-10-18.md](doc/AICU-SS-睡眠分期最小原型设计注记-2026-10-18.md) |
 | S12++ | **C6 扩展修宪案实施（宪法 v0.6 落地）+ 分级裁定算法** | ✅ **2026-10-18 完成** | specs/ `aicu_neuron_net.h` 升 v0.6（`aic_net_input` 外部输入通道 + `priority`/`source_id` 分级语义契约位 + `aic_net_set_authority_health` 失效降级 + delay 语义定义）；ss-sim 分级裁定算法落地（带失效降级的两步门控，设计注记：[doc/AICU-SS-分级裁定算法设计注记-2026-10-18.md](doc/AICU-SS-分级裁定算法设计注记-2026-10-18.md)）；cert T7 由 SKIP 转候选判据**四判据实测 PASS**（物理面 + 放行面 + 误报面反向 + 漏报面反向）；单测 230/230（`test_aic_net_arbitration` 六例）；宪法 annotated tag `v0.6` → f91067c。修宪案与终审结论见协作文档链（C6 扩展） |
@@ -549,7 +569,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: 1. Which semantics unifies the three check_spike implementations (F1). 2. The form of the T5d criterion (F2). 3. Whether the constitution adopts "reset_level is only the post-spike instantaneous reset value" (F3). 4. Whether connection primitives get an implementation or are deprecated (F4). 5. Whether hysteresis is completed or removed (F12). 6. The minimal compliance set of mechanisms A/B/C (F12) (whether the all-zero legacy exit is allowed). 7. The numerical value of the T5b noise criterion (depends on Batch A data). 8. Whether T7/T8 enter v0.5 (tomato-light anchor).`
 
-计划全貌与组织五仓分层详见 [doc/ORG_EVOLUTION_PLAN-2026-10-17.md](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)；给协作者（含其他 AI）的独立状态交接文档见 [doc/AICU-SS-AI协作指南-2026-10-17.md](doc/AICU-SS-AI协作指南-2026-10-17.md)。
+计划全貌与组织五仓分层详见 [doc/ORG_EVOLUTION_PLAN-2026-10-17.md](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)；给协作者（含其他 AI）的独立状态交接文档见 [doc/AICU-SS-AI协作指南-2026-10-17.md](doc/AICU-SS-AI协作指南-2026-10-17.md)。**组织仓库已扩至 7 个**（新增 TheTomatoLight4Wechat / aicu-ss-ref-tarski / Watchdog4heart-BT 转正后重登记），现行组织级入口为 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)（含 7 仓关系、任务全景、协作约定、开发队列，取代 2026-10-17 五仓版组织计划）。
+
+`| EN: For the full plan and five-repository organization layering (2026-10-17, now superseded — the organization has grown to seven repos), see doc/ORG_EVOLUTION_PLAN-2026-10-17.md; for the standalone status handoff for collaborators (including other AIs), see doc/AICU-SS-AI协作指南-2026-10-17.md. The current organization-level entry point is doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md (seven-repo relationships, task panorama, collaboration conventions, development queue).`
 
 `| EN: For the full plan and five-repository organization layering, see doc/ORG_EVOLUTION_PLAN-2026-10-17.md; for the standalone status handoff document for collaborators (including other AIs), see doc/AICU-SS-AI协作指南-2026-10-17.md.`
 
