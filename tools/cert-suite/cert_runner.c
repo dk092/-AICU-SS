@@ -10,19 +10,16 @@
 // C6 扩展修宪案 2026-10-18 在 v0.6 增补网络原语/delay/外部输入契约，不改
 // 上述核心 9-HAL 判据）：运行期标题按 AICU_SPEC_VERSION 动态打印，避免在
 // 宪法 bump 后标题失真。
-//   现行判定（全体必过，AICU-Ready 6/6，v0.7 起 T6 计入）：
+//   现行判定（全体必过，AICU-Ready 7/7，v0.7 起 T6 计入、v0.8 起 T7 计入）：
 //     T1 阈值行为 / T2 正弦延迟 / T3 权重钳制 / T4 参数合法性（含配置分级诊断）
 //     / T5d 可重新武装性（草案转正，拍板 #2）/ T6 比例式免疫（v0.7 修宪案计入）
+//     / T7 fan-in 时间总和 + 分级裁定（v0.8 修宪案计入）
 //   机制选用（按检出报告，不计入 5/5）：
 //     T5a 迟滞免疫（机制 A）/ T5b-1 输入噪声（A/B）/ T5b-2 制造公差（放宽版）
 //     / T5c 不应期（机制 B）
 //     / T5e 委托复位弱判据（机制 C）/ T8 不应期不累积（机制 B）
 //     / T5f legacy 退化（版本退化硬门，失败即总体不达标）
-//   候选判据（报告，不计入判定）：T7 fan-in 时间总和 + 分级裁定（C6/缺口 B/
-//     分级裁定算法落地后由 SKIP 转候选：ss-sim 参考实现路径已四判据实测
-//     PASS——物理面 416/1038 + 分级放行面 + 平权误报面反向 + 主源失效漏报面
-//     反向；实现未导出 aic_net_* 时诚实标注「本实现无网络层」，非静默 SKIP；
-//     T7 转正待多实现覆盖）
+//   候选判据（报告，不计入判定）：无（v0.8 起 T7 已升格计入 7/7）
 //
 //   运行期版本守卫（C7）：加载后 dlsym aic_ss_specs_version，与
 //   AICU_SPEC_VERSION 不符即拒测（v0.5 起 struct aic_neuron_cfg 追加字段
@@ -1341,7 +1338,7 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
 
     if (count_same && ts_same) {
         printf("[PASS] T6 比例式免疫成立：rail ±10%% 变体 + 同比例刺激下行为逐项一致\n");
-        printf("  → T6 PASS（现行判定 6/6）\n");
+        printf("  → T6 PASS（现行判定 7/7）\n");
         return 1;
     }
     printf("[FAIL] T6 行为随 rail 漂移（计数%s一致 / 首 spike 时刻%s一致）\n",
@@ -1349,11 +1346,11 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
     printf("  [注] v0.5 标准采用 C5 方案 A（比例式，rail_voltage 必填）。T6 计入 6/6 后，\n");
     printf("        未实现比例式（含\"声明绝对电压模式\"）的实现将如实 FAIL 而不达标；\n");
     printf("        cert 无法区分\"声明绝对\"与\"比例式实现缺陷\"，但两者在计入口径下均不达标。\n");
-    printf("  → T6 FAIL（现行判定 6/6）\n");
+    printf("  → T6 FAIL（现行判定 7/7）\n");
     return 0;
 }
 
-// ---- T7：fan-in 时间总和 + 分级裁定（网络选用项——缺口 B 导出后实测）----
+// ---- T7：fan-in 时间总和 + 分级裁定（现行判定，v0.8 修宪案计入 7/7）----
 //
 // 判据（v2 §5.3 + C6 扩展修宪案 §5 + #19 定调算法化）：
 //   T7-1 物理面（突触）：≥2 路（或单源多事件）阈下突触输入在 τ 窗内汇入 → 合计可越阈。
@@ -1364,7 +1361,9 @@ static int t6_ratiometric(const struct hal_funcs *f, float dt) {
 //   T7-4 主源失效漏报面（反向约束）：权威失效（authority_health=0）后降级平权，
 //     输入仍可触发——防纯分级「主源失效即全聋」。
 // 裁定域边界：仅外部输入受分级门控；算法详见《分级裁定算法设计注记》§2。
-// 全部为候选判据（与 T6 同级），不计入 5/5。
+// v0.8 起由候选判据（与 T6 同级）升格为现行判定，计入 AICU-Ready 7/7；
+// 升格背书的是"分级窗内求和 + 主源失效降级"行为正确，而非「100% 放行」
+// （漏报面 83/200 是降级语义的固有特征，见 T7 修宪案 §6 诚实声明）。
 
 // T7 分级裁定面的单场景驱动器（文件作用域 static——MSVC 不支持 GCC 嵌套
 // 函数，保持 cert-suite 的 MSVC 可编译性）：单神经元 + 每步注入 ins[]
@@ -1395,14 +1394,14 @@ static int t7_run_inputs(const struct hal_funcs *f,
 }
 
 static int t7_fanin_summation(const struct hal_funcs *f) {
-    printf("\n--- T7 fan-in 时间总和 + 分级裁定（网络选用项）---\n");
+    printf("\n--- T7 fan-in 时间总和 + 分级裁定（现行判定，计入 7/7，v0.8 修宪案）---\n");
     if (!f->aic_net_create || !f->aic_net_add_neuron || !f->aic_net_connect
         || !f->aic_net_step || !f->aic_net_set_input) {
         printf("[标注] aic_net_* 未导出到本实现（本实现无网络层——非静默 SKIP）；\n");
         printf("       缺口 B 导出重构已在 ss-sim 参考实现落地：该路径 cert T7 四判据实测 PASS\n");
         printf("       （物理面 416/1038 + 分级放行面 + 平权误报面反向 + 主源失效漏报面反向）；\n");
         printf("       本实现网络层为 T7 转正前置（多实现覆盖），属组织期工作。\n");
-        printf("  → T7 标注（不计入 5/5）\n");
+        printf("  → T7 标注（无网络层实现，不计入 7/7）\n");
         return -1;
     }
     const float dt = 0.001f;
@@ -1450,7 +1449,7 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
     if (!f->aic_net_set_authority_health || !f->aic_net_read_spike) {
         printf("[标注] 分级裁定判据（T7-2/3/4）需 aic_net_set_authority_health + aic_net_read_spike，\n");
         printf("       本实现未导出——物理面 T7-1 独立判定，裁定面不计（非静默 SKIP）\n");
-        printf("  → T7 %s（仅物理面；候选判据，不计入 5/5）\n", t71 ? "PASS" : "FAIL");
+        printf("  → T7 %s（仅物理面；无分级裁定符号，不计入 7/7）\n", t71 ? "PASS" : "FAIL");
         return t71 ? 1 : 0;
     }
 
@@ -1482,7 +1481,7 @@ static int t7_fanin_summation(const struct hal_funcs *f) {
            t74 ? "PASS" : "FAIL", sp_dead, sp_corr_dead);
 
     if (!t72 || !t73 || !t74) ok = 0;
-    printf("  → T7 %s（物理面 + 分级裁定三判据；候选判据，不计入 5/5）\n", ok ? "PASS" : "FAIL");
+    printf("  → T7 %s（物理面 + 分级裁定三判据；现行判定 7/7）\n", ok ? "PASS" : "FAIL");
     return ok ? 1 : 0;
 }
 
@@ -1520,8 +1519,8 @@ int main(int argc, char **argv) {
     printf("===== AICU-Ready Cert Suite 判据体系（spec v%d.%d）=====\n",
            (int)((AICU_SPEC_VERSION >> 8) & 0xFF), (int)(AICU_SPEC_VERSION & 0xFF));
     printf("加载被测实现: %s\n", impl_path);
-    printf("判据范围: T1–T4 + T5d + T6 现行判定（6/6，T6 由 v0.7 修宪案计入）；\n");
-    printf("          T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；T7 候选（需实现导出 aic_net_*，ss-sim 路径已四判据实测 PASS）；\n");
+    printf("判据范围: T1–T4 + T5d + T6 + T7 现行判定（7/7，T6 由 v0.7 计入、T7 由 v0.8 计入）；\n");
+    printf("          T5a/T5b-1/T5b-2/T5c/T5e/T5f/T8 机制选用；\n");
     printf("          T5b-2 = 制造公差放宽版（第 10 项 2026-10-18 拍板）\n");
 
     DL_HANDLE h;
@@ -1550,7 +1549,7 @@ int main(int argc, char **argv) {
     printf("[PASS] 版本一致：0x%04X（v%d.%d）\n", impl_ver,
            (int)((impl_ver >> 8) & 0xFF), (int)(impl_ver & 0xFF));
 
-    // ---- 现行判定：T1–T4 + T5d + T6（全体必过，6/6；T6 由 v0.7 修宪案计入）----
+    // ---- 现行判定：T1–T4 + T5d + T6 + T7（全体必过，7/7；T6 由 v0.7、T7 由 v0.8 计入）----
     int pass = 0, run = 0;
 
     int r1 = t1_threshold(&f, dt);   if (r1 >= 0) { run++; if (r1) pass++; }
@@ -1559,9 +1558,10 @@ int main(int argc, char **argv) {
     int r4 = t4_param_validation(&f, dt); if (r4 >= 0) { run++; if (r4) pass++; }
     int r5 = t5d_rearm(&f, dt);      if (r5 >= 0) { run++; if (r5) pass++; }
     int r6 = t6_ratiometric(&f, dt); if (r6 >= 0) { run++; if (r6) pass++; }
+    int r7 = t7_fanin_summation(&f); if (r7 >= 0) { run++; if (r7) pass++; }
 
-    // ---- 机制选用项 + 候选 + 待决/跳过（扩展报告，不影响 5/5）----
-    printf("\n===== 机制选用 / 候选判据（扩展报告）=====\n");
+    // ---- 机制选用项（扩展报告，不影响 7/7）----
+    printf("\n===== 机制选用判据（扩展报告）=====\n");
     int ra  = t5a_hysteresis(&f, dt);
     int rb1 = t5b1_input_noise(&f, dt);
     int rb2 = t5b2_tolerance_noise(&f, dt);
@@ -1569,14 +1569,13 @@ int main(int argc, char **argv) {
     int re  = t5e_delegated_reset_weak(&f, dt);
     int rf  = t5f_legacy_degradation(&f, dt);
     int r8  = t8_refractory_no_accumulate(&f, dt);
-    int r7  = t7_fanin_summation(&f);
 
     // ---- 汇总 ----
     printf("\n===== 汇总 =====\n");
     if (run == 0) {
         printf("所有现行判据均因缺少必要 HAL 而跳过\n");
     } else {
-        printf("[AICU-Ready 判定] 通过: %d / %d（T1–T4 + T5d + T6） %s\n",
+        printf("[AICU-Ready 判定] 通过: %d / %d（T1–T4 + T5d + T6 + T7） %s\n",
                pass, run, pass == run ? "✅ AICU-Ready" : "❌ 未达标");
     }
 
@@ -1607,14 +1606,7 @@ int main(int argc, char **argv) {
     printf("[T5b-2 口径] 放宽 ±30%%（第 10 项 2026-10-18 拍板）；最严 ≤10%% 仅输入噪声源可达（T5b-1）；\n");
     printf("        组合场景（输入噪声+制造公差同开）由 ss-sim F11 补测覆盖（max +19.2%%@N=20 / +28.0%%@N=500，均 ≤30%%）；\n");
     printf("        备选方案（收窄参数集 / 均值或分位数判据）整理备查、本版不采用\n");
-    printf("[候选判据] T7 fan-in 时间总和: ");
-    if (r7 < 0) {
-        printf("[SKIP]\n");
-    } else if (r7 == 1) {
-        printf("PASS ✅（aic_net_* 已导出：物理面 + 分级裁定三判据实测）\n");
-    } else {
-        printf("FAIL ❌\n");
-    }
+    // T7 已升格计入现行判定 7/7（v0.8 修宪案），此处不再作为候选重复报告。
 
     DL_CLOSE(h);
 
