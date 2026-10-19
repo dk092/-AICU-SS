@@ -326,12 +326,13 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | 层 | 内容 | 跨域共享？ |
 |---|---|---|
-| 逻辑层 | 工作域声明 / 分级判决 / 确定性解除 / 记录格式 / 回放基准 | ❌ 各域自有 |
+| 逻辑层 | 工作域声明 / 分级判决 / 确定性解除 / 回放基准 | ❌ 各域自有 |
+| 见证内核（v0.9 宪法规范域）| 记录封套技术层：固定头 + 链式哈希 + 锚点 + 算力归因（域中立，不定义 payload）| ✅ 共享（specs/aicu_witness_record.h）|
 | 技术层 | bus / 直接写入封印节点 / 链式哈希 / 反射弧 | ✅ 共享 |
 
 `| EN: Logic layer: domain declaration / graded verdict / deterministic release / record format / replay baseline — domain-specific. Technical layer: bus / direct write to sealing node / chained hash / reflex arc — shared.`
 
-> **记录格式细分（2026-10-19，方向 A 草案）**：表中"记录格式 ❌ 各域自有"指**应用层 payload 语义**各域自有；其**技术层封套**（固定头 + 链式哈希 + 锚点 + 算力归因骨架）已由《记录格式规范草案（方向 A）》升为**共享**，不违反域中立。草案走线二拍板后再论是否升 `specs/`。
+> **记录格式细分（2026-10-19，方向 A 升 specs）**：表中逻辑层"记录格式 ❌ 各域自有"现细分为——**应用层 payload 语义**仍各域自有；**技术层封套**（固定头 + 链式哈希 + 锚点 + 算力归因骨架）已由方向 A 草案升 `specs/` 为正式见证内核记录层（`specs/aicu_witness_record.h`，v0.9），域中立，不违反域中立。
 
 **见证内核三层**（各域参考实现的公共内核）：
 
@@ -343,7 +344,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Record layer: seal at the moment of data creation, append-only (appending = detectable pollution, modification = undetectable tampering). Verdict layer: verdicts sink to the physical layer / complete within the node; the bus only carries formed results. Annual-inspection layer: replay baseline + precision chain + seal integrity; the forensics port IS the inspection port (append-only + challenge-response separation).`
 
-> **方向 A 落地（2026-10-19）**：见证内核记录层的字段级规范已起草——[《记录格式规范草案（方向 A）》](doc/AICU-SS-记录格式规范草案-方向A-2026-10-19.md)，覆盖固定头 / 判决核状态快照 / 算力归因 / 链式哈希 / 锚点，域中立（仅共享封套骨架、不定义 payload）。草案态，走线二拍板后论是否升 `specs/`。解锁 bizflow T6 / cane M3 / watchdog S1 / 方向 B。
+> **方向 A 升 specs（2026-10-19，v0.9）**：见证内核记录层已由 doc 草案升 `specs/` 为正式规范域——[《记录格式规范草案（方向 A）》](doc/AICU-SS-记录格式规范草案-方向A-2026-10-19.md) 字段级定义已形式化为 `specs/aicu_witness_record.h`（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立（仅共享封套骨架、不定义 payload），不改现有头文件、零回归（cert 7/7 / 单测 310/310 不变）。解锁 bizflow T6 / cane M3 / watchdog S1 / 方向 B 的封套对齐依据。修宪案：[doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md](doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md)。
 
 ***
 
@@ -415,6 +416,15 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 - **v0.6（当前，2026-10-18 晚落地）**：宪法扩展——`aicu_neuron_net.h` 升 v0.6（`aic_net_input` 外部输入通道 + `priority`/`source_id` 分级语义契约位 + `aic_net_set_authority_health` 失效降级 + delay 语义定义）；ss-sim 参考实现分级裁定算法（带失效降级的两步门控）；cert T7 候选判据**四判据实测 PASS**（物理面 416/1038 + 放行面 83/200 + 误报面反向 0 + 漏报面反向 83/200）；单测 230/230；当晚 `firmware/ss-balance-v1` 网络层第二实现落地，cert T7 **双路径对拍数字逐位一致**；修复 Windows DLL 导出缺口（诊断读回补 `AIC_EXPORT`，CI 导出检查改查导出表）。
 
   `| EN: v0.6 (Current, landed 2026-10-18 evening): Constitution extension — aicu_neuron_net.h upgraded to v0.6 (aic_net_input external-input channel + priority/source_id arbitration contract slots + aic_net_set_authority_health degraded-fallback + delay semantics); ss-sim reference implementation of the arbitration algorithm (two-pass gating with degraded fallback); cert T7 candidate criteria four-criteria measured PASS (physical 416/1038 + pass-face 83/200 + false-positive reverse 0 + miss-face reverse 83/200); 230/230 unit tests; firmware/ss-balance-v1 network-layer second implementation landed the same evening with cert T7 dual-path cross-check numbers bit-identical; Windows DLL export gap fixed (diagnostic read-backs given AIC_EXPORT, CI export check moved to the export table).`
+- **v0.7（2026-10-19 落地）**：宪法级认证口径变更——T6 比例式免疫由候选升格为现行判定 → AICU-Ready 5/5→6/6（T1–T4 + T5d + T6，T7 留候选）；`specs/` 四头文件不变（认证口径变更非契约变更）；新 annotated tag `v0.7`。见 S14。
+
+  `| EN: v0.7 (landed 2026-10-19): Constitution-level certification caliber change — T6 ratiometric immunity promoted from candidate to current verdict → AICU-Ready 5/5→6/6; specs/ headers unchanged; new annotated tag v0.7. See S14.`
+- **v0.8（2026-10-19 落地）**：宪法级认证口径变更——T7 fan-in 时间总和 + 分级裁定由候选升格为现行判定 → AICU-Ready 6/6→7/7（T1–T4 + T5d + T6 + T7）；`specs/` 四头文件不变；背书含义：分级窗内求和 + 主源失效降级行为正确，非「100% 放行」；新 annotated tag `v0.8`。见 S15。
+
+  `| EN: v0.8 (landed 2026-10-19): Constitution-level certification caliber change — T7 fan-in temporal summation + graded arbitration promoted → AICU-Ready 6/6→7/7; specs/ headers unchanged; backing meaning clarified; new annotated tag v0.8. See S15.`
+- **v0.9（2026-10-19 落地）**：宪法级规范域扩展——方向 A 升 specs，见证链「记录封套」由 doc 草案升 `specs/aicu_witness_record.h` 为正式规范域（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立、不改现有头文件、零回归；触发条件 bizflow T6 + cane T6 ≥两域对齐已满足；新 annotated tag `v0.9`。见 S17。
+
+  `| EN: v0.9 (landed 2026-10-19): Constitution-level specification-domain extension — Direction A promoted to specs; the witness-chain "record envelope" elevated from doc draft to specs/aicu_witness_record.h (envelope header + neuron-state field layout + compute attribution + chained-hash layout + anchor), domain-neutral, no change to existing headers, zero regression; trigger (bizflow T6 + cane T6 ≥ two domains aligned) met; new annotated tag v0.9. See S17.`
 - **v1.0**：与国内主流芯片设计厂商合作，推出首批原生支持 AICU-SS 标准的商用芯片。
 
   `| EN: v1.0: Collaborate with major domestic chip design manufacturers to launch the first batch of commercial chips natively supporting the AICU-SS standard.`
@@ -487,8 +497,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 |---|------|------|------|
 | S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 晚更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 7/7 / 单测 310/310 / 固件 cert 7/7 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量 + DLL 导出表核对；态①无宏必须失败作为 `__imp_*` 陷阱回归防线；2026-10-18 晚修正：DLL 导出检查由符号表（`objdump -t`，恒真盲区）改查导出表，并补固件 DLL 的 `aic_net_*` 导出核对） |
 | S14 | **T6 计入认证修宪案（v0.7 宪法级口径变更）** | ✅ **2026-10-19 完成** | T6 比例式免疫由候选升格为现行判定 → AICU-Ready 5/5→6/6（T1–T4 + T5d + T6，T7 留候选）；用户终审签字后实施：`cert_runner.c` 现行判定区移入 T6、caliber 5/5→6/6、双实现（ss-sim + firmware）实跑 6/6 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；新 annotated tag `v0.7`；修宪案：[doc/AICU-SS-T6计入认证修宪案-2026-10-19.md](doc/AICU-SS-T6计入认证修宪案-2026-10-19.md) |
-| S15 | **T7 计入认证修宪案（v0.8 宪法级口径变更）** | 🔶 已落地待终审（打 v0.8） | T7 fan-in 时间总和 + 分级裁定由候选升格为现行判定 → AICU-Ready 6/6→7/7（T1–T4 + T5d + T6 + T7）；用户授权「先 T7」后实施：`cert_runner.c` 现行判定区移入 T7、caliber 6/6→7/7、双实现（ss-sim + firmware）实跑 7/7 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；背书含义澄清：分级窗内求和 + 主源失效降级行为正确，非「100% 放行」（漏报面 83/200 为降级固有特征）；新 annotated tag `v0.8` 待用户终审签字后打；修宪案：[doc/AICU-SS-T7计入认证修宪案-2026-10-19.md](doc/AICU-SS-T7计入认证修宪案-2026-10-19.md) |
+| S15 | **T7 计入认证修宪案（v0.8 宪法级口径变更）** | ✅ **2026-10-19 完成** | T7 fan-in 时间总和 + 分级裁定由候选升格为现行判定 → AICU-Ready 6/6→7/7（T1–T4 + T5d + T6 + T7）；用户授权「先 T7」、终审签字「通过」并授权后续免审批后实施：`cert_runner.c` 现行判定区移入 T7、caliber 6/6→7/7、双实现（ss-sim + firmware）实跑 7/7 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；背书含义澄清：分级窗内求和 + 主源失效降级行为正确，非「100% 放行」（漏报面 83/200 为降级固有特征）；annotated tag `v0.8`（21588a3）已打并推送；修宪案：[doc/AICU-SS-T7计入认证修宪案-2026-10-19.md](doc/AICU-SS-T7计入认证修宪案-2026-10-19.md) |
 | S16 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
+| S17 | **方向 A 升 specs 修宪案（v0.9 宪法级规范域扩展）** | ✅ **2026-10-19 完成（用户免审批授权）** | 见证链「记录封套」由 doc 草案升 `specs/` 为正式规范域：`specs/aicu_witness_record.h` 新增（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立（仅共享封套骨架、不定义 payload），不改现有头文件、零回归（cert 7/7 / 单测 310/310 不变）；触发条件 bizflow T6 + cane T6 ≥两域对齐已满足（watchdog S1 待定）；annotated tag `v0.9` 已打并推送；修宪案：[doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md](doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md) |
 
 ***
 
