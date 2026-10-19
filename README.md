@@ -331,6 +331,8 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Logic layer: domain declaration / graded verdict / deterministic release / record format / replay baseline — domain-specific. Technical layer: bus / direct write to sealing node / chained hash / reflex arc — shared.`
 
+> **记录格式细分（2026-10-19，方向 A 草案）**：表中"记录格式 ❌ 各域自有"指**应用层 payload 语义**各域自有；其**技术层封套**（固定头 + 链式哈希 + 锚点 + 算力归因骨架）已由《记录格式规范草案（方向 A）》升为**共享**，不违反域中立。草案走线二拍板后再论是否升 `specs/`。
+
 **见证内核三层**（各域参考实现的公共内核）：
 
 `| EN: Witness Kernel, three layers (the common kernel of every domain's reference implementation):`
@@ -340,6 +342,8 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 3. **年检层**：回放基准 + 精度链 + 封印完整性；取证口 = 年检口（append-only + 挑战响应分权）。
 
 `| EN: Record layer: seal at the moment of data creation, append-only (appending = detectable pollution, modification = undetectable tampering). Verdict layer: verdicts sink to the physical layer / complete within the node; the bus only carries formed results. Annual-inspection layer: replay baseline + precision chain + seal integrity; the forensics port IS the inspection port (append-only + challenge-response separation).`
+
+> **方向 A 落地（2026-10-19）**：见证内核记录层的字段级规范已起草——[《记录格式规范草案（方向 A）》](doc/AICU-SS-记录格式规范草案-方向A-2026-10-19.md)，覆盖固定头 / 判决核状态快照 / 算力归因 / 链式哈希 / 锚点，域中立（仅共享封套骨架、不定义 payload）。草案态，走线二拍板后论是否升 `specs/`。解锁 bizflow T6 / cane M3 / watchdog S1 / 方向 B。
 
 ***
 
