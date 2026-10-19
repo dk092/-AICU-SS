@@ -3,6 +3,8 @@
 // 方案：直接 include 源码文件（无 gcc 环境下的单文件链接方案）。
 // 这样测试和被测代码编译在同一个 .o 里，extern 声明自然解析。
 // 注意：ss_neuron.c / ss_synapse.c 里的 AIC_EXPORT 宏在非 DLL 构建下为空，不影响。
+// （_POSIX_C_SOURCE 已由 Makefile CFLAGS 全局定义，使 clock_gettime 可用。）
+
 
 // 先定义 AIC_BUILD_DLL 的反向——我们不构建动态库，所以让 AIC_EXPORT 为空
 // （aicu_export.h 在没定义 AIC_BUILD_DLL 时是 __declspec(dllimport)，
@@ -19,6 +21,7 @@
 #include "../ss_net.c"      // 网络引擎层（引用上面 ops，不重编 .c）
 #include "../ss_ringbuf.c"
 #include "../ss_sleep.c"    // 睡眠分期最小原型（S12 剩余项；同 TU 拿 ss_net_run）
+#include "../ss_bus_dma.c"   // aicu-bus DMA 直写模拟（S10；复用 ss_ringbuf）
 
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
 // 注意：必须与实现源码编入同一个翻译单元——test_framework.h 的通过/失败
@@ -34,6 +37,7 @@
 #include "test_fanin.c"
 #include "test_v05.c"
 #include "test_sleep.c"
+#include "test_bus_dma.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -48,6 +52,7 @@ int main(void) {
     test_fanin_all();
     test_v05_all();
     test_sleep_all();
+    test_bus_dma_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);

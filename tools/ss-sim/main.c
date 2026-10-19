@@ -33,6 +33,7 @@
 #include "ss_noise.h"
 #include "ss_fanin.h"
 #include "ss_sleep.h"
+#include "ss_bus_dma.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -193,6 +194,13 @@ typedef struct {
     // ---- 睡眠分期最小原型（非宪法，--sleep-staging，S12 剩余项）----
     int         sleep_enable;        // 1 = 启用睡眠分期原型实验
     int         sleep_seed;          // LCG 种子（默认 42，固定可复现）
+
+    // ---- aicu-bus DMA 直写模拟（非宪法，--bus-dma，S10）----
+    int         bus_dma_enable;      // 1 = 启用 aicu-bus DMA 直写模拟
+    int         bus_dma_count;       // 生成 spike 数（默认 2000）
+    double      bus_dma_rate;        // 泊松到达率 Hz（默认 100）
+    int         bus_dma_channel;     // 通道 0~7（默认 0）
+    int         bus_dma_seed;        // LCG 种子（默认 42，固定可复现）
 } cli_args_t;
 
 // mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
@@ -228,6 +236,11 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
     a->fanin_mode          = 1;   // 默认跑窗扫描（信息量最大）
     a->sleep_enable        = 0;
     a->sleep_seed          = 42;
+    a->bus_dma_enable      = 0;
+    a->bus_dma_count       = 2000;
+    a->bus_dma_rate        = 100.0;
+    a->bus_dma_channel     = 0;
+    a->bus_dma_seed        = 42;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -304,6 +317,16 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->mode = MODE_SLEEP;
         } else if (strcmp(p, "--sleep-seed") == 0 && i + 1 < argc) {
             a->sleep_seed = atoi(argv[++i]);
+        } else if (strcmp(p, "--bus-dma") == 0) {
+            a->bus_dma_enable = 1;
+        } else if (strcmp(p, "--bus-dma-count") == 0 && i + 1 < argc) {
+            a->bus_dma_count = atoi(argv[++i]);
+        } else if (strcmp(p, "--bus-dma-rate") == 0 && i + 1 < argc) {
+            a->bus_dma_rate = (double)atof(argv[++i]);
+        } else if (strcmp(p, "--bus-dma-channel") == 0 && i + 1 < argc) {
+            a->bus_dma_channel = atoi(argv[++i]);
+        } else if (strcmp(p, "--bus-dma-seed") == 0 && i + 1 < argc) {
+            a->bus_dma_seed = atoi(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -358,6 +381,13 @@ static void print_help(void) {
     printf("  --sleep-staging               启用：4 特征通道 → 3 状态单元（Wake/NREM/REM）\n");
     printf("                               30s epoch argmax 判定；退出码 0 = 标注 epoch 全对\n");
     printf("  --sleep-seed <int>            LCG 随机种子（缺省 42，固定可复现）\n");
+    printf("\naicu-bus DMA 直写模拟（非宪法扩展，S10；复用 ss_ringbuf，内存替代 NOR Flash）：\n");
+    printf("  --bus-dma                     启用：神经元 spike → 高精度锁存 → 虚拟 DMA 直写环形缓冲\n");
+    printf("                                 测量锁存→提交延迟，校验写入完整性/顺序/可复现\n");
+    printf("  --bus-dma-count <n>            生成 spike 数（缺省 2000）\n");
+    printf("  --bus-dma-rate <Hz>            泊松到达率（缺省 100）\n");
+    printf("  --bus-dma-channel <0-7>        写入通道（缺省 0）\n");
+    printf("  --bus-dma-seed <int>           LCG 随机种子（缺省 42，固定可复现）\n");
 }
 
 // ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
@@ -731,6 +761,20 @@ int main(int argc, char **argv) {
         ss_sleep_cfg_default(&sc);
         sc.seed = (unsigned int)args.sleep_seed;
         return ss_sleep_cli(&sc);
+    }
+
+    // --- 0'''. aicu-bus DMA 直写模拟（自包含，非宪法，S10）---
+    if (args.bus_dma_enable) {
+        ss_bus_dma_cfg_t bc = {
+            .count      = args.bus_dma_count > 0 ? args.bus_dma_count : 2000,
+            .rate_hz    = args.bus_dma_rate > 0.0 ? args.bus_dma_rate : 100.0,
+            .channel    = (args.bus_dma_channel >= 0 && args.bus_dma_channel <= 7)
+                          ? args.bus_dma_channel : 0,
+            .voltage_mv = 2800,   // 2.8V（膜电位触发参考）
+            .seed       = (unsigned int)args.bus_dma_seed,
+            .verbose    = 0,
+        };
+        return ss_bus_dma_cli(&bc) == 0 ? 0 : 1;
     }
 
     // --- 1. 加载网络 ---

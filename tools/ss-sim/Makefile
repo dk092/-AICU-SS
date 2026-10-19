@@ -17,7 +17,7 @@
 #     mingw32-make（OS=Windows_NT 分支见下）；MSVC 未经充分验证。
 
 CC      ?= gcc
-CFLAGS  := -std=c99 -Wall -Wextra -O2
+CFLAGS  := -std=c99 -Wall -Wextra -O2 -D_POSIX_C_SOURCE=199309L
 INCLUDES := -I ../../specs
 
 # Windows 静态链接出口（C10）：aicu_export.h 三态分支——-DAIC_STATIC 让
@@ -39,7 +39,7 @@ endif
 
 # ---- 源文件 ----
 HAL_SRCS  := ss_neuron.c ss_synapse.c
-APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_sleep.c
+APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_sleep.c ss_bus_dma.c
 NET_SRCS  := ss_net.c                     # 网络引擎层（缺口 B 后随动态库导出）
 CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 
