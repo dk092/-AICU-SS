@@ -466,9 +466,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: S9–S12: Boundary Validation (third priority, feeds into v0.5 constitution)`
 
-> **口径说明（2026-10-18）**：表中 S2–S9 各行的 `cert 4/4` / `单测 150→158` 为**当时口径的历史完成记录**，不回改；现行口径为 **cert 5/5**（v0.5 判据体系，T5d 转正）+ **单测 310/310**（v0.5 机制三件套并入 + C6 扩展分级裁定六例 + 睡眠分期最小原型 80 断言），见 S12 / S12++ 行与 [docs/BUILD_CONVENTIONS.md](docs/BUILD_CONVENTIONS.md) 冒烟矩阵。
+> **口径说明（2026-10-18）**：表中 S2–S9 各行的 `cert 4/4` / `单测 150→158` 为**当时口径的历史完成记录**，不回改；现行口径为 **cert 6/6**（v0.7 判据体系，T1–T4 + T5d + T6，T6 计入、T7 留候选）+ **单测 310/310**（v0.5 机制三件套并入 + C6 扩展分级裁定六例 + 睡眠分期最小原型 80 断言），见 S12 / S12++ 行与 [docs/BUILD_CONVENTIONS.md](docs/BUILD_CONVENTIONS.md) 冒烟矩阵。
 >
-> `| EN: Note (2026-10-18): the cert 4/4 and unit-test 150→158 figures in S2–S9 are historical records of the then-current criteria, not retroactively edited; the current criteria are cert 5/5 (v0.5 system, T5d promoted) and 310/310 unit tests (v0.5 mechanism trio + C6 arbitration cases + sleep-staging prototype's 80 assertions) — see rows S12 / S12++ and the smoke matrix in docs/BUILD_CONVENTIONS.md.`
+> `| EN: Note (2026-10-18): the cert 4/4 and unit-test 150→158 figures in S2–S9 are historical records of the then-current criteria, not retroactively edited; the current criteria are cert 6/6 (v0.7 system, T6 promoted; T7 candidate) and 310/310 unit tests (v0.5 mechanism trio + C6 arbitration cases + sleep-staging prototype's 80 assertions) — see rows S12 / S12++ and the smoke matrix in docs/BUILD_CONVENTIONS.md.`
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
@@ -485,8 +485,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 晚更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 5/5 / 单测 310/310 / 固件 cert 5/5 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量 + DLL 导出表核对；态①无宏必须失败作为 `__imp_*` 陷阱回归防线；2026-10-18 晚修正：DLL 导出检查由符号表（`objdump -t`，恒真盲区）改查导出表，并补固件 DLL 的 `aic_net_*` 导出核对） |
-| S14 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
+| S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 晚更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 6/6 / 单测 310/310 / 固件 cert 6/6 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量 + DLL 导出表核对；态①无宏必须失败作为 `__imp_*` 陷阱回归防线；2026-10-18 晚修正：DLL 导出检查由符号表（`objdump -t`，恒真盲区）改查导出表，并补固件 DLL 的 `aic_net_*` 导出核对） |
+| S14 | **T6 计入认证修宪案（v0.7 宪法级口径变更）** | ✅ **2026-10-19 完成** | T6 比例式免疫由候选升格为现行判定 → AICU-Ready 5/5→6/6（T1–T4 + T5d + T6，T7 留候选）；用户终审签字后实施：`cert_runner.c` 现行判定区移入 T6、caliber 5/5→6/6、双实现（ss-sim + firmware）实跑 6/6 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；新 annotated tag `v0.7`；修宪案：[doc/AICU-SS-T6计入认证修宪案-2026-10-19.md](doc/AICU-SS-T6计入认证修宪案-2026-10-19.md) |
+| S15 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
 
 ***
 
