@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # tools/kicad-extract/kicad_extract.py
 #
-# KiCad .kicad_sch → AICU-Ready 物理参数提取器
+# KiCad .kicad_sch → AICU-Ready 物理参数提取器（v2，2026-10-19 S11 升级）
 #
 # 定位：从硬件原理图里自动抽出 τ、threshold、reset_level 三个宪法参数，
 # 以及完整元件清单。让 ss-sim 和 cert-suite 可以用同一份 JSON 直接跑通。
@@ -10,11 +10,20 @@
 # 设计约束：
 #   - 仅依赖 Python 3 标准库（re / json / sys / os）
 #   - 不调用 KiCad 的 pcbnew / eeschema Python API（降低安装门槛）
-#   - 启发式匹配，对 ss-balance-v1 等典型 RC 电路足够精确
+#   - 双格式：旧版 (comp ...) + KiCad 20230121+ 新版 (symbol (lib_id ...)) 实例
+#   - 提取策略：语义名（R_leak/C_mem/R_top/R_bottom）优先，大小启发式回退并标注
+#
+# v2 升级记录（S11，对 Tarski-Schematics 验证驱动）：
+#   - 修复 group(1) IndexError（原版任何真实输入即崩）
+#   - 修复单字母单位正则（10nF/7pF/4.7nF 此前全部漏检）
+#   - 新增新版 KiCad 实例解析（跳过 #PWR/#FLG 电源符号）
+#   - 新增语义名配对优先（防 R_top×C_reset 式错配）
+#   - JSON 输出 methods/evidence 追踪；--divider-vcc 指定分压轨压
 #
 # 用法：
 #   python kicad_extract.py hardware/ss-balance-v1/ss-balance-v1.kicad_sch
 #   python kicad_extract.py input.kicad_sch -o aicu_params.json
+#   python kicad_extract.py "Neuron/Current Neuron New.kicad_sch" --divider-vcc 5.0
 #
 # 硬件参考：hardware/ss-balance-v1/BOM.md
 #   τ = R17(100kΩ) × C1(0.1μF) = 10 ms
@@ -41,18 +50,23 @@ _UNIT_MULT = {
 
 
 def parse_value(value_str):
-    """把 KiCad 元件值 "100k" / "0.1u" / "220" 等解析成 (float, unit_char).
+    """把 KiCad 元件值 "100k" / "0.1u" / "10nF" / "4.7nF" / "1M" 等解析成 (float, unit_char).
+    支持单字母（100k）与双字母带单位（10nF / 7pF / 4.7uF）后缀。
     返回 (数值, 数量级字母) 或 None 表示无法解析。
     """
     if not value_str:
         return None
     s = value_str.strip()
-    # 匹配数字部分（可能有小数点）
-    m = re.match(r'^([+-]?\d+\.?\d*)([a-zA-Z]?)$', s)
+    # 匹配数字部分（可能有小数点）+ 可选后缀（1-2 个字母，如 k / nF / uF / M）
+    m = re.match(r'^([+-]?\d+\.?\d*)([a-zA-Z]{1,2})?$', s)
     if not m:
         return None
     num = float(m.group(1))
-    unit = m.group(2) or ''
+    suffix = m.group(2) or ''
+    # 双字母后缀（nF/pF/uF/mF/kF/MF/GF）取首字母为数量级；单字母保持原义
+    unit = suffix[0] if suffix else ''
+    if len(suffix) == 2 and suffix[1] in 'Ff':
+        unit = suffix[0]        # nF→n, pF→p, uF→u, mF→m, kF→k, MF→M
     return num, unit
 
 
@@ -76,8 +90,8 @@ def to_farads(parsed):
 
 # ===== 元件类型判定 =====
 
-def classify_component(ref):
-    """根据 KiCad Reference 前缀判定元件类型。
+def classify_component(ref, lib_id=None):
+    """根据 KiCad Reference 前缀（+ lib_id 符号名）判定元件类型。
     常见前缀：R=电阻 C=电容 L=电感 U=IC Q=MOSFET/晶体管 D=二极管
     """
     if not ref:
@@ -85,7 +99,7 @@ def classify_component(ref):
     prefix = re.match(r'^[A-Za-z]+', ref)
     if not prefix:
         return 'unknown'
-    p = prefix.group(1).upper()
+    p = prefix.group(0).upper()
     mapping = {
         'R': 'resistor',
         'C': 'capacitor',
@@ -96,8 +110,71 @@ def classify_component(ref):
         'LED': 'led',
         'Y': 'crystal',
         'J': 'connector',
+        # 新版 KiCad / 第三方库常见前缀
+        'S': 'synapse',     # Tarski 等突触子符号（S1..Sn，值即权重电阻）
+        'SW': 'switch',
+        'H': 'mechanical',
+        'A': 'module',
+        'IC': 'ic',
     }
-    return mapping.get(p, 'unknown')
+    t = mapping.get(p, 'unknown')
+    # lib_id 符号名辅助判定（如 sub-modules:Neuron → neuron）
+    if lib_id:
+        sym = lib_id.split(':')[-1].lower()
+        if 'neuron' in sym:
+            t = 'neuron'
+        elif 'synapse' in sym:
+            t = 'synapse'
+        elif 'comparator' in sym or 'opamp' in sym or 'op_amp' in sym:
+            t = 'comparator'
+        elif 'resistor' in sym or sym.startswith('r_'):
+            t = 'resistor'
+        elif 'capacitor' in sym or 'cap' in sym:
+            t = 'capacitor'
+    return t
+
+
+# ===== 语义名识别（S11：对 Tarski 等语义化命名电路的精确提取）=====
+#
+# 启发式（最大 R × 最小 C）在语义化命名的电路上会选错元件对
+# （如 Tarski: R_top 8.2M × C_reset 7pF ≠ τ）。语义名优先。
+
+def _has_any(text, keys):
+    t = (text or '').lower()
+    return any(k in t for k in keys)
+
+
+def find_semantic(components, r_keys, c_keys):
+    """按语义键名找 (R, C) 配对。返回 ((r_ref, r_str, ohms), (c_ref, c_str, farads)) 或 None。"""
+    r_hit = next((x for x in components
+                  if x['type'] == 'resistor' and x['value']
+                  and _has_any(x['ref'] + ' ' + str(x['value']), r_keys)), None)
+    c_hit = next((x for x in components
+                  if x['type'] == 'capacitor' and x['value']
+                  and _has_any(x['ref'] + ' ' + str(x['value']), c_keys)), None)
+    if r_hit and c_hit:
+        rp = parse_value(r_hit['value'])
+        cp = parse_value(c_hit['value'])
+        ro, cf = to_ohms(rp), to_farads(cp)
+        if ro and cf:
+            return ((r_hit['ref'], r_hit['value'], ro), (c_hit['ref'], c_hit['value'], cf))
+    return None
+
+
+def find_semantic_pair(components, hi_keys, lo_keys):
+    """按语义键名找分压电阻对 (R_top, R_bottom)。"""
+    hi = next((x for x in components
+               if x['type'] == 'resistor' and x['value']
+               and _has_any(x['ref'] + ' ' + str(x['value']), hi_keys)
+               and not _has_any(x['ref'] + ' ' + str(x['value']), lo_keys)), None)
+    lo = next((x for x in components
+               if x['type'] == 'resistor' and x['value']
+               and _has_any(x['ref'] + ' ' + str(x['value']), lo_keys)), None)
+    if hi and lo and hi['ref'] != lo['ref']:
+        ro_h, ro_l = to_ohms(parse_value(hi['value'])), to_ohms(parse_value(lo['value']))
+        if ro_h and ro_l:
+            return ((hi['ref'], hi['value'], ro_h), (lo['ref'], lo['value'], ro_l))
+    return None
 
 
 # ===== .kicad_sch 解析 =====
@@ -168,18 +245,87 @@ def extract_components(sch_text):
     return components
 
 
+# ===== 新版 KiCad（20230121+，eeschema/pcbnew 生成）实例解析 =====
+#
+# 新版格式元件是带 lib_id 的实例块：
+#   (symbol (lib_id "sub-modules:Synapse") (at ...) ...
+#     (property "Reference" "S1" ...) (property "Value" "10k" ...))
+# 库符号定义区是 (symbol "Name" ...)（无 lib_id），扫描时天然区分。
+# 电源符号 Reference 形如 "#PWR04" / "#FLG0101"，须跳过。
+
+def _match_block(flat, start):
+    """从 start（'(' 处）做括号配对，返回完整块字符串。"""
+    depth = 0
+    i = start
+    in_string = False
+    while i < len(flat):
+        c = flat[i]
+        if c == '"':
+            in_string = not in_string
+        elif not in_string:
+            if c == '(':
+                depth += 1
+            elif c == ')':
+                depth -= 1
+                if depth == 0:
+                    return flat[start:i + 1]
+        i += 1
+    return flat[start:]
+
+
+_SYM_INST_RE = re.compile(r'\(symbol\s+\(lib_id')
+
+
+def extract_components_modern(sch_text):
+    """从新版 .kicad_sch 提取元件实例。返回 [{ref, value, type, lib_id}]。"""
+    flat = sch_text.replace('\r', ' ').replace('\n', ' ')
+    components = []
+    idx = 0
+    while True:
+        m = _SYM_INST_RE.search(flat, idx)
+        if not m:
+            break
+        block = _match_block(flat, m.start())
+        lib = re.match(r'\(symbol\s+\(lib_id\s+"([^"]+)"', block)
+        ref = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', block)
+        val = re.search(r'\(property\s+"Value"\s+"([^"]*)"', block)
+        idx = m.start() + len(block)
+        if not ref:
+            continue
+        r = ref.group(1)
+        if r.startswith('#'):        # 电源/标志符号
+            continue
+        components.append({
+            'ref': r,
+            'value': val.group(1) if val else None,
+            'type': classify_component(r, lib.group(1) if lib else None),
+            'lib_id': lib.group(1) if lib else None,
+        })
+    return components
+
+
 # ===== 物理参数推导 =====
 
 VCC_DEFAULT = 3.3  # 默认 KiCad 板上用 3.3V 供电
 
 
-def derive_params(components, vcc=VCC_DEFAULT):
+def derive_params(components, vcc=VCC_DEFAULT, divider_vcc=None):
     """从元件列表推导 τ、threshold、reset_level。
-    返回 dict：{tau, threshold, reset_level, warnings: [str]}
-    无法推导的字段为 None，并追加一条 warning。
+
+    策略（S11 升级）：**语义名优先，启发式回退**。
+      τ：优先 (R_leak|leak|tau) × (C_mem|mem|membrane|tau) 语义配对；
+          回退最大 R × 最小 C（ss-balance-v1 拓扑启发式）。
+      threshold：优先 (R_top|upper|high) / (R_bottom|lower) 语义分压对；
+          回退最大两电阻分压。分压轨压 divider_vcc 未指定时只输出分压比。
+      reset_level：语义名 reset 相关电路（当前仍缺省 0.0，如实声明）。
+
+    返回 dict：{tau, threshold, threshold_ratio, reset_level, methods, warnings}
+    methods: {'tau': {'method': 'semantic'|'heuristic', 'evidence': str}, ...}
     """
     warnings = []
-    result = {'tau': None, 'threshold': None, 'reset_level': 0.0, 'warnings': warnings}
+    methods = {}
+    result = {'tau': None, 'threshold': None, 'threshold_ratio': None,
+              'reset_level': 0.0, 'methods': methods, 'warnings': warnings}
 
     resistors = []   # [(ref, value_str, ohms)]
     capacitors = []  # [(ref, value_str, farads)]
@@ -196,44 +342,65 @@ def derive_params(components, vcc=VCC_DEFAULT):
             if farads and farads > 0:
                 capacitors.append((c['ref'], c['value'], farads))
 
-    # --- τ：最大 R × 最小 C（启发式：ss-balance-v1 的 R17+ C1 组合）---
-    if resistors and capacitors:
-        # 最大电阻：通常是 RC 时间常数里的 R（其它 R 是分压/限流）
+    # --- τ：语义配对优先 ---
+    sem = find_semantic(components,
+                        r_keys=('leak', 'tau', 'membrane_r', 'r_mem'),
+                        c_keys=('mem', 'membrane', 'tau', 'c_mem'))
+    if sem:
+        (rr, rvs, ro), (cr, cvs, cf) = sem
+        tau = ro * cf
+        result['tau'] = tau
+        methods['tau'] = {'method': 'semantic',
+                          'evidence': f'{rr}={rvs} × {cr}={cvs} = {tau*1e3:.4f} ms'}
+        print(f"  [τ] 语义配对 {rr}={rvs} × {cr}={cvs} = {tau*1e3:.4f} ms")
+    elif resistors and capacitors:
         r_big = max(resistors, key=lambda x: x[2])
-        # 最小电容：通常是积分电容（去耦电容 C2=100μF 比较大）
         c_small = min(capacitors, key=lambda x: x[2])
         tau = r_big[2] * c_small[2]
         result['tau'] = tau
-        print(f"  [τ] {r_big[0]}={r_big[1]} × {c_small[0]}={c_small[1]} = {tau*1e3:.3f} ms")
+        methods['tau'] = {'method': 'heuristic',
+                          'evidence': f'最大R×最小C: {r_big[0]}={r_big[1]} × {c_small[0]}={c_small[1]} = {tau*1e3:.4f} ms'}
+        print(f"  [τ] 启发式（最大R×最小C）{r_big[0]}={r_big[1]} × {c_small[0]}={c_small[1]} = {tau*1e3:.4f} ms")
+        warnings.append('τ 由启发式推导（未找到 leak/mem 语义名），请人工确认元件配对')
     else:
         if not resistors:
             warnings.append('未找到电阻元件，无法计算 τ')
         if not capacitors:
             warnings.append('未找到电容元件，无法计算 τ')
 
-    # --- threshold：两个最大的电阻作为分压对 ---
-    if len(resistors) >= 2:
-        # 排序：大到小
+    # --- threshold：语义分压对优先 ---
+    pair = find_semantic_pair(components,
+                              hi_keys=('top', 'upper', 'vth', 'thresh'),
+                              lo_keys=('bottom', 'lower', 'divider'))
+    if not pair and len(resistors) >= 2:
         r_sorted = sorted(resistors, key=lambda x: x[2], reverse=True)
-        # 跳过可能属于 RC τ 的那个（如果 τ 已经算出来了）
-        top = r_sorted[:2]
-        r1_val, r2_val = top[0][2], top[1][2]
-        threshold = vcc * r2_val / (r1_val + r2_val)
-        result['threshold'] = threshold
-        print(f"  [threshold] {top[0][0]}={top[0][1]} + {top[1][0]}={top[1][1]} → "
-              f"{vcc} × {top[1][2]/(top[0][2]+top[1][2]):.3f} = {threshold:.3f} V")
-    else:
-        warnings.append('电阻不足 2 个，无法计算 threshold')
-
-    # --- reset_level：硬编码 0.0V（LM358 输出低电平）---
-    # 如原理图里有明确的 reset 相关电路，可以在这里扩展
+        pair = ((r_sorted[0][0], r_sorted[0][1], r_sorted[0][2]),
+                (r_sorted[1][0], r_sorted[1][1], r_sorted[1][2]))
+        methods['threshold'] = {'method': 'heuristic',
+                                'evidence': f'最大两电阻分压: {r_sorted[0][0]}={r_sorted[0][1]} / {r_sorted[1][0]}={r_sorted[1][1]}'}
+        print(f"  [threshold] 启发式（最大两电阻）{r_sorted[0][0]}={r_sorted[0][1]} + {r_sorted[1][0]}={r_sorted[1][1]}")
+        warnings.append('threshold 由启发式推导（未找到 top/bottom 语义名），请人工确认分压对')
+    if pair:
+        (hr, hvs, ho), (lr, lvs, lo) = pair
+        ratio = lo / (ho + lo)
+        result['threshold_ratio'] = ratio
+        if 'threshold' not in methods:
+            methods['threshold'] = {'method': 'semantic',
+                                    'evidence': f'{hr}={hvs} / {lr}={lvs} → ratio={ratio:.4f}'}
+            print(f"  [threshold] 语义分压对 {hr}={hvs} / {lr}={lvs} → ratio={ratio:.4f}")
+        if divider_vcc:
+            result['threshold'] = divider_vcc * ratio
+            methods['threshold']['evidence'] += f'；×{divider_vcc}V = {result["threshold"]:.4f} V'
+            print(f"  [threshold] = {divider_vcc} × {ratio:.4f} = {result['threshold']:.4f} V")
+        else:
+            warnings.append(f'分压轨压未指定（--divider-vcc），threshold 仅输出分压比 {ratio:.4f}')
 
     return result
 
 
 # ===== 主流程 =====
 
-def run(sch_path, output_path=None, vcc=VCC_DEFAULT):
+def run(sch_path, output_path=None, vcc=VCC_DEFAULT, divider_vcc=None):
     if not os.path.isfile(sch_path):
         print(f"[错误] 文件不存在: {sch_path}", file=sys.stderr)
         return 2
@@ -242,25 +409,38 @@ def run(sch_path, output_path=None, vcc=VCC_DEFAULT):
     with open(sch_path, 'r', encoding='utf-8', errors='replace') as f:
         text = f.read()
 
+    # 双格式解析：旧版 (comp ...) 与新版 (symbol (lib_id ...)) 实例
     components = extract_components(text)
+    modern = extract_components_modern(text)
+    if len(modern) > len(components):
+        components = modern
+        fmt = 'kicad-20230121+ (symbol/lib_id)'
+    elif components:
+        fmt = 'legacy (comp)'
+    else:
+        fmt = '未识别'
+    print(f"[格式] {fmt}")
     print(f"[发现] {len(components)} 个元件")
     for c in components:
-        print(f"  {c['ref']:8s}  {c['value'] or '(无值)':>12s}  {c['type']}")
+        print(f"  {c['ref']:12s}  {c['value'] or '(无值)':>12s}  {c['type']}")
 
     if not components:
-        print("[警告] 原理图里没找到任何元件——可能是空壳或层次化原理图（不支持）")
-        print("        预期：KiCad .kicad_sch 里的 (comp \"R17\" ...) 块")
+        print("[警告] 原理图里没找到任何元件——可能是空壳、纯库定义、或无法识别的格式")
+        print("        预期：旧版 (comp \"R17\" ...) 或新版 (symbol (lib_id ...) (property \"Reference\" ...))")
 
-    params = derive_params(components, vcc=vcc)
+    params = derive_params(components, vcc=vcc, divider_vcc=divider_vcc)
 
     out = {
         'source': os.path.abspath(sch_path),
+        'format': fmt,
         'vcc': vcc,
         'components': [{'ref': c['ref'], 'value': c['value'], 'type': c['type']}
                        for c in components],
         'tau': params['tau'],
         'threshold': params['threshold'],
+        'threshold_ratio': params['threshold_ratio'],
         'reset_level': params['reset_level'],
+        'methods': params['methods'],
         'warnings': params['warnings'],
     }
 
@@ -290,23 +470,27 @@ def run(sch_path, output_path=None, vcc=VCC_DEFAULT):
 def main():
     args = sys.argv[1:]
     if not args:
-        print("用法: kicad_extract.py <xxx.kicad_sch> [-o aicu_params.json] [--vcc 3.3]")
+        print("用法: kicad_extract.py <xxx.kicad_sch> [-o aicu_params.json] [--vcc 3.3] [--divider-vcc 5.0]")
+        print("  --divider-vcc <V>  指定 threshold 分压供电轨电压（未指定则只输出分压比）")
         return 1
 
     sch = args[0]
     out = None
     vcc = VCC_DEFAULT
+    divider_vcc = None
     i = 1
     while i < len(args):
         if args[i] == '-o' and i + 1 < len(args):
             out = args[i + 1]; i += 2
         elif args[i] == '--vcc' and i + 1 < len(args):
             vcc = float(args[i + 1]); i += 2
+        elif args[i] == '--divider-vcc' and i + 1 < len(args):
+            divider_vcc = float(args[i + 1]); i += 2
         else:
             print(f"未知参数: {args[i]}", file=sys.stderr)
             return 1
 
-    return run(sch, out, vcc)
+    return run(sch, out, vcc, divider_vcc)
 
 
 if __name__ == '__main__':
