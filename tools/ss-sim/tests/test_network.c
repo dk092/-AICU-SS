@@ -69,7 +69,12 @@ void test_network_multilayer(void) {
     net.synapse_count = 10;
 
     // 所有神经元 threshold=2.0V
-    struct aic_neuron_cfg cfgs[7];
+    // 注意：必须 ={0} 零初始化——否则 threshold_low / refractory_period /
+    // rail_voltage / v_rest 等字段是栈垃圾，会被 aic_ss_neuron_init_state 读到，
+    // 触发机制 A 滞回或不应期，导致神经元 spike 一次后锁死（跨平台未定义行为：
+    // 本机 Windows 下 n5 因垃圾 threshold_low>0 被锁死 → spike_total[5]==0 →
+    // 309/310 失败；Linux 因垃圾不同侥幸通过）。零初始化后行为确定且正确。
+    struct aic_neuron_cfg cfgs[7] = {0};
     for (int i = 0; i < 7; i++) {
         cfgs[i].tau         = 0.01f;
         cfgs[i].threshold   = 2.0f;
