@@ -52,6 +52,7 @@ add_executable(ss-sim-app
     ss_fanin.c
     ss_sleep.c
     ss_dvfs.c
+    ss_bus_dma.c
     ss_net.c
 )
 target_include_directories(ss-sim-app PRIVATE
