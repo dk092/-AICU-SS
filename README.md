@@ -461,6 +461,43 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: AI embodiment design route: the architecture and regulatory-anchoring review results are consolidated in doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md (§12 institutional review, §13–§19 architecture review, 33-item decision list, capability boundaries and external-fact index). Read it before further architecture discussion to avoid re-deriving settled conclusions. Main-repo constraint check and direction review (2026-10-18): measured regression baseline, Batch-B decision recommendations, and future directions — see doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md. Organization expansion review (2026-10-18): relationship, drift assessment, and repositioning plan for the bizflow-server and cane-sdk repositories — see doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md.`
 
+---
+
+## 云边具身 · 物理层与算电协同方向（2026-10-20 提案）
+
+`| EN: Cloud-Edge Embodiment — Physics Layer & Compute-Power Coordination (2026-10-20 proposal)`
+
+> **状态：方向提案，未入拍板清单。** 不改变收敛版已定结论（Witness 先行 / Egress Node / 先封印后上总线 / append-only）。
+>
+> `| EN: Status: direction proposal, not in the decision list. Does not change the consolidated conclusions (Witness-first / Egress Node / blackbox-first admission / append-only).`
+
+AICU-SS 面向**云边具身**（非全能具身）：边端承载"感知—判决—执行"实时闭环，云端承载异步认知与长期规划；物理与数学硬约束集中在边端。为 AI 协同交接，三条方向任务卡如下：
+
+`| EN: AICU-SS targets cloud-edge embodiment (not general-purpose embodiment): the edge carries the perceive-verdict-act real-time loop; the cloud carries asynchronous cognition and long-term planning. Physical and mathematical constraints concentrate at the edge. Three direction task cards for AI collaboration:`
+
+| 方向 | 核心命题 | 任务卡 |
+|---|---|---|
+| 算电协同 · 变频调度 | 变频器范式 → 边端按感知负载动态变频调压（DVFS），云端算力 / 边端行为 / 电池电力按需匹配 | [doc/AICU-SS-算电协同变频调度-方向提案-2026-10-20.md](doc/AICU-SS-算电协同变频调度-方向提案-2026-10-20.md) |
+| RC 神经元定点稳定性 | RC 积分欧拉稳定性 `Δt<τ/2`、采样过 Nyquist、定点近似连续时间——在定点 MCU 上的数值边界 | [doc/AICU-SS-RC神经元定点稳定性-方向提案-2026-10-20.md](doc/AICU-SS-RC神经元定点稳定性-方向提案-2026-10-20.md) |
+| 云边感知可信通道 | 见证链（C4 时钟可信度 / C5 UNKNOWN 对账）从"账本"升级为"边端感知数据 → 云端"的可信通道 | [doc/AICU-SS-云边感知可信通道-方向提案-2026-10-20.md](doc/AICU-SS-云边感知可信通道-方向提案-2026-10-20.md) |
+
+`| EN: Compute-power coordination / VFD scheduling — VFD paradigm → the edge dynamically frequency/voltage scales (DVFS) by perceptual load so cloud compute / edge behavior / battery power match on demand. RC-neuron fixed-point stability — Euler stability Δt<τ/2, Nyquist sampling, fixed-point approximation of continuous time: numerical bounds on fixed-point MCUs. Cloud-edge trusted perception channel — upgrade the witness chain (C4 clock trust / C5 UNKNOWN reconciliation) from "ledger" to a trusted channel for edge perception data → cloud.`
+
+> **能力边界不变**：只讲"防伪造 + 防篡改"，不宣称"防劫持"（收敛版 §13.4）。
+>
+> `| EN: Capability boundary unchanged: "forgery-proof + tamper-proof" only, never "hijack-proof" (consolidated version §13.4).`
+
+### P1 算电协同 · 落地回灌（2026-10-20，工作项 1-5 完成）
+
+`| EN: P1 compute-power coordination · landing recap (2026-10-20, work items 1-5 done)`
+
+- **调度模型 + DVFS 状态机**（可复核数学表达）：时延—带宽—能耗三目标模型（`P_dyn=α·f³`、`f_stability=λW`、`f_need=W/D`、M/D/1 尾近似 `f_soft_floor`、卸载判据）+ 五态状态机（IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED，G1 硬实时优先满频保证）。设计注记：[doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md](doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md) · 可视化：[doc/AICU-SS-算电协同可视化.html](doc/AICU-SS-算电协同可视化.html)
+- **可复现仿真**：`tools/ss-sim --dvfs`（MODE_DVFS、`--dvfs/--dvfs-seed`）LCG 可复现、相对能量单位、诚实声明；demo 结果 DVFS 63.7 vs 满算力 222.8（省 71.4%）、G1 零 miss、`f_soft_floor` 标定保守上界成立；单测 8 组全绿。
+- **应用锚 bench 功耗协议**：以 cane-sdk 为锚（离线优先、一天一同步）三相测量协议（P-基线 / P-交易 / P-同步），回填 DVFS 模型系数：[doc/AICU-SS-算电协同bench功耗测量协议-cane-2026-10-20.md](doc/AICU-SS-算电协同bench功耗测量协议-cane-2026-10-20.md)
+- **验证**：MinGW-w64 gcc 16.2 双构建（Makefile + CMake）零警告，`--dvfs` 退出码 0。⚠️ 本工具链单测存在**既有失败**（test_network_multilayer 的 spike_total 断言 :105/:108，非确定性、隔离基线复现，与 P1 无关，另记 TASKS.md §5）。
+
+`| EN: Schedulable model + DVFS state machine (reproducible math): latency-bandwidth-energy 3-goal model (P_dyn=α·f³, f_stability=λW, f_need=W/D, M/D/1 tail f_soft_floor, offload criterion) + 5-state machine (IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED; G1 hard-real-time prioritized at full frequency). Reproducible sim: tools/ss-sim --dvfs (LCG, relative energy units, honest disclaimer); demo DVFS 63.7 vs full-power 222.8 (−71.4%), G1 zero miss, f_soft_floor calibration conservative-bound holds; 8 unit-test groups green. App-anchor bench power protocol: cane-sdk anchor (offline-first, one-sync-a-day), 3-phase measurement (P-baseline / P-tx / P-sync) feeding DVFS model coefficients. Verified: MinGW-w64 gcc 16.2 dual build (Makefile + CMake) zero-warning, --dvfs exit 0. ⚠️ Pre-existing suite failures (test_network_multilayer spike_total :105/:108, non-deterministic, reproduced on isolated baseline, unrelated to P1, noted in TASKS.md §5).`
+
 ***
 
 ## 纯软件开发路线（硬件暂不可用时）
