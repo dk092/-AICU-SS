@@ -513,6 +513,21 @@ AICU-SS 面向**云边具身**（非全能具身）：边端承载"感知—判�
 
 `| EN: App-domain ④ (tomato light) product strategy finalized: the goal shifts from "measuring focus" to "computing efficiency" — light handles do-not-disturb (prevention), sensors attribute interruption sources, efficiency = output ÷ input (output user-linked), online comparison against the same anchor (same knowledge point + similar age band), anonymously aggregated. Output is coarse A/B/C banding only (A=top/efficient, B=ordinary, C=weak), never percentages / scores / rankings; exceeding the group value → rest reminder + direct statement of weak point (positive performance pressure, anti-burnout and improvement). Strategy doc: doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`
 
+### 目标架构 · 云边端四角色与认知分级（2026-10-20 收敛）
+
+`| EN: Target architecture — cloud/edge/device four roles & tiered cognition (2026-10-20)`
+
+把番茄灯 / 小程序放入 aicu-ss 具身 AI 总架构定位，落地「**执行在边、认知在云、感知在物理**」：
+
+- **四角色**：感知核心（模拟前端 SS，硬实时）→ 边缘采集（**ESP32-C6**，采集封印 + 归因 + 通信 + 睡眠）→ 中间层（**PC / 手机**：本地端侧小模型认知 + 确定性执行 + 断网兜底）→ 云（重认知：大模型 / 跨用户对比池 / ABC 校准）。
+- **认知分级（不是单层上云）**：手机 / PC 自带 NPU 能做部分认知——**能本地则本地，本地不够才上云**（判据：延迟 / 隐私 / 算力 / 连通 / 共享）。
+- **中间层双模式**：不变式 = 新流程**先过中间**、中间**永远兜底**、云只在需要时升级；在线 = 网关（本地优先 / 升级云），离线 = **模拟云**（本地简化认知顶替，保流程完整闭环）。技术关键 = 中间层与云实现**同一套认知接口（云兼容）**，可随时互换。
+- **硬件选型**：C6 单核 + 硬件片选 / 单核切片 / 中断驱动够用（"超线程" ESP32 无此硬件）；双核仅 ESP32/S3，为「更稳」选项；MVP 用 Arduino，硬件 SS 化重绘时切 ESP-IDF 满足铁律。**降边缘硬件**：重算力云共享摊薄，但确定性执行必须留 PC/手机（断网本我）。
+- 设计文档：[doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md)（新增 §8 目标架构）；小程序重构计划：[doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md](doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md)
+
+`| EN: Places the tomato light / mini-program into the aicu-ss embodied-AI total architecture, grounding "execution at the edge, cognition in the cloud, perception in the physical". Four roles: perception core (analog front-end SS, hard real-time) → edge acquisition (ESP32-C6: sealing + attribution + comms + sleep) → middle layer (PC/phone: local on-device small-model cognition + deterministic execution + offline fallback) → cloud (heavy cognition: large models / cross-user comparison pool / ABC calibration). Tiered cognition (not single-layer cloud): phone/PC NPUs handle part of cognition — local-first, escalate to cloud only when needed (criteria: latency / privacy / compute / connectivity / sharing). Middle-layer dual mode: invariant = new flows always pass through the middle, the middle always falls back, the cloud upgrades only when needed; online = gateway (local-first / cloud escalation), offline = "simulated cloud" (local simplified cognition stands in, keeping the pipeline complete). Technical key = the middle layer and cloud implement the same cognition interface (cloud-compatible), swappable. Hardware: C6 single-core + hardware chip-select / single-core slicing / interrupt-driven is enough ("hyper-threading" is absent on ESP32); dual-core only on ESP32/S3, a "safer" option; Arduino for MVP, switch to ESP-IDF at hardware SS redraw to satisfy the iron rules. Lower edge hardware: heavy compute is amortized on shared cloud, but deterministic execution must stay on PC/phone (offline self). Design doc: doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md (new §8 target architecture); mini-program rebuild plan: doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`
+
+
 ### P1 尾近似标定增补 · T-A（2026-10-20）
 
 `| EN: P1 tail-approximation calibration addendum · T-A (2026-10-20)`
