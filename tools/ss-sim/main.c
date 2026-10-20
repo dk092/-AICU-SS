@@ -34,6 +34,7 @@
 #include "ss_fanin.h"
 #include "ss_sleep.h"
 #include "ss_bus_dma.h"
+#include "ss_dvfs.h"
 
 // ---- mismatch 扩展接口（ss_neuron.c 提供，非宪法）----
 extern void aic_ss_set_mismatch(float tau_stddev, float threshold_mv,
@@ -136,6 +137,7 @@ static float heart_wave(float t_s, float bpm) {
 #define MODE_NOISE   3   // 噪声/chatter 基线实验（非宪法扩展，审计 F11）
 #define MODE_FANIN   4   // T7 fan-in 判据形式原型实验（非宪法，预研）
 #define MODE_SLEEP   5   // 睡眠分期最小原型（非宪法，S12 剩余项）
+#define MODE_DVFS    6   // 算电协同变频调度仿真（非宪法，方向提案 P1 工作项 3）
 
 // ---- 番茄灯实验模式默认参数（ORG_EVOLUTION_PLAN 阶段 1）----
 #define TOMATO_FOCUS_DEFAULT     1500.0f   // 专注段 25min
@@ -201,6 +203,9 @@ typedef struct {
     double      bus_dma_rate;        // 泊松到达率 Hz（默认 100）
     int         bus_dma_channel;     // 通道 0~7（默认 0）
     int         bus_dma_seed;        // LCG 种子（默认 42，固定可复现）
+    // ---- 算电协同变频调度仿真（非宪法，--dvfs，方向提案 P1 工作项 3）----
+    int         dvfs_enable;         // 1 = 启用 DVFS 仿真
+    int         dvfs_seed;           // LCG 种子（默认 42，固定可复现）
 } cli_args_t;
 
 // mismatch 默认公差值（对应 RC ±5% → τ ±10%、threshold ±10mV、比较器失调 ±5mV、reset ±2%）
@@ -241,6 +246,8 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
     a->bus_dma_rate        = 100.0;
     a->bus_dma_channel     = 0;
     a->bus_dma_seed        = 42;
+    a->dvfs_enable         = 0;
+    a->dvfs_seed           = 42;
 
     for (int i = 1; i < argc; i++) {
         const char *p = argv[i];
@@ -327,6 +334,11 @@ static int parse_args(int argc, char **argv, cli_args_t *a) {
             a->bus_dma_channel = atoi(argv[++i]);
         } else if (strcmp(p, "--bus-dma-seed") == 0 && i + 1 < argc) {
             a->bus_dma_seed = atoi(argv[++i]);
+        } else if (strcmp(p, "--dvfs") == 0) {
+            a->dvfs_enable = 1;
+            a->mode = MODE_DVFS;
+        } else if (strcmp(p, "--dvfs-seed") == 0 && i + 1 < argc) {
+            a->dvfs_seed = atoi(argv[++i]);
         } else if (strcmp(p, "-h") == 0 || strcmp(p, "--help") == 0) {
             a->show_help = 1;
         } else {
@@ -388,6 +400,12 @@ static void print_help(void) {
     printf("  --bus-dma-rate <Hz>            泊松到达率（缺省 100）\n");
     printf("  --bus-dma-channel <0-7>        写入通道（缺省 0）\n");
     printf("  --bus-dma-seed <int>           LCG 随机种子（缺省 42，固定可复现）\n");
+    printf("\n算电协同变频调度仿真（非宪法扩展，方向提案 P1 工作项 3；设计注记见\n");
+    printf("doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md）：\n");
+    printf("  --dvfs                       启用：DVFS 状态机 + 排队论建模 + 功耗记账\n");
+    printf("                               （G1/G2/G3 分级、f_soft_floor 标定对照、\n");
+    printf("                                DVFS vs 满算力能耗对比）\n");
+    printf("  --dvfs-seed <int>            LCG 随机种子（缺省 42，固定可复现）\n");
 }
 
 // ---- Legacy 模式：全局单实例 HAL + 8 路天平 ----
@@ -775,6 +793,14 @@ int main(int argc, char **argv) {
             .verbose    = 0,
         };
         return ss_bus_dma_cli(&bc) == 0 ? 0 : 1;
+    }
+
+    // --- 0'''. 算电协同变频调度仿真（自包含，非宪法，方向提案 P1 工作项 3）---
+    if (args.dvfs_enable) {
+        ss_dvfs_cfg_t dc;
+        ss_dvfs_cfg_default(&dc);
+        dc.seed = (unsigned int)args.dvfs_seed;
+        return ss_dvfs_cli(&dc);
     }
 
     // --- 1. 加载网络 ---

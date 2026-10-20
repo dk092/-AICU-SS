@@ -39,7 +39,7 @@ endif
 
 # ---- 源文件 ----
 HAL_SRCS  := ss_neuron.c ss_synapse.c
-APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_sleep.c ss_bus_dma.c
+APP_SRCS  := main.c net_load.c ss_ringbuf.c ss_dual.c ss_noise.c ss_fanin.c ss_sleep.c ss_bus_dma.c ss_dvfs.c
 NET_SRCS  := ss_net.c                     # 网络引擎层（缺口 B 后随动态库导出）
 CERT_SRCS := ../cert-suite/cert_runner.c ../cert-suite/cert_stimulus.c
 

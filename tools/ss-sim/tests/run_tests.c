@@ -22,6 +22,7 @@
 #include "../ss_ringbuf.c"
 #include "../ss_sleep.c"    // 睡眠分期最小原型（S12 剩余项；同 TU 拿 ss_net_run）
 #include "../ss_bus_dma.c"   // aicu-bus DMA 直写模拟（S10；复用 ss_ringbuf）
+#include "../ss_dvfs.c"     // 算电协同变频调度仿真核（P1 工作项 3，自包含）
 
 // 再 include 测试实现（它们会调用上面三个 .c 提供的 HAL）
 // 注意：必须与实现源码编入同一个翻译单元——test_framework.h 的通过/失败
@@ -38,6 +39,7 @@
 #include "test_v05.c"
 #include "test_sleep.c"
 #include "test_bus_dma.c"
+#include "test_dvfs.c"
 
 int main(void) {
     printf("===== ss-sim 单元测试 =====\n\n");
@@ -53,6 +55,7 @@ int main(void) {
     test_v05_all();
     test_sleep_all();
     test_bus_dma_all();
+    test_dvfs_all();
 
     printf("===== 全部汇总 =====\n");
     int all_pass = (_tests_pass == _tests_run);
