@@ -8,6 +8,10 @@
 //     选最小满足 tail ≤ eps 的档位；同时实测 G2 miss 率做标定对照。
 //   - EDF 调度（按 deadline 取队首）+ 单服务台 work-conserving。
 //   - G3 低载窗口批量卸载（cane 一天一同步锚），耗 P_tx + 带宽。
+//     ⚠ T-A′（2026-10-20 修复）：卸载配额由**累加器**承载。原实现
+//     n = (long)(offload_bw * dt) 在 dt 小时截断为 0，卸载从未发生，而 OFFLOAD
+//     状态又不服务任何任务 → 57.5% 节拍纯空转、G2 大面积饿死（实测 miss 率 14.3%）。
+//     修复后 G3 全部处理完、G2 达标、省电反而由 71.4% 升至 75.8%（详见设计注记增补）。
 //   - 低电量（E > battery*energy_low_pct）→ 全局降档节能。
 //   - SATURATED（need > f_max 或 ρ≥1）：丢 G3、G2 让位，G1 仍以 f_max 服务。
 //
@@ -150,6 +154,7 @@ int ss_dvfs_run(const ss_dvfs_cfg_t *cfg, ss_dvfs_result_t *res) {
     double E = 0.0, fullE = 0.0;
     int prev_pstate = -1;
     double lambda_now = 0.0, active_f = cfg->f_min;
+    double offload_acc = 0.0;   // 卸载带宽累加器（跨 tick 保留，不丢份额；T-A′）
 
     double g2_pred_sum = 0.0;
     long   g2_pred_n = 0;
@@ -313,10 +318,16 @@ int ss_dvfs_run(const ss_dvfs_cfg_t *cfg, ss_dvfs_result_t *res) {
                 q--;
             }
         } else if (state == SS_DVFS_OFFLOAD) {
-            long n = (long)(cfg->offload_bw * cfg->dt);
+            // 带宽配额由累加器承载（T-A′）：原 (long)(bw*dt) 在 dt 小时截断为 0，
+            // 卸载配额恒为 0 从未发生，且本状态不服务任何任务 → 整拍空转。
+            // 每 tick 累积 bw*dt 的真实份额，够 1 个才发 1 个，余量不丢弃。
+            offload_acc += (double)cfg->offload_bw * (double)cfg->dt;
+            long n = (long)offload_acc;
+            offload_acc -= (double)n;
             for (int k = q - 1; k >= 0 && n > 0; k--) {
                 if (pending[k].grade == SS_DVFS_G3) {
                     res->g3_done++;            // 卸载视为处理完成（同步锚）
+                    res->g3_offloaded++;
                     pending[k] = pending[q - 1];
                     q--;
                     n--;
@@ -410,6 +421,23 @@ int ss_dvfs_run(const ss_dvfs_cfg_t *cfg, ss_dvfs_result_t *res) {
         if (inflight > res->peak_queue) res->peak_queue = inflight;
     }
 
+    // ---- 收尾：未完成任务不许静默丢弃 ----
+    // 仿真结束时仍在队列 / 正在服务的 G2：已超时的计入 miss（确实违约，只是
+    // 系统没服务到）；未超时的单列 unresolved。**绝不静默丢弃**——否则排队越慢、
+    // 积压越多，越多任务"压根没跑完"从而被漏出分母，低档位（最差的档）反而
+    // 显示更低的 miss 率。这正是扫描表里 ε=0.10 出现 miss=0 的原因。
+    double t_end = (double)steps * cfg->dt;
+    if (cur_grade == SS_DVFS_G2) {
+        if (t_end > cur_deadline + 1e-9) res->g2_miss++;
+        else res->g2_unresolved++;
+    }
+    for (int k = 0; k < q; k++) {
+        if (pending[k].grade == SS_DVFS_G2) {
+            if (t_end > pending[k].deadline + 1e-9) res->g2_miss++;
+            else res->g2_unresolved++;
+        }
+    }
+
     // ---- 汇总 ----
     res->total_energy = E;
     res->full_energy = fullE;
@@ -417,9 +445,139 @@ int ss_dvfs_run(const ss_dvfs_cfg_t *cfg, ss_dvfs_result_t *res) {
     res->avg_power = (qtick > 0) ? E / (double)qtick / cfg->dt : 0.0;
     res->avg_queue = (qtick > 0) ? (double)qsum / (double)qtick : 0.0;
     res->predicted_g2_miss = (g2_pred_n > 0) ? g2_pred_sum / (double)g2_pred_n : 0.0;
-    res->actual_g2_miss = (res->g2_done > 0)
-                              ? (double)res->g2_miss / (double)res->g2_done : 0.0;
+    // 分母用**到达数**（无存活者偏差），见 ss_dvfs.h 口径注记
+    res->actual_g2_miss = (res->g2_arrived > 0)
+                              ? (double)res->g2_miss / (double)res->g2_arrived : 0.0;
     res->g2_pred_n = g2_pred_n;
+    return 0;
+}
+
+// ===== 尾近似标定（T-A：把「保守上界」做成有统计分辨力的结论）=====
+
+// Wilson score 区间（95%，z = Φ^{-1}(0.975)）
+//
+// 为什么不用 Wald（p̂ ± z·√(p̂(1−p̂)/n)）：k=0 时 p̂=0，Wald 退化成 [0,0]，
+// 「实测 0 次 miss」于是被当成「真实 miss 率 = 0」。这正是旧标定把
+// **"没观测到"当作"确实小"** 的病根。Wilson 在 k=0 时仍给出非退化上界：
+//     hi = z²/(n + z²)
+// n=20 → hi ≈ 0.161，比目标 ε=0.02 宽近一个数量级，直接暴露分辨力不足。
+static void dvfs_wilson(long n, long k, double *lo, double *hi) {
+    const double z  = 1.959963985;              // Φ^{-1}(0.975)
+    const double z2 = z * z;
+    if (n <= 0) { *lo = 0.0; *hi = 1.0; return; }
+    double nn     = (double)n;
+    double p      = (double)k / nn;
+    double denom  = 1.0 + z2 / nn;
+    double center = (p + z2 / (2.0 * nn)) / denom;
+    double half   = (z / denom) * sqrt(p * (1.0 - p) / nn + z2 / (4.0 * nn * nn));
+    *lo = center - half; if (*lo < 0.0) *lo = 0.0;
+    *hi = center + half; if (*hi > 1.0) *hi = 1.0;
+}
+
+// 达到 eps 分辨力所需最小样本数：k=0 时 hi = z²/(n+z²) ≤ eps ⇒ n ≥ z²(1−eps)/eps
+// eps=0.02 → n ≥ 189；单次仿真仅 ~20 个 G2 样本，差一个数量级。
+static long dvfs_n_required(double eps) {
+    const double z2 = 1.959963985 * 1.959963985;
+    if (!(eps > 0.0) || !(eps < 1.0)) return 0;
+    return (long)ceil(z2 * (1.0 - eps) / eps);
+}
+
+int ss_dvfs_calibrate(const ss_dvfs_cfg_t *cfg, int n_runs, ss_dvfs_calib_t *cal) {
+    if (!cfg || !cal || n_runs <= 0) return -1;
+    // cfg 合法性交给 ss_dvfs_run 探一次（复用其全部参数校验，不重复实现一遍）
+    ss_dvfs_result_t probe;
+    if (ss_dvfs_run(cfg, &probe) != 0) return -1;
+
+    long   miss = 0, n = 0, arrived = 0, unresolved = 0;
+    long   g3_offloaded = 0;
+    double pred_sum = 0.0, energy_sum = 0.0, avgf_sum = 0.0;
+    double offload_ticks = 0.0, tick_sum = 0.0;
+
+    // P-state 表（与 ss_dvfs_run 内同一构造方式），用于时间加权平均频率
+    float ftab[SS_DVFS_MAX_PSTATES];
+    int N = cfg->pstate_count;
+    for (int p = 0; p < N; p++)
+        ftab[p] = (N == 1) ? cfg->f_min
+                : (float)(cfg->f_min * pow(cfg->f_max / cfg->f_min, (double)p / (double)(N - 1)));
+
+    for (int i = 0; i < n_runs; i++) {
+        ss_dvfs_cfg_t c = *cfg;
+        c.seed = cfg->seed + (unsigned int)i * 2654435761u;   // 无符号溢出，确定性
+        ss_dvfs_result_t r;
+        if (ss_dvfs_run(&c, &r) != 0) return -1;
+        miss       += r.g2_miss;
+        n          += r.g2_pred_n;
+        arrived    += r.g2_arrived;
+        unresolved += r.g2_unresolved;
+        pred_sum += r.predicted_g2_miss * (double)r.g2_pred_n;   // 按样本数加权
+        energy_sum += r.total_energy;
+
+        long tot = 0; double fsum = 0.0;
+        for (int p = 0; p < N; p++) {
+            fsum += (double)r.pstate_usage[p] * (double)ftab[p];
+            tot  += r.pstate_usage[p];
+        }
+        if (tot > 0) avgf_sum += fsum / (double)tot;
+        offload_ticks += (double)r.state_visits[SS_DVFS_OFFLOAD];
+        tick_sum      += (double)tot;
+        g3_offloaded  += r.g3_offloaded;
+    }
+
+    memset(cal, 0, sizeof(*cal));
+    cal->runs           = n_runs;
+    cal->n_arrived      = arrived;
+    cal->n_samples      = n;
+    cal->n_miss         = miss;
+    cal->n_unresolved   = unresolved;
+    cal->avg_f          = avgf_sum / (double)n_runs;
+    cal->g3_offloaded   = g3_offloaded;
+    cal->offload_pct    = (tick_sum > 0.0) ? offload_ticks / tick_sum * 100.0 : 0.0;
+    cal->actual_rate    = (arrived > 0) ? (double)miss / (double)arrived : 0.0;
+    dvfs_wilson(n, miss, &cal->ci_lo, &cal->ci_hi);
+    cal->predicted_mean = (n > 0) ? pred_sum / (double)n : 0.0;
+    cal->energy_mean    = energy_sum / (double)n_runs;
+    cal->n_required     = dvfs_n_required((double)cfg->eps_g2);
+    cal->conservatism   = (cal->ci_hi > 0.0) ? cal->predicted_mean / cal->ci_hi : 0.0;
+    // resolvable：能否以 95% 置信对「真实 G2 miss 率 ≤ eps」做出裁决。
+    //   1 = 可裁决——CI 整体落在 ε 一侧（ci_hi ≤ eps 判"达标"，或 ci_lo > eps 判"超标"）
+    //   0 = ε 落在 CI 内部——数据不足以支撑任何结论
+    // 旧标定正卡在 0：单次仿真 CI=[0, 0.161] 把 ε=0.02 整个含在里头，
+    // 此时无论说"达标"还是"超标"都是过拟合。
+    cal->resolvable     = ((cal->ci_hi <= (double)cfg->eps_g2)
+                           || (cal->ci_lo > (double)cfg->eps_g2)) ? 1 : 0;
+    return 0;
+}
+
+int ss_dvfs_eps_sweep(const ss_dvfs_cfg_t *cfg, const double *eps_list, int n_eps,
+                      int n_runs, ss_dvfs_eps_point_t *out) {
+    if (!cfg || !eps_list || !out || n_eps <= 0 || n_runs <= 0) return -1;
+    for (int i = 0; i < n_eps; i++) {
+        ss_dvfs_cfg_t c = *cfg;
+        c.eps_g2 = (float)eps_list[i];
+        ss_dvfs_result_t probe;
+        if (ss_dvfs_run(&c, &probe) != 0) return -1;      // 非法 ε 一律拒绝
+
+        ss_dvfs_calib_t cal;
+        if (ss_dvfs_calibrate(&c, n_runs, &cal) != 0) return -1;
+
+        memset(&out[i], 0, sizeof(out[i]));
+        out[i].eps            = eps_list[i];
+        out[i].energy_mean    = cal.energy_mean;
+        out[i].n_arrived      = cal.n_arrived;
+        out[i].n_samples      = cal.n_samples;
+        out[i].n_miss         = cal.n_miss;
+        out[i].n_unresolved   = cal.n_unresolved;
+        out[i].actual_rate    = cal.actual_rate;
+        out[i].ci_lo          = cal.ci_lo;
+        out[i].ci_hi          = cal.ci_hi;
+        out[i].predicted_mean = cal.predicted_mean;
+        out[i].conservatism   = cal.conservatism;
+
+        // 该 ε 下的时间加权平均频率。不用"固定 λ/D 复算 soft_floor"——
+        // 仿真内 D 是**逐 tick 变化的剩余时间**，固定参数复算会给出一个与
+        // 实际运行无关的漂亮数字，反而掩盖 ε 的真实影响（初版即踩此坑）。
+        out[i].chosen_f = cal.avg_f;
+    }
     return 0;
 }
 

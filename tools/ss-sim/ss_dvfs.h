@@ -98,10 +98,17 @@ typedef struct {
     long g1_arrived, g1_done, g1_miss;
     long g2_arrived, g2_done, g2_miss;
     long g3_arrived, g3_done, g3_dropped;
+    long g3_offloaded;        // 经 OFFLOAD 路径卸载掉的 G3 数（区别于本地完成）
+    long g2_unresolved;       // 仿真结束仍未完成且尚未超时的 G2（既非 done 也非 miss）
 
     // 标定对照（f_soft_floor）
     double predicted_g2_miss; // 预测平均 G2 miss 率（M/D/1 尾近似，按所选档位）
-    double actual_g2_miss;    // 实测 G2 miss 率（g2_miss / g2_done）
+    // 实测 G2 miss 率 = g2_miss / g2_arrived
+    //   ⚠ 口径（T-A 修正）：分母用**到达数**而非完成数。原分母 g2_done 会引入
+    //   存活者偏差——排队越慢、积压越多，越多任务"没完成"从而被静默漏出分母，
+    //   结果低档位（最差的档）反而显示更低的 miss 率。见 test_dvfs_eps_sweep。
+    //   仿真结束时已超时的未完成任务**计入 miss**（它们确实违约了，只是没被服务到）。
+    double actual_g2_miss;
     long   g2_pred_n;         // 参与预测统计的 G2 任务数
 
     // 状态/档位使用
@@ -113,6 +120,62 @@ typedef struct {
     long pstate_usage[SS_DVFS_MAX_PSTATES];
     int  used_pstates;
 } ss_dvfs_result_t;
+
+// ===== 尾近似标定（T-A：把"保守上界"做成有统计分辨力的结论）=====
+//
+// 背景（设计注记 §6 遗留第 1 项）：单次仿真只能产出 ~20 个 G2 样本。
+// 在 ε=0.02 的目标下，n=20 的 Wilson 95% 上界高达 ≈0.161——比 ε 宽一个数量级。
+// 此时"实测 miss 率 = 0.0000"根本无法区分"真值 0"与"真值 0.16"，
+// 用点估计断言「保守上界成立」是把"没观测到"当成了"确实小"。
+// 本组 API 用**多 seed 蒙特卡洛聚合 + Wilson 区间**把该结论做实。
+
+// 分辨到 eps 量级所需的最小样本数（取最保守的 k=0 情形）：
+//   k=0 时 Wilson 上界 = z²/(n+z²)，令其 ≤ eps  ⇒  n ≥ z²(1-eps)/eps
+//   eps=0.02 → n ≥ 189（单次仿真的 ~20 个样本差一个数量级）。
+
+typedef struct {
+    int    runs;            // 聚合的 seed 数
+    long   n_arrived;       // 聚合 G2 到达数（miss 率分母，无存活者偏差）
+    long   n_samples;       // 聚合 G2 完成数（预测口径的样本数）
+    long   n_miss;          // 聚合 G2 miss 数（含"仿真结束已超时未服务"者）
+    long   n_unresolved;    // 聚合 G2 未决数（未完成且未超时）——偏差残留量，应趋近 0
+    double actual_rate;     // 点估计 n_miss/n_arrived
+    double ci_lo, ci_hi;    // Wilson 95% 区间（**p̂=0 时仍非退化**——关键）
+    double predicted_mean;  // 预测尾概率均值（M/D/1 近似，样本加权）
+    double conservatism;    // predicted_mean / ci_hi：>1 保守；<1 = 上界被击穿
+    long   n_required;      // 达到 eps_g2 分辨力所需最小样本数（k=0 最有利情形的下界）
+    int    resolvable;      // 1 = 可裁决（CI 整体落在 ε 一侧）；0 = ε 落在 CI 内，结论不可用
+    double energy_mean;     // 聚合能耗均值
+    double avg_f;           // 时间加权平均频率（反映仿真内真实档位，非固定参数复算）
+    double offload_pct;     // OFFLOAD 状态节拍占比×100（诊断用：该状态下不服务任何任务）
+    long   g3_offloaded;    // 聚合：经 OFFLOAD 卸载掉的 G3 数
+} ss_dvfs_calib_t;
+
+// ε 扫描档：一个 ε 对应一条"档位 / 能耗 / 实测 miss"记录
+typedef struct {
+    double eps;             // 该档的目标 miss 概率
+    double chosen_f;        // 该 ε 下的**时间加权平均频率**（仿真内真实档位）
+    double energy_mean;     // 聚合能耗均值
+    long   n_arrived;
+    long   n_samples;
+    long   n_miss;
+    long   n_unresolved;
+    double actual_rate;
+    double ci_lo, ci_hi;
+    double predicted_mean;
+    double conservatism;
+} ss_dvfs_eps_point_t;
+
+// 多 seed 蒙特卡洛标定：跑 n_runs 个派生 seed，聚合 G2 样本并给出 Wilson 区间。
+// seed 派生为 cfg->seed + i*2654435761u（无符号溢出，确定性且可复现）。
+// 返回 0 成功；<0 参数错误（含 cfg 非法——由 ss_dvfs_run 先探一次）。
+int ss_dvfs_calibrate(const ss_dvfs_cfg_t *cfg, int n_runs, ss_dvfs_calib_t *cal);
+
+// ε 扫描：对 eps_list 每个 ε 各跑 n_runs 个 seed，产出"ε → 能耗/实测 miss"对照表，
+// 使 ε 的取法从"拍脑袋"变为可查的 trade-off 曲线（ε 越小 → 档位越高 → 越费电）。
+// out 数组长度 = n_eps（调用方分配）。返回 0 成功；<0 参数错误。
+int ss_dvfs_eps_sweep(const ss_dvfs_cfg_t *cfg, const double *eps_list, int n_eps,
+                      int n_runs, ss_dvfs_eps_point_t *out);
 
 // 填默认参数（见结构体默认值注释）
 void ss_dvfs_cfg_default(ss_dvfs_cfg_t *cfg);

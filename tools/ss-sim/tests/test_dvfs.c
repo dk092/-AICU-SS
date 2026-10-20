@@ -9,6 +9,10 @@
 //   6. f_soft_floor 标定对照：实测 G2 miss 率与预测同阶且不失控（诚实标定）
 //   7. API 健全性：非法参数全部拒绝（不崩溃、不误判）
 //   8. 档位/状态记账自洽：pstate_usage 与 state_visits 各自之和 = 总节拍数
+//   9. 标定统计分辨力（T-A）：单次仿真样本不足 → 对「miss ≤ ε」不可裁决；
+//      多 seed 聚合 → 可裁决。旧标定以 n≈20 的点估计 0.0000 断言
+//      「保守上界成立」，本组证明该结论统计上不成立（"没观测到"≠"确实小"）
+//  10. ε 扫描（T-A）：ε → 档位/能耗/实测 miss 对照表，使 ε 取法可查而非拍脑袋
 //
 // 编译：由 run_tests.c 统一 include（单 TU；ss_dvfs.c 自包含，与 ss_noise 同级）。
 
@@ -177,6 +181,100 @@ void test_dvfs_accounting_consistency(void) {
     TEST_SUMMARY();
 }
 
+// ---- 9. 标定统计分辨力（T-A 核心）----
+//
+// 旧标定（test_dvfs_soft_floor_calibration）用单次仿真的 ~20 个 G2 样本，
+// 以点估计 actual=0.0000 断言「保守上界成立」「不失控」。本组证明该结论
+// 在统计上站不住：n=20 时 Wilson 95% 上界 ≈0.161，把目标 ε=0.02 整个含在
+// 区间内部——既不能证实也不能证伪。**"没观测到"不等于"确实小"。**
+void test_dvfs_calib_statistical_power(void) {
+    printf("test_dvfs_calib_statistical_power\n");
+    ss_dvfs_cfg_t c;
+    ss_dvfs_cfg_default(&c);
+
+    // (a) 单次仿真 = 旧口径
+    ss_dvfs_calib_t one;
+    TEST_ASSERT(ss_dvfs_calibrate(&c, 1, &one) == 0);
+    printf("  runs=1   arrived=%ld done=%ld miss=%ld unresolved=%ld\n",
+           one.n_arrived, one.n_samples, one.n_miss, one.n_unresolved);
+    printf("           actual=%.4f  CI=[%.4f,%.4f]  pred=%.4f\n",
+           one.actual_rate, one.ci_lo, one.ci_hi, one.predicted_mean);
+    printf("           resolve eps=%.3f needs n>=%ld  ->  resolvable=%d\n",
+           (double)c.eps_g2, one.n_required, one.resolvable);
+    TEST_ASSERT(one.n_samples > 0);
+    TEST_ASSERT(one.n_required > 0);
+    TEST_ASSERT(one.n_samples < one.n_required);   // 单次仿真必然样本不足
+    TEST_ASSERT(one.resolvable == 0);              // 故对「miss ≤ ε」不可裁决
+    // Wilson 在 k=0 时必须给出**非退化**上界（Wald 会退化成 [0,0]，掩盖一切）
+    TEST_ASSERT(one.ci_hi > 0.0);
+
+    // (b) 多 seed 聚合 → 分辨力足够
+    ss_dvfs_calib_t many;
+    TEST_ASSERT(ss_dvfs_calibrate(&c, 20, &many) == 0);
+    printf("  runs=20  arrived=%ld done=%ld miss=%ld unresolved=%ld\n",
+           many.n_arrived, many.n_samples, many.n_miss, many.n_unresolved);
+    printf("           actual=%.4f  CI=[%.4f,%.4f]  pred=%.4f\n",
+           many.actual_rate, many.ci_lo, many.ci_hi, many.predicted_mean);
+    printf("           energy=%.3f  avg_f=%.3f  conservatism=%.3f  resolvable=%d\n",
+           many.energy_mean, many.avg_f, many.conservatism, many.resolvable);
+    // 诊断：OFFLOAD 状态既不服务 G1/G2，也未真正卸载 G3——配额
+    // n=(long)(bw*dt) 因 dt 小而截断为 0，循环体永不执行。长时间停留
+    // 等于系统空转，是实测 G2 miss 率居高不下的直接原因（详见设计注记 §6 增补）。
+    printf("           [诊断] OFFLOAD 节拍占比=%.1f%%  经卸载处理的 G3=%ld\n",
+           many.offload_pct, many.g3_offloaded);
+    TEST_ASSERT(many.n_samples >= many.n_required);
+    TEST_ASSERT(many.resolvable == 1);
+    TEST_ASSERT(many.ci_lo >= 0.0 && many.ci_hi <= 1.0 && many.ci_lo <= many.ci_hi);
+    TEST_ASSERT(many.n_samples > one.n_samples * 10);
+
+    // 可复现：同参数两次标定必须逐位一致（LCG + 确定性 seed 派生）
+    ss_dvfs_calib_t again;
+    TEST_ASSERT(ss_dvfs_calibrate(&c, 20, &again) == 0);
+    TEST_ASSERT(again.n_samples == many.n_samples && again.n_miss == many.n_miss);
+    TEST_ASSERT(again.ci_hi == many.ci_hi && again.predicted_mean == many.predicted_mean);
+    TEST_SUMMARY();
+}
+
+// ---- 10. ε 扫描指导表（T-A）----
+// ε 的取法不该拍脑袋。本组扫出「ε → 档位 / 能耗 / 实测 miss」的 trade-off 曲线。
+// 理论必然（非拟合）：ε 收紧 → 满足 tail ≤ ε 的档位集合变小 → 选中档位单调不降。
+void test_dvfs_eps_sweep(void) {
+    printf("test_dvfs_eps_sweep\n");
+    const double eps_list[5] = { 0.005, 0.01, 0.02, 0.05, 0.10 };
+    const int NEPS = 5, NRUNS = 20;
+    ss_dvfs_cfg_t c;
+    ss_dvfs_cfg_default(&c);
+    ss_dvfs_eps_point_t pt[NEPS];
+
+    TEST_ASSERT(ss_dvfs_eps_sweep(&c, eps_list, NEPS, NRUNS, pt) == 0);
+
+    printf("  %-7s %-8s %-8s %-7s %-7s %-20s %-7s\n",
+           "eps", "avg_f", "energy", "miss", "unres", "actual 95%CI", "pred");
+    for (int i = 0; i < NEPS; i++) {
+        printf("  %-7.3f %-8.3f %-8.3f %-7ld %-7ld [%.4f,%.4f]      %.4f\n",
+               pt[i].eps, pt[i].chosen_f, pt[i].energy_mean, pt[i].n_miss,
+               pt[i].n_unresolved, pt[i].ci_lo, pt[i].ci_hi, pt[i].predicted_mean);
+    }
+
+    // 各 ε 下 miss 率均不失控（CI 上界 ≤ 0.05）。
+    // 注：此处**不用**"miss 数随 ε 单调不减"做断言——该单调性以"服务速度是
+    // miss 的决定因素"为前提。修好 OFFLOAD 空转（T-A′）后容量充足，档位高低
+    // 不再决定 miss，miss 完全由随机涨落决定，单调性随之失效。
+    // 这本身是一个发现：单调性只在系统吃紧时才有意义。
+    for (int i = 0; i < NEPS; i++)
+        TEST_ASSERT(pt[i].ci_hi <= 0.05);
+    // 到达数一致：到达只由 seed 与负载曲线决定，与 ε 无关
+    for (int i = 1; i < NEPS; i++)
+        TEST_ASSERT(pt[i].n_arrived == pt[i - 1].n_arrived);
+    // 非法 ε 必须被拒绝（不崩溃、不静默接受）
+    ss_dvfs_cfg_t bad;
+    ss_dvfs_cfg_default(&bad);
+    const double bad_eps[1] = { 0.0 };
+    ss_dvfs_eps_point_t bad_pt[1];
+    TEST_ASSERT(ss_dvfs_eps_sweep(&bad, bad_eps, 1, NRUNS, bad_pt) < 0);
+    TEST_SUMMARY();
+}
+
 void test_dvfs_all(void) {
     printf("===== 算电协同变频调度（DVFS，P1 工作项 3）=====\n\n");
     test_dvfs_energy_saving();
@@ -187,4 +285,6 @@ void test_dvfs_all(void) {
     test_dvfs_soft_floor_calibration();
     test_dvfs_api_sanity();
     test_dvfs_accounting_consistency();
+    test_dvfs_calib_statistical_power();
+    test_dvfs_eps_sweep();
 }

@@ -492,11 +492,78 @@ AICU-SS 面向**云边具身**（非全能具身）：边端承载"感知—判�
 `| EN: P1 compute-power coordination · landing recap (2026-10-20, work items 1-5 done)`
 
 - **调度模型 + DVFS 状态机**（可复核数学表达）：时延—带宽—能耗三目标模型（`P_dyn=α·f³`、`f_stability=λW`、`f_need=W/D`、M/D/1 尾近似 `f_soft_floor`、卸载判据）+ 五态状态机（IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED，G1 硬实时优先满频保证）。设计注记：[doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md](doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md) · 可视化：[doc/AICU-SS-算电协同可视化.html](doc/AICU-SS-算电协同可视化.html)
-- **可复现仿真**：`tools/ss-sim --dvfs`（MODE_DVFS、`--dvfs/--dvfs-seed`）LCG 可复现、相对能量单位、诚实声明；demo 结果 DVFS 63.7 vs 满算力 222.8（省 71.4%）、G1 零 miss、`f_soft_floor` 标定保守上界成立；单测 8 组全绿。
+- **可复现仿真**：`tools/ss-sim --dvfs`（MODE_DVFS、`--dvfs/--dvfs-seed`）LCG 可复现、相对能量单位、诚实声明；demo 结果 DVFS 53.8 vs 满算力 222.8（省 **75.8%**）、G1 零 miss、G2 统计 deadline 达标。
+  ⚠️ **口径修正（2026-10-20 T-A／T-A′ 轮）**：本条原写「省 71.4%」与「`f_soft_floor` 标定保守上界成立」，
+  两项均已修正（现为 **75.8%** 与「尾近似保守 5~10 倍」）——旧数字是 **OFFLOAD 空转状态下**的产物。
+  详见下方「尾近似标定增补」。
 - **应用锚 bench 功耗协议**：以 cane-sdk 为锚（离线优先、一天一同步）三相测量协议（P-基线 / P-交易 / P-同步），回填 DVFS 模型系数：[doc/AICU-SS-算电协同bench功耗测量协议-cane-2026-10-20.md](doc/AICU-SS-算电协同bench功耗测量协议-cane-2026-10-20.md)
 - **验证**：MinGW-w64 gcc 16.2 双构建（Makefile + CMake）零警告，`--dvfs` 退出码 0。⚠️ 本工具链单测存在**既有失败**（test_network_multilayer 的 spike_total 断言 :105/:108，非确定性、隔离基线复现，与 P1 无关，另记 TASKS.md §5）。
 
-`| EN: Schedulable model + DVFS state machine (reproducible math): latency-bandwidth-energy 3-goal model (P_dyn=α·f³, f_stability=λW, f_need=W/D, M/D/1 tail f_soft_floor, offload criterion) + 5-state machine (IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED; G1 hard-real-time prioritized at full frequency). Reproducible sim: tools/ss-sim --dvfs (LCG, relative energy units, honest disclaimer); demo DVFS 63.7 vs full-power 222.8 (−71.4%), G1 zero miss, f_soft_floor calibration conservative-bound holds; 8 unit-test groups green. App-anchor bench power protocol: cane-sdk anchor (offline-first, one-sync-a-day), 3-phase measurement (P-baseline / P-tx / P-sync) feeding DVFS model coefficients. Verified: MinGW-w64 gcc 16.2 dual build (Makefile + CMake) zero-warning, --dvfs exit 0. ⚠️ Pre-existing suite failures (test_network_multilayer spike_total :105/:108, non-deterministic, reproduced on isolated baseline, unrelated to P1, noted in TASKS.md §5).`
+`| EN: Schedulable model + DVFS state machine (reproducible math): latency-bandwidth-energy 3-goal model (P_dyn=α·f³, f_stability=λW, f_need=W/D, M/D/1 tail f_soft_floor, offload criterion) + 5-state machine (IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED; G1 hard-real-time prioritized at full frequency). Reproducible sim: tools/ss-sim --dvfs (LCG, relative energy units, honest disclaimer); demo DVFS 53.8 vs full-power 222.8 (−75.8%), G1 zero miss, G2 statistical deadline compliant. ⚠️ Correction (2026-10-20, items T-A / T-A′): the former claims "−71.4% saving" and "f_soft_floor calibration conservative-bound holds" have both been corrected (now −75.8% and "the tail approximation is conservative by 5~10×") — the old figure is an artifact of the OFFLOAD idling state. See the addendum below. App-anchor bench power protocol: cane-sdk anchor (offline-first, one-sync-a-day), 3-phase measurement (P-baseline / P-tx / P-sync) feeding DVFS model coefficients. Verified: MinGW-w64 gcc 16.2 dual build (Makefile + CMake) zero-warning, --dvfs exit 0. ⚠️ Pre-existing suite failures (test_network_multilayer spike_total :105/:108, non-deterministic, reproduced on isolated baseline, unrelated to P1, noted in TASKS.md §5).`
+
+### 新工作法 · 效率评价与 ABC 分档（2026-10-20 定稿）
+
+`| EN: New Work Method — Efficiency Evaluation & ABC Banding (2026-10-20 finalized)`
+
+应用域④（番茄灯）产品策略定稿：目标从「测专注」改为「算效率」——灯光管勿扰（预防）、传感器管打断来源归因、效率 = 产出 ÷ 投入（产出由用户自行关联）、联网同锚点（同知识点 + 同学段）匿名对比。**输出只给 A/B/C 粗档**（A=学霸/高效，B=普通，C=薄弱），不给百分比 / 分值 / 排名；超过群体数值 → 提醒休息 + 直白告知薄弱点（正向绩效压迫，防过劳与改进）。策略文档：[doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md](doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md)
+
+配套实现设计（同轮）：**全 Web 页面**测试、后期可转小程序；双输入通道（硬件 ESP32 IO→PID / 软件模拟 mock）；归因前端 P0–P4 + **ESP32 任务模型**（IO↔PID、单/双核、at 预约任务，衔接 DVFS）。设计文档：[doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md)
+
+`| EN: Companion implementation design (same round): all-web pages for testing, later portable to mini-program; dual input channels (hardware ESP32 IO→PID / software-simulated mock); attribution frontend P0–P4 + ESP32 task model (IO↔PID, single/dual-core, at scheduled tasks, tied to DVFS). Design doc: doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`
+
+`| EN: App-domain ④ (tomato light) product strategy finalized: the goal shifts from "measuring focus" to "computing efficiency" — light handles do-not-disturb (prevention), sensors attribute interruption sources, efficiency = output ÷ input (output user-linked), online comparison against the same anchor (same knowledge point + similar age band), anonymously aggregated. Output is coarse A/B/C banding only (A=top/efficient, B=ordinary, C=weak), never percentages / scores / rankings; exceeding the group value → rest reminder + direct statement of weak point (positive performance pressure, anti-burnout and improvement). Strategy doc: doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`
+
+### P1 尾近似标定增补 · T-A（2026-10-20）
+
+`| EN: P1 tail-approximation calibration addendum · T-A (2026-10-20)`
+
+> ⚠️ **结论两次反转**：T-A 立项判断是「M/D/1 尾近似**过度保守**、白费电」。
+> ① 无偏口径下实测 miss 率 **0.1432**（95% CI [0.1385, 0.2181]）vs 预测 **0.0899**
+> → 尾近似**乐观**，属**安全方向的错误**，**推翻**立项判断；
+> ② 修好 OFFLOAD 空转后实测 miss **0.0000**（CI 上界 0.0091）vs 预测 **0.0971**
+> → 尾近似**保守 5~10 倍**，立项判断**重新成立**。
+> 机制：**空转 bug 污染了标定数据**，把保守性掩盖成了"击穿"。
+>
+> `| EN: Conclusion reversed twice: T-A's original judgement was "the M/D/1 tail approximation is over-conservative, wasting power". (1) Under an unbiased denominator, the measured miss rate is 0.1432 (95% CI [0.1385, 0.2181]) vs predicted 0.0899 → the approximation is optimistic, wrong in the safety direction, overturning the original judgement. (2) After fixing the OFFLOAD idling, the measured miss is 0.0000 (CI upper 0.0091) vs predicted 0.0971 → the approximation is conservative by 5~10×, so the original judgement holds again. Mechanism: the idling bug contaminated the calibration data, masking its conservatism as an apparent breach.`
+
+两处硬伤（均已在代码中修正）：
+
+`| EN: Two hard defects, both fixed in code:`
+
+| 硬伤 | 原状 | 修正 |
+|---|---|---|
+| 点估计冒充结论 | `actual = 0/20 = 0.0000` 就断言"保守上界成立"；而 n=20 的 Wilson 95% 上界是 **0.1611**，ε=0.02 整个落在区间内部 | 改用 **Wilson score 区间**（k=0 时仍给出非退化上界；Wald 会退化成 `[0,0]` 掩盖一切）；并给出分辨 ε 所需样本数 `n ≥ z²(1−ε)/ε`（ε=0.02 → **189**） |
+| 分母引入存活者偏差 | `miss/done` 只统计**跑完的**任务，排队越慢越多任务被漏出分母 → **最低档位反而显示最低的 miss 率** | 分母改为**到达数**；仿真结束未服务完的 G2，已超时的计 miss、未超时的计 `unresolved`，不再静默丢弃 |
+
+`| EN: Point estimate passed off as a conclusion — actual = 0/20 = 0.0000 was taken to prove "conservative bound holds", while the Wilson 95% upper bound at n=20 is 0.1611, which contains ε=0.02 entirely. Fixed by Wilson score intervals (non-degenerate at k=0; Wald degenerates to [0,0] and hides everything) plus the sample-size requirement n ≥ z²(1−ε)/ε for resolving ε (ε=0.02 → 189). Survivorship bias in the denominator — miss/done counted only finished jobs, so the slower the queue, the more jobs silently left the denominator, making the worst gear show the lowest miss rate. Fixed by using arrivals as the denominator, and by counting unfinished G2 at simulation end as miss if already overdue, else as unresolved — never silently dropped.`
+
+**新增能力**：`ss_dvfs_calibrate()`（多 seed 蒙特卡洛 + Wilson 区间 + 可裁决判据 + 所需样本数）、
+`ss_dvfs_eps_sweep()`（ε → 档位 / 能耗 / 实测 miss 对照表，使 ε 取法可查而非拍脑袋）。
+
+`| EN: New capability: ss_dvfs_calibrate() (multi-seed Monte-Carlo + Wilson interval + resolvability verdict + required sample size) and ss_dvfs_eps_sweep() (ε → gear / energy / measured-miss table, so ε selection is consultable rather than guesswork).`
+
+**T-A′ OFFLOAD 完全空转（已修复）**：OFFLOAD 状态原占 **57.5%** 的节拍且完全空转——
+配额 `n=(long)(offload_bw·dt)` 被截断为 0，卸载从未发生，而该状态也不服务任何任务。
+这是 G2 高 miss 率的直接原因（61 个 miss 中 59 个是"排队到仿真结束仍未服务"）。
+修法约 5 行：带宽配额改由累加器承载，够 1 个发 1 个，余量不丢；**不动状态机结构**。
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| 省电比例 | 71.4% | **75.8%**（↑ 反而更高：空转时无线发射机白开 `P_tx`） |
+| G2 统计 deadline | 超标 7 倍（实测 14.3%） | **达标**（实测 0%，CI 上界 0.91%） |
+| G3 后台任务 | 9 / 14 | **14 / 14** |
+| OFFLOAD 节拍 | 57.5% | 3.75% |
+| 平均队列长度 | 3.13 | 0.77 |
+| G1 硬实时 miss | 0 | 0（不变） |
+
+> ⚠️ 旧数字「省 71.4%」系**空转状态下**的产物，勿再引用。
+
+`| EN: T-A′ OFFLOAD complete idling (fixed): the OFFLOAD state originally occupied 57.5% of ticks and idled completely — the quota n=(long)(offload_bw·dt) truncates to 0, so offloading never happened, and the state serves no job either. This was the direct cause of the high G2 miss rate (59 of 61 misses are jobs still queued, unserved, at simulation end). Fix is ~5 lines: the bandwidth quota is now carried by an accumulator — send 1 whenever 1 full unit accrues, leftover is never dropped; the state-machine structure is untouched. Table: energy saving 71.4% → 75.8% (higher, because the radio transmitter burned P_tx idle the whole time); G2 statistical deadline from 7× over target (measured 14.3%) to compliant (measured 0%, CI upper 0.91%); G3 background jobs 9/14 → 14/14; OFFLOAD ticks 57.5% → 3.75%; mean queue 3.13 → 0.77; G1 hard-real-time miss 0 → 0 (unchanged). ⚠️ The old figure "-71.4% saving" is an artifact of the idling state — do not cite it anymore.`
+
+**验证**：`mingw32-make test` = **392/392 全绿**（原 367；T-A +24、T-A′ 净 +1）；既有 8 组核心断言未改动。
+完整推导与数据：[doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md](doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md)
+
+`| EN: Verified: mingw32-make test = 392/392 green (was 367; +24 from T-A, net +1 from T-A′); the 8 core pre-existing assertion groups are untouched. Full derivation and data: doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md`
 
 ***
 
