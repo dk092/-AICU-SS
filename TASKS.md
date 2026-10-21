@@ -23,8 +23,6 @@
 
 **当前条目**：
 
-- [进行中] WorkBuddy（术语裁定 + PC 侧 proc 架构设计轮） · 2026-10-21 · `doc/AICU-SS-番茄灯PC侧proc进程与双proc架构-2026-10-21.md`（新建）、`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`（术语改名清扫）、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`（术语清扫）、`README.md`（术语回灌中英）、`TASKS.md`（本文件） · 用户拍板术语 PID→proc（OS 进程号 / PID 控制器双冲突）；落 PC 侧 proc 进程设计文档（路线 1 逻辑双读 + 译者单点边界 + pc/proc-daemon.js + 统一封套）。小程序仓同步登记 M8。提交须用户授权。
-
 - [进行中] WorkBuddy（组织级约束落地轮） · 2026-10-20 · `specs/kat/sha256-v1.txt`、`TASKS.md`（本文件） · 建立跨仓黄金测试向量与任务入口；同步在容器根目录修订 `AGENTS.md` / `CONSTRAINTS.md` / `clone-all.md`（**根目录非 git 仓，不入任何提交**）
 > ✅ **WorkBuddy（P1 算电协同 · 遗留项 T-A）已于 2026-10-20 收工**（条目移入 §6 完成记录）：
 > 涉及文件 `tools/ss-sim/ss_dvfs.c/.h`、`tools/ss-sim/tests/test_dvfs.c`。
@@ -214,3 +212,7 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
   同轮新增 `specs/kat/sha256-v1.txt`（跨仓黄金测试向量 v1）；
   容器根目录 `AGENTS.md` / `CONSTRAINTS.md` / `clone-all.md` 同步修订（并行互斥、跨仓 KAT、
   宪法向下触发、回灌纪律、提交纪律、文档漂移修正）。
+- **2026-10-21**：**M8 PC 侧 proc 进程设计文档 + PID→proc 术语清扫**（WorkBuddy）。
+  触发：小程序仓 M8 PC 侧 proc 进程轮（S-A~S-D 软件半）同源；用户拍板术语 PID→proc（OS 进程号 / PID 控制器双冲突 + 英文无自解释力）。
+  交付：`doc/AICU-SS-番茄灯PC侧proc进程与双proc架构-2026-10-21.md`（新建，§2 拍板表 7 项 / §3 双冲突分析+迁移注记 / §4 翻译链+译者单点边界 / §5 proc 软硬关系读写对称+三可+红线 / §6 PC 设计（守护组成+封套+三层进程映射）/ §6.4 线协议 NDJSON+固件发流参考 / §7 实施阶段 S-A~S-D）+ 既有文档术语清扫（`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`、`README.md` 中英、`TASKS.md`）。
+  提交：`e5b83fe`（与小程序仓 `41aa307` 同源；S-D 硬件 bench 受组织约束阻塞——无本地固件仓 + 无硬件）。
