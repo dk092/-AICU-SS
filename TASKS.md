@@ -23,6 +23,8 @@
 
 **当前条目**：
 
+- [进行中] WorkBuddy（术语裁定 + PC 侧 proc 架构设计轮） · 2026-10-21 · `doc/AICU-SS-番茄灯PC侧proc进程与双proc架构-2026-10-21.md`（新建）、`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`（术语改名清扫）、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`（术语清扫）、`README.md`（术语回灌中英）、`TASKS.md`（本文件） · 用户拍板术语 PID→proc（OS 进程号 / PID 控制器双冲突）；落 PC 侧 proc 进程设计文档（路线 1 逻辑双读 + 译者单点边界 + pc/proc-daemon.js + 统一封套）。小程序仓同步登记 M8。提交须用户授权。
+
 - [进行中] WorkBuddy（组织级约束落地轮） · 2026-10-20 · `specs/kat/sha256-v1.txt`、`TASKS.md`（本文件） · 建立跨仓黄金测试向量与任务入口；同步在容器根目录修订 `AGENTS.md` / `CONSTRAINTS.md` / `clone-all.md`（**根目录非 git 仓，不入任何提交**）
 > ✅ **WorkBuddy（P1 算电协同 · 遗留项 T-A）已于 2026-10-20 收工**（条目移入 §6 完成记录）：
 > 涉及文件 `tools/ss-sim/ss_dvfs.c/.h`、`tools/ss-sim/tests/test_dvfs.c`。

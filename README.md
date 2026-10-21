@@ -507,9 +507,9 @@ AICU-SS 面向**云边具身**（非全能具身）：边端承载"感知—判�
 
 应用域④（番茄灯）产品策略定稿：目标从「测专注」改为「算效率」——灯光管勿扰（预防）、传感器管打断来源归因、效率 = 产出 ÷ 投入（产出由用户自行关联）、联网同锚点（同知识点 + 同学段）匿名对比。**输出只给 A/B/C 粗档**（A=学霸/高效，B=普通，C=薄弱），不给百分比 / 分值 / 排名；超过群体数值 → 提醒休息 + 直白告知薄弱点（正向绩效压迫，防过劳与改进）。策略文档：[doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md](doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md)
 
-配套实现设计（同轮）：**全 Web 页面**测试、后期可转小程序；双输入通道（硬件 ESP32 IO→PID / 软件模拟 mock）；归因前端 P0–P4 + **ESP32 任务模型**（IO↔PID、单/双核、at 预约任务，衔接 DVFS）。设计文档：[doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md)
+配套实现设计（同轮）：**全 Web 页面**测试、后期可转小程序；双输入通道（硬件 ESP32 IO→proc / 软件模拟 mock）；归因前端 P0–P4 + **ESP32 任务模型**（IO↔proc、单/双核、at 预约任务，衔接 DVFS）。设计文档：[doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md)
 
-`| EN: Companion implementation design (same round): all-web pages for testing, later portable to mini-program; dual input channels (hardware ESP32 IO→PID / software-simulated mock); attribution frontend P0–P4 + ESP32 task model (IO↔PID, single/dual-core, at scheduled tasks, tied to DVFS). Design doc: doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`
+`| EN: Companion implementation design (same round): all-web pages for testing, later portable to mini-program; dual input channels (hardware ESP32 IO→proc / software-simulated mock); attribution frontend P0–P4 + ESP32 task model (IO↔proc, single/dual-core, at scheduled tasks, tied to DVFS). Design doc: doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`
 
 `| EN: App-domain ④ (tomato light) product strategy finalized: the goal shifts from "measuring focus" to "computing efficiency" — light handles do-not-disturb (prevention), sensors attribute interruption sources, efficiency = output ÷ input (output user-linked), online comparison against the same anchor (same knowledge point + similar age band), anonymously aggregated. Output is coarse A/B/C banding only (A=top/efficient, B=ordinary, C=weak), never percentages / scores / rankings; exceeding the group value → rest reminder + direct statement of weak point (positive performance pressure, anti-burnout and improvement). Strategy doc: doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`
 
