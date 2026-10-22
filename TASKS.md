@@ -23,9 +23,7 @@
 
 **当前条目**：
 
-- [进行中] WorkBuddy（组织级约束落地轮） · 2026-10-20 · `specs/kat/sha256-v1.txt`、`TASKS.md`（本文件） · 建立跨仓黄金测试向量与任务入口；同步在容器根目录修订 `AGENTS.md` / `CONSTRAINTS.md` / `clone-all.md`（**根目录非 git 仓，不入任何提交**）
-> ✅ **WorkBuddy（P1 算电协同 · 遗留项 T-A）已于 2026-10-20 收工**（条目移入 §6 完成记录）：
-> 涉及文件 `tools/ss-sim/ss_dvfs.c/.h`、`tools/ss-sim/tests/test_dvfs.c`。
+- [进行中] Doubao（本会话） · 2026-10-20 · `doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`（新建）、`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`（新建 + 增补 §8 目标架构）、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`（新建）、`README.md`（回灌） · 「新工作法」效率策略 + 「归因前端与 ESP32 任务模型 + 目标架构（云边端四角色 / 认知分级 / 中间层双模式 / C6 选型）」设计 + 「小程序全新构架改造计划」，并回灌 README
 
 - [进行中] Doubao（本会话） · 2026-10-20 · `doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`（新建）、`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`（新建 + 增补 §8 目标架构）、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`（新建）、`README.md`（回灌） · 「新工作法」效率策略 + 「归因前端与 ESP32 任务模型 + 目标架构（云边端四角色 / 认知分级 / 中间层双模式 / C6 选型）」设计 + 「小程序全新构架改造计划」，并回灌 README
 
@@ -80,7 +78,7 @@ AICU-SS 架构的**底盘定义**：宪法 + 标准接口 `specs/`（含跨仓 K
 |---|---|---|---|---|
 | M1 | **方向 A《记录格式规范》升 specs/** | 主仓侧 | ✅ **已完成（v0.9）** | `d281ac2` 已落地 `specs/aicu_witness_record.h`；修宪案见 `doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md`。升格后反查各子仓影响面 → 转为 M2 |
 | M6 | **澄清宪法版本不一致** | 本轮（WorkBuddy） | ✅ **已完成（2026-10-20）** | 结论：**无版本冲突，根因是本地未 fetch**。v0.9 真实存在于远端 master；cane 声明正确无需回退。详见 §5 风险条第 1 项 |
-| M2 | 通知各子仓在 README 顶部补「对齐宪法版本 + 对齐层级」 | 待派 | 🟢 待办 | 四自有仓 README 均有声明；文档层对齐须附技术债清单 |
+| M2 | 通知各子仓在 README 顶部补「对齐宪法版本 + 对齐层级」 | 待派 | 🟡 **进行中**（watchdog 已交） | 验收：四自有仓 README 均有声明；文档层对齐须附技术债清单。**进度**：watchdog ✅ `dbd2ff7`（v0.9 + 第一应用锚层级 + TD-1~TD-7）；bizflow / cane / tomatolight 待派（cane 的 docs/T6 已对齐 specs v0.9，README 顶部声明仍缺） |
 | M3 | **组织元数据仓 `AICU-SS-meta` 建设** | 用户裁决 → 本轮（WorkBuddy）执行 | ✅ **已完成（2026-10-20）** | 已建独立 git 仓（根目录子文件夹，不违反 §一.2）并 **push 至 gitee 组织（main 分支）**；收纳三份组织文档的版本化镜像 + `scripts/sync-org-docs.sh`；**AI 记忆 `.workbuddy/memory/` 为用户决定的本机本地、git 忽略项，不纳入本仓**（后续 commit `260b49c` 移除）；根目录副本仍为权威实时副本，meta 为只读镜像/备份（避免 reintroduce 双权威）；establish `a955790` + 剔除记忆 `260b49c` |
 | M4 | 主仓 remote 改为组织地址 | 用户 | 🟢 待办 | `git remote set-url origin https://gitee.com/aicu-ss/aicu-ss.git` |
 | M5 | 番茄灯两仓归属确认（`thetomatolight` / `TheTomatoLight4Wechat`） | — | ✅ **归属已澄清**（应用域④ 第一实体锚 + 配套小程序，见 `../AGENTS.md` §3）；🟢 仅剩**本地是否克隆**待用户定 | 依据：主仓 `doc/AICU-SS-组织仓库登记簿-2026-10-19.md`（7/7 在册） |
@@ -185,6 +183,17 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-10-22**：**组织开发计划队列刷新 + M2 进度回记**（WorkBuddy/小玄子）。
+  ① `doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md`：S10（`c3c4ba3` DMA 直写 + CI）、
+  S11（`37daa96` kicad-extract 对 Tarski 验证）均已完成——自「未开始/占位」表与
+  开发队列出队（原 P0/P1），新 P0 让位 M2 收尾；S19 阻塞注记更新为「watchdog S1-1
+  已落地（`5b0c3e7`），待 S1-2/S1-3/S2/S3」；修正过期口径「单测 320/320」→
+  **392/392**（2026-10-20 实跑，演进链照 TASKS §2 注）；补「应用侧进展」段
+  （watchdog A1/A2、bizflow T10 A1/A2 + A4 UTC 拍板）。
+  ② M2 状态回记：watchdog ✅ `dbd2ff7`（README 对齐声明：宪法 v0.9 + 第一应用锚
+  层级 + 技术债清单 TD-1~TD-7），bizflow / cane / tomatolight 待派。
+  ③ §0 清理：WorkBuddy KAT 向量轮条目结转（`specs/kat/sha256-v1.txt` 已发布且被
+  watchdog A2 以 12/12 消费，KAT 纪律闭环）。
 - **2026-10-20**：**P1 遗留项 T-A（尾近似标定）完成**（WorkBuddy）。
   交付：`ss_dvfs_calibrate()`（多 seed 蒙特卡洛 + Wilson 95% 区间 + 可裁决判据 + 所需样本数）、
   `ss_dvfs_eps_sweep()`（ε → 档位/能耗/实测 miss 对照表）；新增测试 2 组共 24 条断言，
