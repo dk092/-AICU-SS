@@ -25,6 +25,8 @@
 
 - [进行中] Doubao（本会话） · 2026-10-20 · `doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`（新建）、`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`（新建 + 增补 §8 目标架构）、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`（新建）、`README.md`（回灌） · 「新工作法」效率策略 + 「归因前端与 ESP32 任务模型 + 目标架构（云边端四角色 / 认知分级 / 中间层双模式 / C6 选型）」设计 + 「小程序全新构架改造计划」，并回灌 README
 
+- [进行中] WorkBuddy（cane-vehicle 上下文） · 2026-11-15 · `specs/aicu_witness_record.h`（增补 AIC_IMPL_VEHICLE=4）、`doc/AICU-SS-vehicle-impl-id升specs修宪案-2026-11-15.md`（新建）、`TASKS.md`（本登记） · 载具域归因键升 specs（域中立极简 diff：impl_id 保留位 4 填 vehicle）；EVT_MODE_SWITCH 等 payload 不进 specs，归 cane-vehicle-fw 代码仓。⚠️ 主动避开 README.md（Doubao 陈旧条目仍列 README 回灌，防 §0 同文件撞车）
+
 > **Doubao P1 算电协同条目已移入 §6 完成记录（2026-10-20，工作项1-5 完成并提交推送）。**
 
 ### ⚠️ 并发告警（非本条目，但任何进入本仓的 AI 必须知悉）
