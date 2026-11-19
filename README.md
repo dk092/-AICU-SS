@@ -199,30 +199,21 @@ Deeply integrates with Quantum AI, forming a "Quantum-Classical-Physical" hybrid
 
 ***
 
-## 现阶段验证状态与进行方向
+## 现阶段验证状态
 
-`| EN: Current-Stage Validation Status & Directions`
+`| EN: Current-Stage Validation Status`
 
 AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜电位）+ 可编程模拟突触——已在设备层被参考实现 Project Tarski（分立元件模拟 SNN）验证为**可行且有用的原语**（µJ/推理量级功耗、MNIST 仿真 ~85%、含硬件精确模拟器 / 训练链）。SS 因此从"设想"转为"被验证的原语"；AICU-SS 当前阶段的核心任务，是把这个已验证原语**标准化、可复制、可认证**。
 
 `| EN: AICU-SS's SS physical paradigm—analog LIF neuron (RC membrane) + programmable analog synapse—has been validated at the device layer by the reference implementation Project Tarski (discrete-component analog SNN) as a feasible and useful primitive (µJ/inference, ~85% MNIST in simulation, with hardware-exact emulator/training chain). The current task is to standardize, replicate, and certify this validated primitive.`
 
-> 验证边界：Tarski 为概念验证（PoC），端到端 MNIST 尚未在板测，精度来自模拟器而非 bench 实测；下列方向均以"独立验证"为前提。
+> 验证边界：Tarski 为概念验证（PoC），端到端 MNIST 尚未在板测，精度来自模拟器而非 bench 实测。
 
-`| EN: Validation boundary: Tarski is a PoC; end-to-end MNIST is not yet board-tested; figures are from simulation, not bench measurement. All directions below assume independent verification.`
+`| EN: Validation boundary: Tarski is a PoC; end-to-end MNIST is not yet board-tested; figures are from simulation, not bench measurement.`
 
-基于此，SS 在当前状态下的可能进行方向（详见 [doc/reference-tarski.md](doc/reference-tarski.md) 第 7 节）：
+逐项现状与推进方向以 [TASKS.md](TASKS.md) §2 为准；论证细节见 [doc/reference-tarski.md](doc/reference-tarski.md) 第 7 节。
 
-`| EN: Based on this, possible directions for SS at the current stage (see doc/reference-tarski.md §7):`
-
-1. **宪法固化**：把"神经元 + 突触"双原语正式写入 `specs/`（神经元头 S-01、HAL 入口 S-02、已起草的突触头）。
-2. **参考工具链桥接**：以 Tarski 的 Gilgamesh / Tarski-Emulator 作为 AICU-SS 的硬件精确 golden reference，落实 `tools/ss-sim` 与 cert-suite。
-3. **应用落地**：`ss-balance-v1` 按"神经元 + 突触"重做为最小 SNN，同时验证标准与范式。
-4. **认证前置**：把 AICU-Ready 刺激集与 Tarski 物理参数对齐，使认证在物理上可测。
-5. **总线衔接**：把"SS 生成 spike"作为 aicu-bus 的确定性来源，去风险"边缘反射"主张。
-6. **组织期前移**：Tarski 已展示 SS 级联，可把 v0.5 的 SS 互连标准提前到 v0.2–v0.3 预研。
-
-`| EN: 1. Constitution hardening (write neuron+synapse primitives into specs/). 2. Reference toolchain bridging (Tarski's Gilgamesh/Emulator as hardware-exact golden reference). 3. Application landing (rebuild ss-balance-v1 as a minimal SNN). 4. Certification pre-positioning (align AICU-Ready stimuli with Tarski's physics). 5. Bus bridging (SS spike as aicu-bus deterministic source). 6. Tissue-phase pull-forward (pre-research SS interconnection standard).`
+`| EN: For per-item status and directions see TASKS.md §2; the full argument is in doc/reference-tarski.md §7.`
 
 ## 项目构成
 
@@ -243,93 +234,45 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | 仓库 | 角色 | 与主仓/他仓的关系 | 代码交互现状 |
 |---|---|---|---|
 | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓） | 宪法 + 认证 + 参考模拟器 | 组织中枢 | — |
-| [Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT) | **第一应用锚** | 宪法示例数值出处（`heartRateThreshold=140`）；N5/S3 年检口 ↔ 方向 B T9/T10/T11（S19 占位） | S0 重建中，尚未链接 specs |
-| [cane-sdk](https://gitee.com/aicu-ss/cane-sdk) | **第二应用锚**（支付域设备端） | 见证链记录层对齐 specs v0.9（T6） | PC 雏形差异已记录，收敛于 M1 真机适配 |
-| [bizflow-server](https://gitee.com/aicu-ss/bizflow-server) | 支付域云端参考实现 | ledger 落账 `impl_id=3`（T6 定稿） | ✅ 已接入 specs v0.9 记录格式 |
-| [cane-vehicle](https://gitee.com/aicu-ss/cane-vehicle) | 盲杖/三轮临时导盲犬 载具文档仓（2026-11-14 新增） | 与 cane-sdk（支付域）/bizflow-server（云端）零代码依赖；仅存硬件与商业方案文档（派生副本，上游=飞书表+豆包 chat） | 无代码，文档归档 |
-| [aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski) | 第三方参考实现（Apache 2.0 派生） | 印证 LIF 神经元/突触抽象；S11 验证对象 | submodule pin 上游 |
+| [Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT) | **第一应用锚** | 宪法示例数值出处（`heartRateThreshold=140`）；N5/S3 年检口 ↔ 方向 B T9/T10/T11（S19 占位） | S1-1 链式哈希 + SHA-256（KAT v1 12/12）、S1 集成收口 841 断言；S1-2/S1-3/S2/S3 待推进 |
+| [cane-sdk](https://gitee.com/aicu-ss/cane-sdk) | **第二应用锚**（支付域设备端） | 见证链记录层对齐 specs v0.9（T6） | C1–C6 PC 雏形全绿（C6 真 Ed25519）；T6 字段语义对齐 v0.9；M1 真机未开始 |
+| [bizflow-server](https://gitee.com/aicu-ss/bizflow-server) | 支付域云端参考实现 | ledger 落账 `impl_id=3`（T6 定稿） | ✅ 已接入 v0.9；T4/T6/T7/T12/T13/T14 完成（真 PG/Redis/MQTT 20/20） |
+| [cane-vehicle](https://gitee.com/aicu-ss/cane-vehicle) | 盲杖/三轮临时导盲犬 载具文档仓（2026-11-14 新增） | 与 cane-sdk（支付域）/bizflow-server（云端）零代码依赖；仅存硬件与商业方案文档（派生副本，上游=飞书表+豆包 chat） | 无代码；S9–S11 场景库/864 CSV/93 行动线/三版地图；1 改 + 5 未跟踪待其所有者提交 |
+| [cane-vehicle-fw](https://gitee.com/aicu-ss/cane-vehicle-fw) | 载具域固件/仿真（2026-11-14 新增） | `impl_id=4` 已入 specs v0.9；与 cane-vehicle 文档配套、零跨仓依赖 | M0 仿真闭环 + Sprint 0/1 + 两级决策（130+ 单测）；直线引路 MVP 三模块；硬件=0 |
+| [aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski) | 第三方参考实现（Apache 2.0 派生） | 印证 LIF 神经元/突触抽象；S11 验证对象 | submodule pin 上游；`synapse_ref/`/`emulator_ref/` 仍为骨架，3 项验证 TODO 未勾 |
 | [thetomatolight](https://gitee.com/aicu-ss/thetomatolight) | 番茄灯产品仓 | T5c/T5a 判据语义出处；C 批本地卫生（闸开，卡本地） | 当前无代码交互 |
-| [TheTomatoLight4Wechat](https://gitee.com/aicu-ss/TheTomatoLight4Wechat) | 番茄灯微信小程序 | thetomatolight 配套（独立仓/独立发布） | 当前无代码交互 |
+| [TheTomatoLight4Wechat](https://gitee.com/aicu-ss/TheTomatoLight4Wechat) | 番茄灯微信小程序 | thetomatolight 配套（独立仓/独立发布） | 小程序 191/191（13 套）；M0–M3 + M8 proc；仍零 AICU 代码交互 |
 
-`| EN: aicu-ss (this repo) = constitution + certification + reference simulator (organization hub). Watchdog4heart-BT = first application anchor, numeric source of the constitution's example; its N5/S3 annual-inspection ports map 1:1 to direction B's T9/T10/T11 (S19 placeholder). cane-sdk = second application anchor, device-side payment domain, witness record layer aligned to specs v0.9. bizflow-server = payment-domain cloud reference, ledger uses impl_id=3, already on specs v0.9. aicu-ss-ref-tarski = third-party derived reference (Apache 2.0), validates the LIF/synapse abstraction; S11's verification target. thetomatolight = tomato-light product repo, semantic source of T5c/T5a criteria, Batch C pending local hygiene. TheTomatoLight4Wechat = WeChat mini-program companion. cane-vehicle = blind-cane / three-wheeled guide-dog carrier documentation repo (hardware + business plans, derived copy); zero code dependency with cane-sdk/bizflow-server.`
+`| EN: aicu-ss (this repo) = constitution + certification + reference simulator (organization hub). Watchdog4heart-BT = first application anchor, numeric source of the constitution's example; its N5/S3 annual-inspection ports map 1:1 to direction B's T9/T10/T11 (S19 placeholder). cane-sdk = second application anchor, device-side payment domain, witness record layer aligned to specs v0.9. bizflow-server = payment-domain cloud reference, ledger uses impl_id=3, already on specs v0.9. aicu-ss-ref-tarski = third-party derived reference (Apache 2.0), validates the LIF/synapse abstraction; S11's verification target. thetomatolight = tomato-light product repo, semantic source of T5c/T5a criteria, Batch C pending local hygiene. TheTomatoLight4Wechat = WeChat mini-program companion. cane-vehicle = blind-cane / three-wheeled guide-dog carrier documentation repo (hardware + business plans, derived copy); zero code dependency with cane-sdk/bizflow-server. cane-vehicle-fw = vehicle-domain firmware/simulation repo, holds a local specs v0.9 copy with AIC_IMPL_VEHICLE=4.`
 
-1. **[AICU-SS](https://gitee.com/aicu-ss/aicu-ss)**​ （当前仓库）
+### 子仓进度与宪法对齐台账（2026-11-19 核查）
 
-   `| EN: (Current Repository)`
-   - **定位**：**架构标准定义库（宪法）+ 非标准参考实现（EXAMPLE），双轨共仓**。
+`| EN: Sub-repository progress & constitution-alignment ledger (verified 2026-11-19).`
 
-     `| EN: Position: Architecture Standard Definition Library (Constitution) + Non-standard Reference Implementations (EXAMPLE), co-located with dual-track labeling.`
-   - **内容**：
-     - `specs/` — 宪法：`aicu_neuron_interface.h`（LIF 神经元）+ `aicu_synapse_interface.h`（可编程模拟突触）+ `aicu_neuron_net.h`（网络连接契约：fan-in/fan-out + delay + 外部输入通道与分级语义契约位）+ `aicu_hal.h`（HAL 总入口），AICU-Ready 强制遵循。
-     - `firmware/ss-balance-v1/` — EXAMPLE：天平异常检测应用（RC 积分 → 阈值 → spike → 判决），验证宪法语义，非强制。
-     - `hardware/ss-balance-v1/` — EXAMPLE：面包板原型硬件设计（BOM ~¥25），非强制。
-     - 完整架构说明见 [doc/ADR-001-ideal-design.md](doc/ADR-001-ideal-design.md)。
+> 口径：全部仓已 `git fetch`，本地与 `origin` 一致（`cane-vehicle` 工作区除外）。「对齐声明」指各仓 README 顶部是否按 `CONSTRAINTS.md §6.2` 声明「对齐宪法版本 vX.Y + 对齐层级」；宪法基准 = `v0.9`（`specs/aicu_witness_record.h`），补丁位 tag `v0.9.1` 仅标记梳理、无内容变更。
 
-     `| EN: Content: specs/ holds the constitution (AICU-Ready mandatory); firmware/ss-balance-v1/ and hardware/ss-balance-v1/ hold EXAMPLE reference implementations (non-mandatory, labeled as such). See doc/ADR-001-ideal-design.md for the full architecture decision.`
-2. **[Watchdog4heart-BT](https://gitee.com/aicu-ss/Watchdog4heart-BT)**​ （参考实现）
+| 仓 | 对齐声明 | 当前进度（据实） | 与宪法 v0.9 的主要差距 |
+|---|---|---|---|
+| Watchdog4heart-BT | ✅ v0.9 + 第一应用锚 / 医疗看护域（TD-1~TD-7） | S1-1 链式哈希 + SHA-256（KAT 12/12）、S1 集成收口 841 断言 | S1-2 固定头映射 / S1-3 锚点 / S2·S3 未落；手环未到货，bench 未做 |
+| cane-sdk | ❌ 缺（T6 语义已对齐 v0.9） | C1–C6 PC 雏形全绿（C6 真 Ed25519） | README 未声明版本/层级、未附技术债清单；M1 真机未开始；T7 待真机 |
+| bizflow-server | ❌ 缺（状态表引用 v0.9） | T4/T6/T7/T12/T13/T14 完成；真 PG/Redis/MQTT 20/20 | 无显式声明；真机 ESP32 未参与；传输层仍 HMAC；年检层未对齐 |
+| cane-vehicle | ❌ 缺（文档仓） | S9–S11 场景库、864 CSV、93 行动线、三版地图 | 无代码；见证链在 fw 仓接入，文档侧未声明层级 |
+| cane-vehicle-fw | 🟡 部分（「宪法基准 v0.9」，缺层级字样） | M0 + Sprint 0/1 + 两级决策 130+ 断言；11-17 直线引路 MVP | 硬件=0；直线引路 MVP 跳过 `scene_classifier` 全仲裁；锚点/年检未接 |
+| aicu-ss-ref-tarski | ❌ 缺（仅关系说明） | 上游 submodule 已 pin | `synapse_ref`/`emulator_ref` 仍骨架，3 项验证 TODO 未勾 |
+| TheTomatoLight4Wechat | ❌ 缺（应用层） | 191/191（13 套）；M0–M3 + M8 proc | 无见证链接入；M5 硬件 bench 待做；与标准零代码交互 |
+| conversations | ——（文档仓） | 对话归档 | 不适用 |
 
-   `| EN: (Reference Implementation)`
-   - **定位**：**架构标准参考实现**；同时是**第一应用锚 + 宪法示例出处**（2026-10-18 正名——原组织叙事将其降格为"应用层范例"，属叙事错位）。
+**核查结论**
 
-     `| EN: Position: Architecture Standard Reference Implementation — and, as re-designated on 2026-10-18, the First Application Anchor and the source of the constitution's worked example (the earlier organizational narrative demoted it to a mere application-layer example, a narrative misplacement).`
-   - **内容**：展示如何基于上述标准，构建一个具体的"夜间心率记录装置"（记录心率数值与 RR 间期，超出用户自设范围时本地提示）。
-     - ⚠️ **失实修正（2026-10-18）**：原表述称本仓"包含 CC2540/ESP32 的硬件抽象层实现、应用逻辑，是标准的最佳实践范例"——**不实**。该仓 `firmware/` 历史占位全部为 0 字节，**不存在任何 HAL 实现**；长期实际可运行的代码只有一个 Arduino 单文件（`esp32c6/rcc14dog/rcc14dog.ino`）。S0（2026-10-18）起按该仓 `docs/开发计划-AI具身见证链.md` 重建固件层：判决核（`wd_physic`）+ HRM 规范解析 + 可信时间，以及见证链模块占位骨架。
+1. **M2 未收尾**：自有仓中仅 `Watchdog4heart-BT` 完成合规对齐声明；`cane-sdk` / `bizflow-server` / `cane-vehicle` / `cane-vehicle-fw`（部分）/ `TheTomatoLight4Wechat` / `aicu-ss-ref-tarski` 仍缺声明或声明不合规。
+2. **记录封套接入不均**：`Watchdog4heart-BT` / `cane-sdk` / `bizflow-server` / `cane-vehicle-fw` 已有实际落地或字段对齐；番茄灯与 Tarski 不涉及；载具文档仓无代码。
+3. **真机验证是共同瓶颈**：cane ESP32 未上电、watchdog 手环未到货、载具硬件=0、bizflow 真机未参与——四仓「PC 全绿」尚未转化为 bench 证据。
 
-     `| EN: Content: demonstrates how to build a concrete "night-time heart-rate recording device" on the above standards (records heart-rate values and RR intervals; locally alerts when values exceed user-set ranges). ⚠️ Correction (2026-10-18): the previous text claiming it "includes HAL implementations for CC2540/ESP32 ... a best-practice example of the standard" was inaccurate — the repo's firmware/ placeholders were all zero bytes with no HAL implementation at all; for a long time the only runnable code was a single Arduino sketch. Since S0 (2026-10-18) the firmware layer is being rebuilt per the repo's docs/开发计划-AI具身见证链.md: verdict core (wd_physic) + spec-compliant HRM parsing + trusted time, plus a placeholder skeleton for the witness-chain modules.`
-   - **为什么是第一应用锚**（证据）：
-     - ① **宪法示例的数值出处**：本仓源码配置 `heartRateThreshold = 140`，与上方种子期示例「心率 > 140 则报警」**完全一致**——宪法文档解释"种子期能干什么"时所举的例子，直接取自本仓源码参数。它不只是时间上的起点，更是**标准文本的内容来源**。
-     - ② **宪法数学模型的原型**：本仓 `PhysicField`（心率历史、一阶/二阶差分、异常偏差积分、动态阈值 θ(t)、分级输出）与宪法 θ(t) = a + b·w(t) + c·u(t) **四项同源**。
-     - ③ **唯一有真实不对称代价的应用锚**：漏检致命 vs 误报可容忍——本标准的调参判据（θ 保守、回差深）即来源于它。天平与番茄灯提供不了这一层。
+`| EN: Ledger: only Watchdog4heart-BT carries a compliant declaration (v0.9 + TD-1~TD-7); cane-sdk / bizflow-server / cane-vehicle / cane-vehicle-fw (partial) / TheTomatoLight4Wechat / aicu-ss-ref-tarski still lack or incompletely state it. The v0.9 envelope is landed in watchdog / cane-sdk / bizflow / vehicle-fw, not applicable to tomato/tarski, and absent from the docs-only vehicle repo. Real-device verification is the common bottleneck: cane ESP32 is not powered, the watchdog band has not arrived, vehicle hardware = 0, and bizflow has no real device.`
 
-     `| EN: Why the first application anchor (evidence): (1) Numeric source of the constitution's example — this repo's source config heartRateThreshold = 140 matches the seed-phase example "alert if heart rate > 140" above exactly; the example the constitution uses to explain what the seed phase can do is taken directly from this repo's parameters. It is not merely the starting point in time, but the content source of the standard text. (2) Prototype of the constitution's mathematical model — this repo's PhysicField (heart-rate history, first/second-order differences, anomaly integral, dynamic threshold θ(t), graded output) shares all four terms with θ(t) = a + b·w(t) + c·u(t). (3) The only application anchor with real asymmetric cost — a missed detection is fatal while a false alarm is tolerable; this standard's tuning doctrine (conservative θ, deep hysteresis) originates here, something the balance and tomato-light anchors cannot provide.`
-   - **当前定位（2026-10-18 新增）**：**S1/S2 原型的落点**。按该仓 `docs/开发计划-AI具身见证链.md` 推进——以 **TF 卡 + MMC + ESP32 + 传感器** 的极简 BOM，实现"虚拟总线 + 固定指针直写 + 锚点"，先跑通**语义层**（直写、封印、链式哈希、偏移/原始双视图），物理隔离（Egress Node 固件锁死）后置。
+各仓定位与代码交互现状见上表。逐仓展开（第一应用锚的三条证据、第二应用锚的同构不对称代价、载具文档仓的派生关系等）见 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)，各仓自身 README 为最细口径。
 
-     `| EN: Current role (added 2026-10-18): home of the S1/S2 prototype. Progresses per docs/开发计划-AI具身见证链.md — with a minimal BOM of TF card + MMC + ESP32 + sensor, it implements "virtual bus + fixed-pointer direct write + anchor", exercising the semantic layer first (direct write, sealing, chained hash, offset/raw dual view); physical isolation (locked-down Egress Node) is deferred.`
-3. **[aicu-ss-ref-tarski](https://gitee.com/aicu-ss/aicu-ss-ref-tarski)** （第三方参考实现）
-
-   `| EN: (Third-Party Reference Implementation)`
-   - **定位**：**Project Tarski 衍生参考实现仓**（Apache 2.0，原作者 ETM-Code / Eoghan Collins / Mateusz Brucki）。用于印证 AICU-SS 标准中的“模拟 LIF 神经元 + 可编程模拟突触”抽象，并提供硬件精确模拟器 / 训练链参考。
-
-     `| EN: Position: A derived reference implementation repository of Project Tarski (Apache 2.0, original authors ETM-Code / Eoghan Collins / Mateusz Brucki). It validates the "analog LIF neuron + programmable analog synapse" abstraction in AICU-SS standards and provides a hardware-exact emulator / training-chain reference.`
-  - **内容**：通过 git submodule 固定引入上游 Gilgamesh / Tarski-Emulator / Tarski-Schematics（pin 到固定 commit），派生实现位于 `synapse_ref/` 与 `emulator_ref/`。其作者经历、项目经历与在 AICU-SS 中的作用详见 [doc/reference-tarski.md](doc/reference-tarski.md)。
-
-    `| EN: Content: Pins upstream Gilgamesh / Tarski-Emulator / Tarski-Schematics via git submodule (fixed commit); derived implementations live in synapse_ref/ and emulator_ref/. See doc/reference-tarski.md for the authors' background, project history, and its role in AICU-SS.`
-4. **[bizflow-server](https://gitee.com/aicu-ss/bizflow-server)** （参考实现）
-
-   `| EN: (Reference Implementation)`
-   - **定位**：**支付域（无障碍手杖）云端侧参考实现**——多租户商户收银集群（biz_flow_id 全流程幂等 + MQTT HMAC 验签 + 历史数据收购不迁移）。**非标准、非产品线**；AICU-SS 组织的使命是标准 + 认证 + 参考实现，不经营收银业务。
-
-     `| EN: Position: cloud-side reference implementation for the payment domain (accessibility cane) — a multi-tenant merchant cashier cluster (biz_flow_id end-to-end idempotency + MQTT HMAC verification + acquisition-proof history). Not a standard, not a product line; the organization's mission is standards + certification + reference implementations, not operating a cashier business.`
-   - **内容**：Go + Gin + GORM + MQTT + PostgreSQL + Redis；冻结基础表（trace_flow 等）+ 扩展表全部走抽象层 + 租户维度 + 业务钩子。关联性分析与差距清单见 [doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md](doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md)。
-
-     `| EN: Content: Go + Gin + GORM + MQTT + PostgreSQL + Redis; frozen base tables (trace_flow etc.) with all extensions via abstraction layer + tenant dimension + business hooks. See doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md for the relationship analysis and gap list.`
-5. **[cane-sdk](https://gitee.com/aicu-ss/cane-sdk)** （参考实现）
-
-   `| EN: (Reference Implementation)`
-   - **定位**：**第二应用锚**（第一应用锚为 Watchdog4heart-BT 心率看门狗）——支付域设备端参考实现：数币嵌入式无障碍手杖的 ESP32 轻应用 SDK，离线优先（NFC 本地关键路径、一天一同步），自研 UNKNOWN 终态 / 双时钟 / 两级账本（关键流水不可覆盖、满则拒绝新交易）。
-
-     `| EN: Position: the second application anchor (the first being Watchdog4heart-BT's heart-rate watchdog) — device-side reference implementation for the payment domain: an ESP32 light-app SDK for a digital-currency accessibility cane, offline-first (NFC local critical path, once-a-day sync), with self-developed UNKNOWN terminal state / dual clock / two-level ledger (critical records never overwritten; new transactions refused when full).`
-   - **为什么是应用锚**（证据）：与第一锚同构的不对称代价——**漏记一笔关键流水 = 资金事故**（对应看门狗的"漏检致命"），多记一条埋点可容忍（对应"误报可容忍"）；其两级账本与见证链 append-only 纪律独立收敛到同一答案。
-
-     `| EN: Why an application anchor (evidence): the same asymmetric cost structure as the first anchor — losing one critical record is a funds incident (corresponding to the watchdog's "missed detection is fatal"), while an extra trace record is tolerable (corresponding to "false alarms are tolerable"); its two-level ledger and the witness chain's append-only discipline independently converged on the same answer.`
-6. **[thetomatolight](https://gitee.com/aicu-ss/thetomatolight)** （应用层）
-
-   `| EN: (Application Layer)`
-   - **定位**：**番茄灯产品仓**（FocusGuard Tomato Light：ESP32-S3/C6 固件 + KiCad 硬件 + HTML demo + 测试页）——v0.5 **第二应用锚**（番茄灯干扰检测场景）的**语义出处**（T5c/T5a 判据的实证场景来源）。**应用层，当前与标准无代码交互**：无 RC 积分、无突触、无物理阈值发放，传感器 GPIO 数字读取 + 软件状态机。
-
-     `| EN: Position: the tomato-light product repo (FocusGuard Tomato Light: ESP32-S3/C6 firmware + KiCad hardware + HTML demo + test pages) — the semantic source of the second application anchor (tomato-light interference detection; the empirical scenario behind T5c/T5a). Application layer, currently with zero code interaction with the standard: no RC integration, no synapse, no physical threshold firing — GPIO digital reads + software state machine.`
-   - **内容**：7 状态枚举状态机（IDLE/FOCUS/WARNING/BREAK/FLASHING/ACTIVITY_REMINDER）、WS2812 呼吸灯、SSD1306 显示、蜂鸣器音效、Web 配置 API、DHT11 温度、软复位；关键设计资产 `Documents/design_decisions.md`（选型/电源/传感器策略）/ `pinout.md`。⚠️ **硬件图纸不采信**（BOM 曾列 LM358/LM393 但原理图与 PCB 中均不存在），硬件层需重绘（C 批，🟡 闸开，待本地卫生前置后启动）。git tag：v0.0.0-mvp / v0.0.1 / esp32s3-mvp-v1.0.0；Firmware 分 now/archive 两级归档。
-
-     `| EN: Content: 7-state state machine (IDLE/FOCUS/WARNING/BREAK/FLASHING/ACTIVITY_REMINDER), WS2812 breathing light, SSD1306 display, buzzer, web config API, DHT11 temperature, soft reset; key design assets in Documents/design_decisions.md and pinout.md. ⚠️ Hardware schematics not trusted (BOM once listed LM358/LM393 but neither exists in schematic or PCB); the hardware layer needs redrawing (Batch C, locked until v0.5 finalization). Git tags: v0.0.0-mvp / v0.0.1 / esp32s3-mvp-v1.0.0.`
-7. **[TheTomatoLight4Wechat](https://gitee.com/aicu-ss/TheTomatoLight4Wechat)** （应用层）
-
-   `| EN: (Application Layer)`
-   - **定位**：**番茄灯微信小程序端**（与 thetomatolight 独立仓、独立版本/分支/发布；未来经蓝牙/aicu-bus 联动属阶段 3）。**应用层，当前与标准无代码交互**：纯 `wx.*` API，零网络请求、零蓝牙/socket、零 AICU-SS 标准引用。
-
-     `| EN: Position: the WeChat mini-program side of the tomato light (independent repo with independent versioning/branching/releases from thetomatolight; future Bluetooth/aicu-bus linkage is Phase 3). Application layer, currently with zero code interaction with the standard: pure wx.* APIs, zero network requests, zero Bluetooth/socket, zero AICU-SS references.`
-   - **内容**：原生微信小程序（无框架），25+5 番茄钟，首页 + 专注页两页；计时、干扰检测（触摸计数 + 2s 冷却 + Toast）、三层呼吸灯动画、许可证弹窗；Apache 2.0。git 无 tag（ORG 计划开放待办 #4：补 tag、明确分支策略，需该仓写权限）。
-
-     `| EN: Content: native WeChat mini-program (no framework), 25+5 pomodoro, home + focus pages; timer, interference detection (touch counting + 2s cooldown + toast), three-layer breathing-light animation, license dialog; Apache 2.0. No git tags yet (ORG plan open item #4: add tags and define branch strategy; requires write access to that repo).`
+`| EN: The table above covers each repo's role and code interaction. Per-repo detail (the three pieces of first-anchor evidence, the second anchor's isomorphic asymmetric cost, the carrier docs repo's derived relationship) is in doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md; each repo's own README is the finest-grained source.`
 
 ***
 
@@ -464,124 +407,30 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 ---
 
-## 云边具身 · 物理层与算电协同方向（2026-10-20 提案）
+## 方向提案索引（2026-10-20）
 
-`| EN: Cloud-Edge Embodiment — Physics Layer & Compute-Power Coordination (2026-10-20 proposal)`
+`| EN: Direction Proposal Index (2026-10-20)`
 
-> **状态：方向提案，未入拍板清单。** 不改变收敛版已定结论（Witness 先行 / Egress Node / 先封印后上总线 / append-only）。
->
-> `| EN: Status: direction proposal, not in the decision list. Does not change the consolidated conclusions (Witness-first / Egress Node / blackbox-first admission / append-only).`
+> 状态：方向提案与落地回灌，均为过程记录；不改变已定结论（Witness 先行 / Egress Node / 先封印后上总线 / append-only）。能力边界不变：只讲「防伪造 + 防篡改」，不宣称「防劫持」。
 
-AICU-SS 面向**云边具身**（非全能具身）：边端承载"感知—判决—执行"实时闭环，云端承载异步认知与长期规划；物理与数学硬约束集中在边端。为 AI 协同交接，三条方向任务卡如下：
+`| EN: Status: proposals and landing recaps, process records only; they do not change settled conclusions (Witness-first / Egress Node / blackbox-first admission / append-only). Capability boundary unchanged: forgery-proof + tamper-proof only, never hijack-proof.`
 
-`| EN: AICU-SS targets cloud-edge embodiment (not general-purpose embodiment): the edge carries the perceive-verdict-act real-time loop; the cloud carries asynchronous cognition and long-term planning. Physical and mathematical constraints concentrate at the edge. Three direction task cards for AI collaboration:`
-
-| 方向 | 核心命题 | 任务卡 |
+| 方向 / 工作项 | 结论摘要 | 文档 |
 |---|---|---|
-| 算电协同 · 变频调度 | 变频器范式 → 边端按感知负载动态变频调压（DVFS），云端算力 / 边端行为 / 电池电力按需匹配 | [doc/AICU-SS-算电协同变频调度-方向提案-2026-10-20.md](doc/AICU-SS-算电协同变频调度-方向提案-2026-10-20.md) |
-| RC 神经元定点稳定性 | RC 积分欧拉稳定性 `Δt<τ/2`、采样过 Nyquist、定点近似连续时间——在定点 MCU 上的数值边界 | [doc/AICU-SS-RC神经元定点稳定性-方向提案-2026-10-20.md](doc/AICU-SS-RC神经元定点稳定性-方向提案-2026-10-20.md) |
-| 云边感知可信通道 | 见证链（C4 时钟可信度 / C5 UNKNOWN 对账）从"账本"升级为"边端感知数据 → 云端"的可信通道 | [doc/AICU-SS-云边感知可信通道-方向提案-2026-10-20.md](doc/AICU-SS-云边感知可信通道-方向提案-2026-10-20.md) |
+| 算电协同 · 变频调度 | 时延—带宽—能耗三目标模型 + 五态状态机（G1 硬实时优先满频）；`ss-sim --dvfs` 可复现 | [提案](doc/AICU-SS-算电协同变频调度-方向提案-2026-10-20.md) · [设计注记](doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md) |
+| P1 落地回灌 | DVFS 省电 **75.8%**、G1 零 miss、G2 统计达标；⚠️ 旧数字 71.4% 系 OFFLOAD 空转产物，勿再引用 | 同上 · [可视化](doc/AICU-SS-算电协同可视化.html) |
+| P1 尾近似标定（T-A / T-A′） | 空转 bug 污染标定；修复后尾近似保守 5~10 倍；`make test` 392/392 | [增补](doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md) |
+| 新工作法 · 效率评价与 ABC 分档 | 从「测专注」改为「算效率」；只给 A/B/C 粗档，不给百分比/分值/排名 | [策略](doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md) |
+| 番茄灯归因前端与 ESP32 任务模型 | 全 Web 测试、双输入通道（硬件 IO→proc / 软件 mock）、P0–P4 | [设计](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md) |
+| 云边端四角色与认知分级 | 执行在边、认知在云、感知在物理；能本地则本地，中间层永远兜底 | 同上 §8 |
+| 小程序全新构架改造 | M0–M8 分阶段（番茄灯小程序已按此推进） | [计划](doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md) |
+| RC 神经元定点稳定性 | 欧拉稳定 Δt<τ/2、采样过 Nyquist、定点近似连续时间 | [提案](doc/AICU-SS-RC神经元定点稳定性-方向提案-2026-10-20.md) |
+| 云边感知可信通道 | 见证链（C4 时钟可信度 / C5 UNKNOWN 对账）从账本升级为边端→云端可信通道 | [提案](doc/AICU-SS-云边感知可信通道-方向提案-2026-10-20.md) |
 
-`| EN: Compute-power coordination / VFD scheduling — VFD paradigm → the edge dynamically frequency/voltage scales (DVFS) by perceptual load so cloud compute / edge behavior / battery power match on demand. RC-neuron fixed-point stability — Euler stability Δt<τ/2, Nyquist sampling, fixed-point approximation of continuous time: numerical bounds on fixed-point MCUs. Cloud-edge trusted perception channel — upgrade the witness chain (C4 clock trust / C5 UNKNOWN reconciliation) from "ledger" to a trusted channel for edge perception data → cloud.`
-
-> **能力边界不变**：只讲"防伪造 + 防篡改"，不宣称"防劫持"（收敛版 §13.4）。
->
-> `| EN: Capability boundary unchanged: "forgery-proof + tamper-proof" only, never "hijack-proof" (consolidated version §13.4).`
-
-### P1 算电协同 · 落地回灌（2026-10-20，工作项 1-5 完成）
-
-`| EN: P1 compute-power coordination · landing recap (2026-10-20, work items 1-5 done)`
-
-- **调度模型 + DVFS 状态机**（可复核数学表达）：时延—带宽—能耗三目标模型（`P_dyn=α·f³`、`f_stability=λW`、`f_need=W/D`、M/D/1 尾近似 `f_soft_floor`、卸载判据）+ 五态状态机（IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED，G1 硬实时优先满频保证）。设计注记：[doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md](doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md) · 可视化：[doc/AICU-SS-算电协同可视化.html](doc/AICU-SS-算电协同可视化.html)
-- **可复现仿真**：`tools/ss-sim --dvfs`（MODE_DVFS、`--dvfs/--dvfs-seed`）LCG 可复现、相对能量单位、诚实声明；demo 结果 DVFS 53.8 vs 满算力 222.8（省 **75.8%**）、G1 零 miss、G2 统计 deadline 达标。
-  ⚠️ **口径修正（2026-10-20 T-A／T-A′ 轮）**：本条原写「省 71.4%」与「`f_soft_floor` 标定保守上界成立」，
-  两项均已修正（现为 **75.8%** 与「尾近似保守 5~10 倍」）——旧数字是 **OFFLOAD 空转状态下**的产物。
-  详见下方「尾近似标定增补」。
-- **应用锚 bench 功耗协议**：以 cane-sdk 为锚（离线优先、一天一同步）三相测量协议（P-基线 / P-交易 / P-同步），回填 DVFS 模型系数：[doc/AICU-SS-算电协同bench功耗测量协议-cane-2026-10-20.md](doc/AICU-SS-算电协同bench功耗测量协议-cane-2026-10-20.md)
-- **验证**：MinGW-w64 gcc 16.2 双构建（Makefile + CMake）零警告，`--dvfs` 退出码 0。⚠️ 本工具链单测存在**既有失败**（test_network_multilayer 的 spike_total 断言 :105/:108，非确定性、隔离基线复现，与 P1 无关，另记 TASKS.md §5）。
-
-`| EN: Schedulable model + DVFS state machine (reproducible math): latency-bandwidth-energy 3-goal model (P_dyn=α·f³, f_stability=λW, f_need=W/D, M/D/1 tail f_soft_floor, offload criterion) + 5-state machine (IDLE/MONITOR/ACTIVE/OFFLOAD/SATURATED; G1 hard-real-time prioritized at full frequency). Reproducible sim: tools/ss-sim --dvfs (LCG, relative energy units, honest disclaimer); demo DVFS 53.8 vs full-power 222.8 (−75.8%), G1 zero miss, G2 statistical deadline compliant. ⚠️ Correction (2026-10-20, items T-A / T-A′): the former claims "−71.4% saving" and "f_soft_floor calibration conservative-bound holds" have both been corrected (now −75.8% and "the tail approximation is conservative by 5~10×") — the old figure is an artifact of the OFFLOAD idling state. See the addendum below. App-anchor bench power protocol: cane-sdk anchor (offline-first, one-sync-a-day), 3-phase measurement (P-baseline / P-tx / P-sync) feeding DVFS model coefficients. Verified: MinGW-w64 gcc 16.2 dual build (Makefile + CMake) zero-warning, --dvfs exit 0. ⚠️ Pre-existing suite failures (test_network_multilayer spike_total :105/:108, non-deterministic, reproduced on isolated baseline, unrelated to P1, noted in TASKS.md §5).`
-
-### 新工作法 · 效率评价与 ABC 分档（2026-10-20 定稿）
-
-`| EN: New Work Method — Efficiency Evaluation & ABC Banding (2026-10-20 finalized)`
-
-应用域④（番茄灯）产品策略定稿：目标从「测专注」改为「算效率」——灯光管勿扰（预防）、传感器管打断来源归因、效率 = 产出 ÷ 投入（产出由用户自行关联）、联网同锚点（同知识点 + 同学段）匿名对比。**输出只给 A/B/C 粗档**（A=学霸/高效，B=普通，C=薄弱），不给百分比 / 分值 / 排名；超过群体数值 → 提醒休息 + 直白告知薄弱点（正向绩效压迫，防过劳与改进）。策略文档：[doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md](doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md)
-
-配套实现设计（同轮）：**全 Web 页面**测试、后期可转小程序；双输入通道（硬件 ESP32 IO→proc / 软件模拟 mock）；归因前端 P0–P4 + **ESP32 任务模型**（IO↔proc、单/双核、at 预约任务，衔接 DVFS）。设计文档：[doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md)
-
-`| EN: Companion implementation design (same round): all-web pages for testing, later portable to mini-program; dual input channels (hardware ESP32 IO→proc / software-simulated mock); attribution frontend P0–P4 + ESP32 task model (IO↔proc, single/dual-core, at scheduled tasks, tied to DVFS). Design doc: doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`
-
-`| EN: App-domain ④ (tomato light) product strategy finalized: the goal shifts from "measuring focus" to "computing efficiency" — light handles do-not-disturb (prevention), sensors attribute interruption sources, efficiency = output ÷ input (output user-linked), online comparison against the same anchor (same knowledge point + similar age band), anonymously aggregated. Output is coarse A/B/C banding only (A=top/efficient, B=ordinary, C=weak), never percentages / scores / rankings; exceeding the group value → rest reminder + direct statement of weak point (positive performance pressure, anti-burnout and improvement). Strategy doc: doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`
-
-### 目标架构 · 云边端四角色与认知分级（2026-10-20 收敛）
-
-`| EN: Target architecture — cloud/edge/device four roles & tiered cognition (2026-10-20)`
-
-把番茄灯 / 小程序放入 aicu-ss 具身 AI 总架构定位，落地「**执行在边、认知在云、感知在物理**」：
-
-- **四角色**：感知核心（模拟前端 SS，硬实时）→ 边缘采集（**ESP32-C6**，采集封印 + 归因 + 通信 + 睡眠）→ 中间层（**PC / 手机**：本地端侧小模型认知 + 确定性执行 + 断网兜底）→ 云（重认知：大模型 / 跨用户对比池 / ABC 校准）。
-- **认知分级（不是单层上云）**：手机 / PC 自带 NPU 能做部分认知——**能本地则本地，本地不够才上云**（判据：延迟 / 隐私 / 算力 / 连通 / 共享）。
-- **中间层双模式**：不变式 = 新流程**先过中间**、中间**永远兜底**、云只在需要时升级；在线 = 网关（本地优先 / 升级云），离线 = **模拟云**（本地简化认知顶替，保流程完整闭环）。技术关键 = 中间层与云实现**同一套认知接口（云兼容）**，可随时互换。
-- **硬件选型**：C6 单核 + 硬件片选 / 单核切片 / 中断驱动够用（"超线程" ESP32 无此硬件）；双核仅 ESP32/S3，为「更稳」选项；MVP 用 Arduino，硬件 SS 化重绘时切 ESP-IDF 满足铁律。**降边缘硬件**：重算力云共享摊薄，但确定性执行必须留 PC/手机（断网本我）。
-- 设计文档：[doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md)（新增 §8 目标架构）；小程序重构计划：[doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md](doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md)
-
-`| EN: Places the tomato light / mini-program into the aicu-ss embodied-AI total architecture, grounding "execution at the edge, cognition in the cloud, perception in the physical". Four roles: perception core (analog front-end SS, hard real-time) → edge acquisition (ESP32-C6: sealing + attribution + comms + sleep) → middle layer (PC/phone: local on-device small-model cognition + deterministic execution + offline fallback) → cloud (heavy cognition: large models / cross-user comparison pool / ABC calibration). Tiered cognition (not single-layer cloud): phone/PC NPUs handle part of cognition — local-first, escalate to cloud only when needed (criteria: latency / privacy / compute / connectivity / sharing). Middle-layer dual mode: invariant = new flows always pass through the middle, the middle always falls back, the cloud upgrades only when needed; online = gateway (local-first / cloud escalation), offline = "simulated cloud" (local simplified cognition stands in, keeping the pipeline complete). Technical key = the middle layer and cloud implement the same cognition interface (cloud-compatible), swappable. Hardware: C6 single-core + hardware chip-select / single-core slicing / interrupt-driven is enough ("hyper-threading" is absent on ESP32); dual-core only on ESP32/S3, a "safer" option; Arduino for MVP, switch to ESP-IDF at hardware SS redraw to satisfy the iron rules. Lower edge hardware: heavy compute is amortized on shared cloud, but deterministic execution must stay on PC/phone (offline self). Design doc: doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md (new §8 target architecture); mini-program rebuild plan: doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`
-
-
-### P1 尾近似标定增补 · T-A（2026-10-20）
-
-`| EN: P1 tail-approximation calibration addendum · T-A (2026-10-20)`
-
-> ⚠️ **结论两次反转**：T-A 立项判断是「M/D/1 尾近似**过度保守**、白费电」。
-> ① 无偏口径下实测 miss 率 **0.1432**（95% CI [0.1385, 0.2181]）vs 预测 **0.0899**
-> → 尾近似**乐观**，属**安全方向的错误**，**推翻**立项判断；
-> ② 修好 OFFLOAD 空转后实测 miss **0.0000**（CI 上界 0.0091）vs 预测 **0.0971**
-> → 尾近似**保守 5~10 倍**，立项判断**重新成立**。
-> 机制：**空转 bug 污染了标定数据**，把保守性掩盖成了"击穿"。
->
-> `| EN: Conclusion reversed twice: T-A's original judgement was "the M/D/1 tail approximation is over-conservative, wasting power". (1) Under an unbiased denominator, the measured miss rate is 0.1432 (95% CI [0.1385, 0.2181]) vs predicted 0.0899 → the approximation is optimistic, wrong in the safety direction, overturning the original judgement. (2) After fixing the OFFLOAD idling, the measured miss is 0.0000 (CI upper 0.0091) vs predicted 0.0971 → the approximation is conservative by 5~10×, so the original judgement holds again. Mechanism: the idling bug contaminated the calibration data, masking its conservatism as an apparent breach.`
-
-两处硬伤（均已在代码中修正）：
-
-`| EN: Two hard defects, both fixed in code:`
-
-| 硬伤 | 原状 | 修正 |
-|---|---|---|
-| 点估计冒充结论 | `actual = 0/20 = 0.0000` 就断言"保守上界成立"；而 n=20 的 Wilson 95% 上界是 **0.1611**，ε=0.02 整个落在区间内部 | 改用 **Wilson score 区间**（k=0 时仍给出非退化上界；Wald 会退化成 `[0,0]` 掩盖一切）；并给出分辨 ε 所需样本数 `n ≥ z²(1−ε)/ε`（ε=0.02 → **189**） |
-| 分母引入存活者偏差 | `miss/done` 只统计**跑完的**任务，排队越慢越多任务被漏出分母 → **最低档位反而显示最低的 miss 率** | 分母改为**到达数**；仿真结束未服务完的 G2，已超时的计 miss、未超时的计 `unresolved`，不再静默丢弃 |
-
-`| EN: Point estimate passed off as a conclusion — actual = 0/20 = 0.0000 was taken to prove "conservative bound holds", while the Wilson 95% upper bound at n=20 is 0.1611, which contains ε=0.02 entirely. Fixed by Wilson score intervals (non-degenerate at k=0; Wald degenerates to [0,0] and hides everything) plus the sample-size requirement n ≥ z²(1−ε)/ε for resolving ε (ε=0.02 → 189). Survivorship bias in the denominator — miss/done counted only finished jobs, so the slower the queue, the more jobs silently left the denominator, making the worst gear show the lowest miss rate. Fixed by using arrivals as the denominator, and by counting unfinished G2 at simulation end as miss if already overdue, else as unresolved — never silently dropped.`
-
-**新增能力**：`ss_dvfs_calibrate()`（多 seed 蒙特卡洛 + Wilson 区间 + 可裁决判据 + 所需样本数）、
-`ss_dvfs_eps_sweep()`（ε → 档位 / 能耗 / 实测 miss 对照表，使 ε 取法可查而非拍脑袋）。
-
-`| EN: New capability: ss_dvfs_calibrate() (multi-seed Monte-Carlo + Wilson interval + resolvability verdict + required sample size) and ss_dvfs_eps_sweep() (ε → gear / energy / measured-miss table, so ε selection is consultable rather than guesswork).`
-
-**T-A′ OFFLOAD 完全空转（已修复）**：OFFLOAD 状态原占 **57.5%** 的节拍且完全空转——
-配额 `n=(long)(offload_bw·dt)` 被截断为 0，卸载从未发生，而该状态也不服务任何任务。
-这是 G2 高 miss 率的直接原因（61 个 miss 中 59 个是"排队到仿真结束仍未服务"）。
-修法约 5 行：带宽配额改由累加器承载，够 1 个发 1 个，余量不丢；**不动状态机结构**。
-
-| 指标 | 修复前 | 修复后 |
-|---|---|---|
-| 省电比例 | 71.4% | **75.8%**（↑ 反而更高：空转时无线发射机白开 `P_tx`） |
-| G2 统计 deadline | 超标 7 倍（实测 14.3%） | **达标**（实测 0%，CI 上界 0.91%） |
-| G3 后台任务 | 9 / 14 | **14 / 14** |
-| OFFLOAD 节拍 | 57.5% | 3.75% |
-| 平均队列长度 | 3.13 | 0.77 |
-| G1 硬实时 miss | 0 | 0（不变） |
-
-> ⚠️ 旧数字「省 71.4%」系**空转状态下**的产物，勿再引用。
-
-`| EN: T-A′ OFFLOAD complete idling (fixed): the OFFLOAD state originally occupied 57.5% of ticks and idled completely — the quota n=(long)(offload_bw·dt) truncates to 0, so offloading never happened, and the state serves no job either. This was the direct cause of the high G2 miss rate (59 of 61 misses are jobs still queued, unserved, at simulation end). Fix is ~5 lines: the bandwidth quota is now carried by an accumulator — send 1 whenever 1 full unit accrues, leftover is never dropped; the state-machine structure is untouched. Table: energy saving 71.4% → 75.8% (higher, because the radio transmitter burned P_tx idle the whole time); G2 statistical deadline from 7× over target (measured 14.3%) to compliant (measured 0%, CI upper 0.91%); G3 background jobs 9/14 → 14/14; OFFLOAD ticks 57.5% → 3.75%; mean queue 3.13 → 0.77; G1 hard-real-time miss 0 → 0 (unchanged). ⚠️ The old figure "-71.4% saving" is an artifact of the idling state — do not cite it anymore.`
-
-**验证**：`mingw32-make test` = **392/392 全绿**（原 367；T-A +24、T-A′ 净 +1）；既有 8 组核心断言未改动。
-完整推导与数据：[doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md](doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md)
-
-`| EN: Verified: mingw32-make test = 392/392 green (was 367; +24 from T-A, net +1 from T-A′); the 8 core pre-existing assertion groups are untouched. Full derivation and data: doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md`
+`| EN: Compute-power coordination — 3-goal latency/bandwidth/energy model + 5-state machine (hard-real-time at full frequency); ss-sim --dvfs reproducible. P1 recap: 75.8% energy saving, zero G1 miss, G2 statistically compliant; the old 71.4% figure was an OFFLOAD-idling artifact and must not be cited. T-A/T-A': the idling bug contaminated calibration; after the fix the tail approximation is conservative by 5-10x (make test 392/392). New work method: from measuring focus to computing efficiency, coarse A/B/C bands only. Attribution frontend + ESP32 task model: all-web testing, dual input channels (hardware IO -> proc / software mock), P0-P4. Four cloud-edge-device roles: execution at the edge, cognition in the cloud, perception in the physical; local-first with the middle layer always falling back. Mini-program rebuild: M0-M8 stages. RC-neuron fixed-point stability: Euler Δt<τ/2, Nyquist sampling. Cloud-edge trusted perception channel: witness chain upgraded from ledger to a trusted edge-to-cloud channel.`
 
 ***
+
 
 ## 纯软件开发路线（硬件暂不可用时）
 
@@ -646,56 +495,20 @@ AICU-SS 面向**云边具身**（非全能具身）：边端承载"感知—判�
 
 ***
 
-## 开发计划：双线工作制（2026-10-17）
+## 开发计划
 
-`| EN: Development Plan: Dual-Track Work Model (2026-10-17)`
+`| EN: Development Plan`
 
-当前开发采用**有依赖的双线结构**：两线并非对等并行——线一（实现层）多数宪法级修复的输入依赖线二（架构层）拍板，线二的数值判据又依赖线一产出的实验数据。两线仅在两个接口交汇：**实验数据上行**（线一 → 校准 T5 判据）与**宪法定稿下行**（拍板 → 解锁线一 B 批）。
+开发计划、仓库关系、任务全景与协作约定的唯一现行入口是 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)；任务状态见 [TASKS.md](TASKS.md)。
 
-`| EN: Current development follows a dual-track structure with dependencies: most constitution-level fixes in Track 1 (implementation) depend on decisions from Track 2 (architecture), while Track 2's numerical criteria depend on experimental data from Track 1. The tracks intersect at exactly two interfaces: experimental data flowing up (Track 1 → calibrating T5 criteria) and constitution finalization flowing down (decisions → unlocking Track 1 Batch B).`
+`| EN: The single current entry point for the development plan, repo relationships, task panorama and collaboration conventions is doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md; task status lives in TASKS.md.`
 
-### 线一：实现层对齐 + 实验数据产出（分三批）
+> 2026-10-17 的「双线工作制」：线二拍板清单 10 项已于 2026-10-18 全部关闭；线一 A/B 批已随宪法 v0.5–v0.9 落地，C 批（番茄灯硬件 SS 化）闸开、待本地卫生前置。原文留档 [doc/ORG_EVOLUTION_PLAN-2026-10-17.md](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)。
 
-`| EN: Track 1: Implementation Alignment + Experimental Data Production (three batches)`
-
-| 批次 | 范围 | 状态 |
-|------|------|------|
-| **A 批** | v0.2 零成本项，**不动宪法**：T5d 判据（F2）/ check_spike 语义消歧（F1）/ hysteresis 补齐或删除（F12）/ SchematicDiagram 补比例式推理链（F6）/ 噪声基线实验（F11）/ 参考常量清单化（F5） | ✅ **v0.2 完成**（2026-10-17，6 项全部落地：d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6；其中 check_spike 宪法层定夺留线二，实现层消歧记录在 `tools/ss-sim/README.md`） |
-| **B 批** | v0.5 宪法级修复：停止机制枚举 + 解除 reset_level 全程地板（F3）/ v_rest 字段（F7）/ 比例式阈值表示法（F5）/ 运行期版本守卫（F9）/ 配置合法性分级（F8）/ 连接原语 aicu_neuron_net.h（F4）/ T5-T6 判据全套 | ✅ **v0.5 已落地**（2026-10-18 用户终审后实施：C1–C9 按建议案落地、C5 选方案 A、4/4→5/5 口径接受；修宪案与签署区见 [doc/AICU-SS-B批修宪案-2026-10-18.md](doc/AICU-SS-B批修宪案-2026-10-18.md)） |
-| **C 批** | 番茄灯硬件 SS 化：重绘模拟前端（现图纸不采信），传感→突触→膜积分→比较器 spike→ESP32 中断 | 🟡 **闸开**（线二评估 2026-10-19：宪法侧前置已满足；待本地仓卫生 S1–S6 + H1 后启动 H2–H5；执行全在本地，云端仅协验） |
-
-`| EN: Batch A: v0.2 zero-cost items, constitution untouched — T5d criterion (F2), check_spike disambiguation (F1), hysteresis completion or removal (F12), proportional-reasoning documentation (F6), noise baseline experiments (F11), reference constant inventory (F5); completed 2026-10-17 (commits d990c30 / c8231c3 / 28fdd6a / 529a427 / 24050a6; the constitution-level check_spike decision stays with Track 2, the implementation-layer disambiguation is recorded in tools/ss-sim/README.md). Batch B: v0.5 constitution-level fixes — stop-mechanism enumeration + reset_level floor removal (F3), v_rest field (F7), proportional threshold notation (F5), runtime version guard (F9), config legality tiers (F8), connection primitives aicu_neuron_net.h (F4), full T5-T6 criteria; landed 2026-10-18 after final review (C1–C9 implemented per recommendations, C5 = Option A, 4/4→5/5 accepted; see the amendment document). Batch C: tomato-light hardware SS-ification — redraw the analog frontend (current schematics untrusted); locked pending v0.5 finalization.`
-
-### 线二：架构完善 + 未决项拍板
-
-`| EN: Track 2: Architecture Improvement + Pending Decisions`
-
-线二的核心工作，就是把下列"还没决定怎么做"的清单逐项拍板（详见 [doc/REVERSE_CONSTRAINT_AUDIT-v0.5](doc/REVERSE_CONSTRAINT_AUDIT-v0.5-2026-10-17.md)）：
-
-`| EN: The core work of Track 2 is to decide each item in the following "undecided" list one by one:`
-
-> ✅ **2026-10-18：拍板清单 10 项全部关闭**（8 项主拍板 + 第 10 项 T5b-2「放宽」+ 第 9 项静态出口「方案 A」，均当日落地；C1–C9 实施完毕、specs/ 已升 v0.5、cert 5/5 + 单测 189/189 全绿；第 10 项 max-over-N ≤30%（最严 ≤10% 口径说明保留）；第 9 项 `aicu_export.h` 三态分支 + mingw 三态交叉验证。修宪案：[B 批](doc/AICU-SS-B批修宪案-2026-10-18.md) / [C10](doc/AICU-SS-C10静态出口修宪案-2026-10-18.md)）
-
-| # | 待拍板项 | 对应 |
-|---|---------|------|
-| 1 | check_spike 三处实现统一到哪个语义 | 审计 F1 |
-| 2 | T5d 判据形式（纯阈值检查是否可判定） | 审计 F2 |
-| 3 | reset_level 只做 spike 后瞬时复位值（实验核已修正并留有复现记录），宪法层是否照此采纳 | 审计 F3 |
-| 4 | 连接原语补实现，还是标记 deprecated | 审计 F4 |
-| 5 | hysteresis 补齐消费，还是从 v0.1 删除 | 审计 F12 |
-| 6 | 机制 A/B/C 最小合规集（是否允许"全 ≤0"legacy 出口） | v0.5 草案 |
-| 7 | T5b 噪声判据数值（依赖 A 批实验数据） | v0.5 草案 |
-| 8 | T7（多输入时间总和）/ T8（不应期输入不累积）是否入 v0.5 | 番茄灯锚点 |
-
-`| EN: 1. Which semantics unifies the three check_spike implementations (F1). 2. The form of the T5d criterion (F2). 3. Whether the constitution adopts "reset_level is only the post-spike instantaneous reset value" (F3). 4. Whether connection primitives get an implementation or are deprecated (F4). 5. Whether hysteresis is completed or removed (F12). 6. The minimal compliance set of mechanisms A/B/C (F12) (whether the all-zero legacy exit is allowed). 7. The numerical value of the T5b noise criterion (depends on Batch A data). 8. Whether T7/T8 enter v0.5 (tomato-light anchor).`
-
-计划全貌与组织五仓分层详见 [doc/ORG_EVOLUTION_PLAN-2026-10-17.md](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)；给协作者（含其他 AI）的独立状态交接文档见 [doc/AICU-SS-AI协作指南-2026-10-17.md](doc/AICU-SS-AI协作指南-2026-10-17.md)。**组织仓库已扩至 7 个**（新增 TheTomatoLight4Wechat / aicu-ss-ref-tarski / Watchdog4heart-BT 转正后重登记），现行组织级入口为 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)（含 7 仓关系、任务全景、协作约定、开发队列，取代 2026-10-17 五仓版组织计划）。
-
-`| EN: For the full plan and five-repository organization layering (2026-10-17, now superseded — the organization has grown to seven repos), see doc/ORG_EVOLUTION_PLAN-2026-10-17.md; for the standalone status handoff for collaborators (including other AIs), see doc/AICU-SS-AI协作指南-2026-10-17.md. The current organization-level entry point is doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md (seven-repo relationships, task panorama, collaboration conventions, development queue).`
-
-`| EN: For the full plan and five-repository organization layering, see doc/ORG_EVOLUTION_PLAN-2026-10-17.md; for the standalone status handoff document for collaborators (including other AIs), see doc/AICU-SS-AI协作指南-2026-10-17.md.`
+`| EN: The 2026-10-17 dual-track model: all 10 Track-2 decision items were closed on 2026-10-18; Track-1 batches A/B landed with constitution v0.5-v0.9, while batch C (tomato-light hardware SS-ification) is unlocked pending local hygiene. Original text archived in doc/ORG_EVOLUTION_PLAN-2026-10-17.md.`
 
 ***
+
 
 ## 许可
 
