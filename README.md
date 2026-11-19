@@ -249,7 +249,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Sub-repository progress & constitution-alignment ledger (verified 2026-11-19).`
 
-> 口径：全部仓已 `git fetch`，本地与 `origin` 一致（`cane-vehicle` 工作区除外）。「对齐声明」指各仓 README 顶部是否按 `CONSTRAINTS.md §6.2` 声明「对齐宪法版本 vX.Y + 对齐层级」；宪法基准 = `v0.9`（`specs/aicu_witness_record.h`），补丁位 tag `v0.9.1` 仅标记梳理、无内容变更。
+> 口径：全部仓已 `git fetch`，本地与 `origin` 一致（`cane-vehicle` 工作区除外）。「对齐声明」指各仓 README 顶部是否按 `CONSTRAINTS.md §6.2` 声明「对齐宪法版本 vX.Y + 对齐层级」；宪法基准 = `v0.9`（`specs/aicu_witness_record.h`），补丁位 tag `v0.9.1` 指向 `a4c6d18`，**该提交含 `impl_id=4` 枚举补遗（载具域归因键），并非"无内容变更"**（2026-11-19 更正；tag 说明失实，tag 本身不 rewrite；详见 [修宪案 §5](doc/AICU-SS-vehicle-impl-id升specs修宪案-2026-11-15.md)）。
 
 | 仓 | 对齐声明 | 当前进度（据实） | 与宪法 v0.9 的主要差距 |
 |---|---|---|---|
