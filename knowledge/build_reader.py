@@ -3,9 +3,14 @@
 """把 knowledge/ 下的 Markdown 预渲染成一个自包含的阅读器 reader.html。
 
 用法：
-    python build_reader.py
+    cd knowledge && python build_reader.py
 
 依赖：markdown（pip install markdown）。生成物不依赖网络与任何 JS 库。
+
+注意：reader.html 是生成物，已写进仓库根 .gitignore，不入库。
+    克隆/拉取后本地没有这个文件是正常的，跑一次本脚本即可生成；
+    改了任何 knowledge/**/*.md 或 _reader_template.html 后，
+    要用同样的命令重建，否则阅读器里看不到新文章。
 """
 
 import datetime
