@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|
 | `WD` | `watchdog4heart-bt` | 第一应用锚：夜间心率数值与 RR 间期的本地记录、分级提示与见证链 | BLE / HASH / PHYS / PPG / TIME | 6 | [WD-BLE01-蓝牙低功耗与GATT心率服务.md](WD-watchdog4heart-bt/WD-BLE01-蓝牙低功耗与GATT心率服务.md) |
 | `CN` | `cane-sdk` | 第二应用锚：无障碍支付手杖的设备端 SDK（NFC、离线优先、UNKNOWN 终态、两级账本） | CLOCK / FS / NFC / RECON / SEC | 6 | [CN-NFC01-NFC非接通信与APDU指令.md](CN-cane-sdk/CN-NFC01-NFC非接通信与APDU指令.md) |
-| `CV` | `cane-vehicle` | 载具域设计：盲杖 × 跟随车的系统设计与交互约束 | FSM / HRI / MECH / PLAT | 4 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) |
+| `CV` | `cane-vehicle` | 载具域设计：盲杖 × 跟随车的系统设计与交互约束 | FSM / HRI / MECH / PLAT | 5 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) |
 | `CF` | `cane-vehicle-fw` | 载具域固件：循迹、避障、回波判据与监督 | CTRL / ECHO / SONAR | 3 | [CF-SONAR01-超声波测距物理与温度补偿.md](CF-cane-vehicle-fw/CF-SONAR01-超声波测距物理与温度补偿.md) |
 | `BZ` | `bizflow-server` | 支付域云端：多租户收银、幂等、对账与举证口 | ID / IDEM / MQTT / SEC / TENANT / TXN | 6 | [BZ-IDEM01-幂等性与双层幂等键.md](BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) |
 | `TM` | `TheTomatoLight4Wechat` | 应用域④：番茄灯专注助手（归因、效率、认知分级、端侧见证） | COG / MEAS / SENSOR / STAT / WIT | 6 | [TM-COG01-注意力残留与任务切换代价.md](TM-TheTomatoLight4Wechat/TM-COG01-注意力残留与任务切换代价.md) |
@@ -38,7 +38,7 @@
 | 医疗看护 / 心率记录 | `WD-BLE01` → `WD-BLE02` → `WD-PHYS01` → `WD-PPG01` → `WD-TIME01` → `WD-HASH01` |
 | 支付设备端 | `CN-NFC01` → `CN-SEC01` → `CN-FS01` → `CN-CLOCK01` → `CN-RECON01` → `CN-SEC02` |
 | 支付云端 | `BZ-IDEM01` → `BZ-TXN01` → `BZ-MQTT01` → `BZ-SEC01` → `BZ-TENANT01` → `BZ-ID01` |
-| 载具 / 跟随车 | `CV-MECH01` → `CV-FSM01` → `CV-HRI01` → `CV-PLAT01` → `CF-SONAR01` → `CF-ECHO01` → `CF-CTRL01` |
+| 载具 / 跟随车 | `CV-MECH01` → `CV-FSM01` → `CV-HRI01` → `CV-HRI02` → `CV-PLAT01` → `CF-SONAR01` → `CF-ECHO01` → `CF-CTRL01` |
 | 番茄灯 / 专注助手 | `TM-COG01` → `TM-COG02` → `TM-STAT01` → `TM-MEAS01` → `TM-SENSOR01` → `TM-WIT01` |
 | 神经形态 / 模拟计算 | `TR-DEV01` → `TR-SYN01` → `TR-NEUR01` → `TR-MIS01` → `TR-EMU01` → `TR-NN01` |
 | 分压梯 / 三级搭建课 | `A01` → `B04` → `TR-DEV01` → `TR-GEAR01` |
@@ -82,6 +82,7 @@
 |---|---|---|
 | [CV-FSM01-双层状态机与模式切换联锁.md](CV-cane-vehicle/CV-FSM01-双层状态机与模式切换联锁.md) | 一辆车被「人」和「车」同时控制时，切换凭什么不出事？ | 控制科学与工程 / 离散事件系统（Discrete Event Systems, DES） |
 | [CV-HRI01-软牵引力觉交互与张力控制.md](CV-cane-vehicle/CV-HRI01-软牵引力觉交互与张力控制.md) | 一根松掉的绳子，为什么不能用「放多长」来判断人还在不在？ | 人机交互（Human-Robot Interaction, HRI）/ 力觉控制 |
+| [CV-HRI02-面向视障用户的无障碍问卷.md](CV-cane-vehicle/CV-HRI02-面向视障用户的无障碍问卷.md) | 一份盲人用户要填的问卷，为什么不能用「点一下这块区域」？——可访问性树、原生控件的四类隐式语义、ARIA 用得越少越好 | 人机交互（Human-Robot Interaction, HRI）/ 无障碍计算（accessibility） |
 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) | 为什么「三轮更灵活」和「三轮更容易翻」是同一件事？ | 机械工程 / 车辆工程（地面车辆静力学与操纵稳定性） |
 | [CV-PLAT01-末端配送底盘改视障载具的复用边界.md](CV-cane-vehicle/CV-PLAT01-末端配送底盘改视障载具的复用边界.md) | 末端配送底盘能直接改成视障出行载具吗？——底盘、感知、算法三层复用边界与成本口径 | 机器人平台工程 / 移动机器人选型（能力边界与成本复用） |
 

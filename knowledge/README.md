@@ -18,6 +18,7 @@
 | A02-前向Euler数值积分.md | 为什么 dt/τ=1/10 够用、fanin 衰减的 dt>τ 保护 |
 | A03-蒙特卡洛不确定性量化.md | mismatch 四组单因素协议（R/A/B/C）、归因方法论 |
 | A04-高斯分布与Box-Muller.md | 为什么不用 libc rand、自含 LCG 系数的跨平台理由 |
+| A05-比例的抽样误差与样本量.md | 定性饱和（9–17 次/中位 12–13）≠ 比例估计（`n=z²p(1−p)/ε²`）；有限总体校正（N=200 时 96→66）；Wilson 与 `k=0` 上界（n=20→16.1%） |
 
 ### [B-电子工程/](./B-电子工程/) — 模拟电子技术
 
@@ -73,6 +74,7 @@
 | F06-多学科交叉设计方法论.md | 标定/调谐分离、单因素协议、先定失效方向再拧 |
 | F07-从AICU-SS到神经形态计算.md | 电路级/仿真级/协议级/算法级/应用级五层定位 |
 | F08-AI具身的三条物理红线.md | 时间标度、灵敏度-稳定性 trade-off、能量-事件红线 |
+| F09-手册先行与概念验证对话.md | 手册是承诺清单不是交付物、Wizard of Oz 测的是「人对系统的反应」、道具比喻必须主动讲失效点、四条地基 M2/M5/M10/M15 为何是行程的最小完备集 |
 
 ⭐ = 本目录中**最重要的两篇**，定义了 AICU-SS 存在的意义和核心数据通路。
 
@@ -95,14 +97,14 @@
 
 ### [I-项目专题/](./I-项目专题/) — 从工程仓反推的基础科学
 
-> A–H 是学科主线；I 是项目支线。文件名 `{仓库码}-{模块码}{序号}-{主题}.md`，共 **45 篇**（不含 `README.md` 与 `_教案模板.md`），每篇都落回真实源码锚点。
+> A–H 是学科主线；I 是项目支线。文件名 `{仓库码}-{模块码}{序号}-{主题}.md`，共 **46 篇**（不含 `README.md` 与 `_教案模板.md`），每篇都落回真实源码锚点。
 > 完整索引与推荐阅读顺序：[I-项目专题/README.md](./I-项目专题/README.md)
 
 | 仓库 | 代号 | 模块码 | 篇数 | 建议入口 |
 |------|------|--------|------|----------|
 | watchdog4heart-bt | `WD` | BLE / PHYS / PPG / TIME / HASH | 6 | [WD-BLE01-蓝牙低功耗与GATT心率服务.md](./I-项目专题/WD-watchdog4heart-bt/WD-BLE01-蓝牙低功耗与GATT心率服务.md) |
 | cane-sdk | `CN` | NFC / SEC / FS / CLOCK / RECON | 6 | [CN-NFC01-NFC非接通信与APDU指令.md](./I-项目专题/CN-cane-sdk/CN-NFC01-NFC非接通信与APDU指令.md) |
-| cane-vehicle | `CV` | FSM / MECH / HRI / PLAT | 4 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](./I-项目专题/CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) |
+| cane-vehicle | `CV` | FSM / MECH / HRI / PLAT | 5 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](./I-项目专题/CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) |
 | cane-vehicle-fw | `CF` | SONAR / ECHO / CTRL | 3 | [CF-SONAR01-超声波测距物理与温度补偿.md](./I-项目专题/CF-cane-vehicle-fw/CF-SONAR01-超声波测距物理与温度补偿.md) |
 | bizflow-server | `BZ` | IDEM / TXN / MQTT / SEC / TENANT / ID | 6 | [BZ-IDEM01-幂等性与双层幂等键.md](./I-项目专题/BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) |
 | TheTomatoLight4Wechat | `TM` | COG / STAT / MEAS / SENSOR / WIT | 6 | [TM-COG01-注意力残留与任务切换代价.md](./I-项目专题/TM-TheTomatoLight4Wechat/TM-COG01-注意力残留与任务切换代价.md) |
