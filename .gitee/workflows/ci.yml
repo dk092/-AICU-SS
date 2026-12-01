@@ -43,7 +43,7 @@ jobs:
 
   # ---- Windows 构建路径交叉验证（C10：aicu_export.h 三态分支）----
   # 不需要 Windows runner：Ubuntu + mingw-w64 即可覆盖 _WIN32 代码路径。
-  # 三态语义（doc/AICU-SS-C10静态出口修宪案-2026-10-18.md §3.2）：
+  # 三态语义（doc/B21-C10静态出口修宪案.md §3.2）：
   #   态① 无宏            → __imp_* 链接失败（修宪前形态，CI 必须观测到失败=回归防线有效）
   #   态② -DAIC_STATIC    → 链接通过、零 __imp_（C10 目标态）
   #   态③ -DAIC_BUILD_DLL → .dll 生成 + 符号导出（DLL 兼容性）

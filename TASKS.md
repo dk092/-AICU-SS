@@ -23,11 +23,13 @@
 
 **当前条目**：
 
-- [进行中] Trae（本会话） · 2026-11-19 · `README.md`、`doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md`（另含容器根 `../README.md`、`../AICU-SS-meta/README.md`） · 全仓进度核查（fetch 后 10 仓）+ 子仓与宪法 v0.9 对齐差距台账，回灌组织级入口文档
+- [进行中] Trae（本会话） · 2026-11-19 · `README.md`、`doc/A02-组织开发计划与仓库关系.md`（另含容器根 `../README.md`、`../AICU-SS-meta/README.md`） · 全仓进度核查（fetch 后 10 仓）+ 子仓与宪法 v0.9 对齐差距台账，回灌组织级入口文档
 
-- [进行中] Doubao（本会话） · 2026-10-20 · `doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md`（新建）、`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`（新建 + 增补 §8 目标架构）、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`（新建）、`README.md`（回灌） · 「新工作法」效率策略 + 「归因前端与 ESP32 任务模型 + 目标架构（云边端四角色 / 认知分级 / 中间层双模式 / C6 选型）」设计 + 「小程序全新构架改造计划」，并回灌 README
+- [进行中] Doubao（本会话） · 2026-10-20 · `doc/D62-新工作法-效率评价与ABC分档.md`（新建）、`doc/D59-番茄灯归因前端与ESP32任务模型设计.md`（新建 + 增补 §8 目标架构）、`doc/D61-小程序全新构架改造计划.md`（新建）、`README.md`（回灌） · 「新工作法」效率策略 + 「归因前端与 ESP32 任务模型 + 目标架构（云边端四角色 / 认知分级 / 中间层双模式 / C6 选型）」设计 + 「小程序全新构架改造计划」，并回灌 README
 
-- [进行中] WorkBuddy（cane-vehicle 上下文） · 2026-11-15 · `specs/aicu_witness_record.h`（增补 AIC_IMPL_VEHICLE=4）、`doc/AICU-SS-vehicle-impl-id升specs修宪案-2026-11-15.md`（新建）、`TASKS.md`（本登记） · 载具域归因键升 specs（域中立极简 diff：impl_id 保留位 4 填 vehicle）；EVT_MODE_SWITCH 等 payload 不进 specs，归 cane-vehicle-fw 代码仓。⚠️ 主动避开 README.md（Doubao 陈旧条目仍列 README 回灌，防 §0 同文件撞车）
+- [进行中] WorkBuddy（cane-vehicle 上下文） · 2026-11-15 · `specs/aicu_witness_record.h`（增补 AIC_IMPL_VEHICLE=4）、`doc/A07-vehicle-impl-id升specs修宪案.md`（新建）、`TASKS.md`（本登记） · 载具域归因键升 specs（域中立极简 diff：impl_id 保留位 4 填 vehicle）；EVT_MODE_SWITCH 等 payload 不进 specs，归 cane-vehicle-fw 代码仓。⚠️ 主动避开 README.md（Doubao 陈旧条目仍列 README 回灌，防 §0 同文件撞车）
+
+- [进行中] Doubao（知识库补录） · 2026-12-01 · `knowledge/B-电子工程/B04-多级PN分压减速梯.md`（新建）、`knowledge/I-项目专题/TR-aicu-ss-ref-tarski/TR-GEAR01-分压梯三级教程.md`（新建） · 把「多级 PN 分压减速梯 + 三级搭建教程」落成知识库文章（原理篇 + 教案篇），锚定 `third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`
 
 > **Doubao P1 算电协同条目已移入 §6 完成记录（2026-10-20，工作项1-5 完成并提交推送）。**
 
@@ -69,7 +71,7 @@ AICU-SS 架构的**底盘定义**：宪法 + 标准接口 `specs/`（含跨仓 K
 | 本地同步状态 | ⚠️ 本轮已 `fetch`，`origin/master` = `9fb9307`；**本地 master 仍停留在 `4cb046c`**（落后 12 提交，未 merge） | 见 §5 风险条第 3 项 |
 | `specs/` 标准层 | 5 个 .h + 1 个 KAT 文本 | `aicu_export.h` / `aicu_hal.h` / `aicu_neuron_interface.h` / `aicu_neuron_net.h` / `aicu_synapse_interface.h` + `specs/kat/sha256-v1.txt` |
 | 跨仓黄金测试向量 | ✅ v1 已发布（2026-10-20） | `specs/kat/sha256-v1.txt`（64B 分块边界组）+ `specs/kat/sha512-v1.txt`（128B 分块边界组，应 cane C6 Ed25519 需求补） |
-| 记录格式规范 | 🟡 **草案阶段，未升 specs** | `doc/AICU-SS-记录格式规范草案-方向A-2026-10-19.md` |
+| 记录格式规范 | 🟡 **草案阶段，未升 specs** | `doc/B25-记录格式规范草案-方向A.md` |
 | 方向 A 升 specs 触发条件 | 🟡 **2/3 已满足，未执行** | 提交 `3f69081`：bizflow T6 + cane T6（触发条件由 cane M3 修正为 cane T6）；第三域 watchdog 待定 |
 | 宪法升格流程 | ✅ 流程已定义（2026-10-20） | `../CONSTRAINTS.md` §六 |
 | 对齐宪法版本声明（各子仓） | ⚠️ 全部待声明 | 见 §4 第 9 条 |
@@ -78,13 +80,13 @@ AICU-SS 架构的**底盘定义**：宪法 + 标准接口 `specs/`（含跨仓 K
 
 | # | 任务 | 负责 | 状态 | 验收标准 |
 |---|---|---|---|---|
-| M1 | **方向 A《记录格式规范》升 specs/** | 主仓侧 | ✅ **已完成（v0.9）** | `d281ac2` 已落地 `specs/aicu_witness_record.h`；修宪案见 `doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md`。升格后反查各子仓影响面 → 转为 M2 |
+| M1 | **方向 A《记录格式规范》升 specs/** | 主仓侧 | ✅ **已完成（v0.9）** | `d281ac2` 已落地 `specs/aicu_witness_record.h`；修宪案见 `doc/A06-记录格式规范方向A升specs修宪案.md`。升格后反查各子仓影响面 → 转为 M2 |
 | M6 | **澄清宪法版本不一致** | 本轮（WorkBuddy） | ✅ **已完成（2026-10-20）** | 结论：**无版本冲突，根因是本地未 fetch**。v0.9 真实存在于远端 master；cane 声明正确无需回退。详见 §5 风险条第 1 项 |
 | M2 | 通知各子仓在 README 顶部补「对齐宪法版本 + 对齐层级」 | 待派 | 🟡 **进行中**（watchdog 已交） | 验收：四自有仓 README 均有声明；文档层对齐须附技术债清单。**进度**：watchdog ✅ `dbd2ff7`（v0.9 + 第一应用锚层级 + TD-1~TD-7）；bizflow / cane / tomatolight 待派（cane 的 docs/T6 已对齐 specs v0.9，README 顶部声明仍缺） |
 | M3 | **组织元数据仓 `AICU-SS-meta` 建设** | 用户裁决 → 本轮（WorkBuddy）执行 | ✅ **已完成（2026-10-20）** | 已建独立 git 仓（根目录子文件夹，不违反 §一.2）并 **push 至 gitee 组织（main 分支）**；收纳三份组织文档的版本化镜像 + `scripts/sync-org-docs.sh`；**AI 记忆 `.workbuddy/memory/` 为用户决定的本机本地、git 忽略项，不纳入本仓**（后续 commit `260b49c` 移除）；根目录副本仍为权威实时副本，meta 为只读镜像/备份（避免 reintroduce 双权威）；establish `a955790` + 剔除记忆 `260b49c` |
 | M4 | 主仓 remote 改为组织地址 | 用户 | 🟢 待办 | `git remote set-url origin https://gitee.com/aicu-ss/aicu-ss.git` |
-| M5 | 番茄灯两仓归属确认（`thetomatolight` / `TheTomatoLight4Wechat`） | — | ✅ **归属已澄清**（应用域④ 第一实体锚 + 配套小程序，见 `../AGENTS.md` §3）；🟢 仅剩**本地是否克隆**待用户定 | 依据：主仓 `doc/AICU-SS-组织仓库登记簿-2026-10-19.md`（7/7 在册） |
-| M7 | **两份组织级入口文档合并（降级执行）**：容器根目录 `AGENTS.md` 降级为"导航+硬约束速查"，权威入口交主仓 `doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md`（受 git 保护）；`CONSTRAINTS.md` 加横幅保留为主仓未覆盖的补充 | 用户裁决 → 本轮（WorkBuddy）执行 | ✅ **已完成（2026-10-20）** | 本文件 §3 表格 + 风险条已对齐；任何冲突以主仓文档为准（见 `../CONSTRAINTS.md` 顶部横幅） |
+| M5 | 番茄灯两仓归属确认（`thetomatolight` / `TheTomatoLight4Wechat`） | — | ✅ **归属已澄清**（应用域④ 第一实体锚 + 配套小程序，见 `../AGENTS.md` §3）；🟢 仅剩**本地是否克隆**待用户定 | 依据：主仓 `doc/B30-组织仓库登记簿.md`（7/7 在册） |
+| M7 | **两份组织级入口文档合并（降级执行）**：容器根目录 `AGENTS.md` 降级为"导航+硬约束速查"，权威入口交主仓 `doc/A02-组织开发计划与仓库关系.md`（受 git 保护）；`CONSTRAINTS.md` 加横幅保留为主仓未覆盖的补充 | 用户裁决 → 本轮（WorkBuddy）执行 | ✅ **已完成（2026-10-20）** | 本文件 §3 表格 + 风险条已对齐；任何冲突以主仓文档为准（见 `../CONSTRAINTS.md` 顶部横幅） |
 
 ### 3.1 方向提案 · 任务卡（未入拍板清单，待认领）
 
@@ -99,7 +101,7 @@ AICU-SS 架构的**底盘定义**：宪法 + 标准接口 `specs/`（含跨仓 K
 #### P1 遗留项（2026-10-20 T-A 轮，WorkBuddy）
 
 > 设计注记 §6「待仿真确认的项」共 3 项。T-A 完成第 1 项（尾近似标定），并**推翻了立项判断**
-> ——详见 [doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md](doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md)。
+> ——详见 [doc/D55-算电协同尾近似标定-设计注记增补.md](doc/D55-算电协同尾近似标定-设计注记增补.md)。
 > 关键实测（本机，20 seed 聚合）：实测 G2 miss 率 **0.1432**，95% CI [0.1385, 0.2181]，
 > 而 M/D/1 尾近似只预测 0.0899 → **尾近似不是保守，而是乐观（安全方向的错误）**。
 
@@ -169,7 +171,7 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
   🔑 **保留的教训不变**：判断"某物是否存在 / 落后多少"之前必须先 `git fetch`。
 - ✅ **两份组织级入口文档并存（已解决，2026-10-20）**：用户裁决「容器降级」——
   容器根目录 `../AGENTS.md` 降级为"导航 + 硬约束速查"，权威组织级入口交主仓
-  `doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md`（受 git 保护，原 M7）。
+  `doc/A02-组织开发计划与仓库关系.md`（受 git 保护，原 M7）。
   `../CONSTRAINTS.md` 加横幅保留为主仓未覆盖的纪律补充。冲突以主仓文档为准。
 - ✅ **组织级文件无版本保护（已解决，2026-10-20）**：用户裁决执行 M3 —— 已建独立 git 仓
   `AICU-SS-meta/`（根目录子文件夹，git 操作在自身仓内，不违反 §一.2）并 **push 至 gitee 组织（main 分支）**。
@@ -185,9 +187,32 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-01**：**组织内 8 仓基础科学教案 + 知识阅读器**（WorkBuddy）。
+  ① 新增 `knowledge/I-项目专题/`，编码 `{仓库码}-{模块码}{序号}-{主题}.md`（WD/CN/CV/CF/BZ/TM/TR/SD），
+  由 8 个子 agent 分仓读源码后编写 **40 篇**入门教案（生活类比→概念→公式/协议帧→源码锚点→误区→自测题）。
+  ② 新增 `knowledge/build_reader.py` + `_reader_template.html`，生成自包含 `reader.html`（75 篇、1.55 MB）：
+  全文搜索、分组目录、文章 TOC、选中文字批注、localStorage 持久化、批注定位/编辑/删除、深浅色、JSON 导入导出。
+  批注 schema `aicu-knowledge-annotations/v1`，含 `for_ai.instruction` 与逐条 `question`，可直接交给 AI 追问。
+  ③ 校验：40/40 通过命名、锚点可 grep、≥2 有效锚点、参考答案、篇幅、合规词审计；索引与总入口链接 0 断链；
+  Edge 无头截图布局正常；CDP 全链路实测「选区→批注→高亮→导出 JSON」成功。
+  ④ 未改任何业务源码；子 agent 报的 4 条代码风险经抽查均未复现，未采信。
+  ⚠️ 本轮全部新增/修改文件**未提交**，待用户明确许可后按显式路径提交。
+
+- **2026-12-01**：**doc/ 与 knowledge/ 物理编号重命名收口**（WorkBuddy）。
+  ① `knowledge/` 34 篇按 `{类别}{序号}-{主题}.md` 命名（A–H 分类不变，类内按重要性重排）；
+  `knowledge/README.md` 八张分类表按新编号升序重排，并注明顶部锚点 `B14-数学模型拆解.md`
+  位于 `../doc/`（校验器按 knowledge 目录查找时的正常外部引用）；顺带修正残留简称
+  「环形缓冲区.md」→ `D01-环形缓冲区与确定性延迟.md`。
+  ② 全容器按旧文件名扫描补修 7 处代码注释：`specs/aicu_hal.h`、
+  `SSeed/firmware/ss-balance-v1/aicu_bal.h`、`SSeed/tools/ss-sim/{main.c,ss_dual.h,ss_ringbuf.c,ss_ringbuf.h,ss_synapse.c}`；
+  另修正 `knowledge/E-案例与实测数据/E03-硬件双比例式免疫性.md` 中被误改的硬件原理图路径
+  （`SSeed/hardware/ss-balance-v1/schematic.md`，物理↔宪法映射见 `doc/B16-SchematicDiagram.md`）。
+  ③ 校验：独立旧文件名残留 **0**，Markdown 链接断链 **0**，knowledge 八表编号全升序。
+  ⚠️ 本轮 doc/ 62 + knowledge/ 34 的重命名及引用修复**尚未提交**，待用户明确许可后按显式路径提交。
+
 - **2026-10-23**：**陈旧任务 #26/#27 验证性复核销项**（WorkBuddy/小玄子）。任务系统中 #26「接线 main/summary 与 README 同步」/#27「构建验证与提交推送」滞留 pending，经核查为**状态未更新而非工作未完成**——方向 B 收尾本体已于 2026-10-19 完工推送（`6ce1e8b` 代码+双 README 同步+修宪案、`382dc59` JJG 760 误引更正、`bf4c905` S19 占位）。本次按「trust but verify」从干净重建复跑全部验收面：`make all` 零警告；`make test` **392/392**（310→392 为 dvfs/bus_dma 等后续批次增长，无回归）；默认模式 cert **AICU-Ready 7/7 + 年检层 T9/T10/T11 全 PASS，exit 0**；文件模式五路径（`--baseline`/`--compare`/`--verify-seal` 干净均 exit 0，篡改 fingerprint/seal 均 exit 1）；固件侧 `make cert` 同过（7/7 + 年检层 exit 0）。**跨实现确定性实证**：ss-sim（impl_id=0）与固件（impl_id=1）T9 指纹逐位一致（`895d0434...`），且与 10-19 记录相同——双实现数学等价 + 确定性跨周复现双确认。任务 #26/#27 标记 completed，本记录为销项依据。
 - **2026-10-22**：**组织开发计划队列刷新 + M2 进度回记**（WorkBuddy/小玄子）。
-  ① `doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md`：S10（`c3c4ba3` DMA 直写 + CI）、
+  ① `doc/A02-组织开发计划与仓库关系.md`：S10（`c3c4ba3` DMA 直写 + CI）、
   S11（`37daa96` kicad-extract 对 Tarski 验证）均已完成——自「未开始/占位」表与
   开发队列出队（原 P0/P1），新 P0 让位 M2 收尾；S19 阻塞注记更新为「watchdog S1-1
   已落地（`5b0c3e7`），待 S1-2/S1-3/S2/S3」；修正过期口径「单测 320/320」→
@@ -207,7 +232,7 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
   **核心结论两次反转**：① 无偏口径下尾近似**乐观**（实测 0.1432 vs 预测 0.0899，CI 上界被击穿）
   → **推翻**立项判断"过度保守"；② 修好 OFFLOAD 空转后尾近似**保守 5~10 倍**
   → 立项判断**重新成立**。完整机制：空转 bug 污染标定数据，把保守性掩盖成"击穿"。
-  文档：`doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md`。
+  文档：`doc/D55-算电协同尾近似标定-设计注记增补.md`。
 - **2026-10-20**：**P1 遗留项 T-A′（OFFLOAD 空转）完成并保留**（WorkBuddy；用户裁决"保留并完整回灌"）。
   修法：带宽配额改由累加器承载（`offload_acc += bw·dt`，够 1 个发 1 个，余量不丢），约 5 行，
   **不动状态机结构**、不改 `specs/`。
@@ -226,5 +251,5 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
   宪法向下触发、回灌纪律、提交纪律、文档漂移修正）。
 - **2026-10-21**：**M8 PC 侧 proc 进程设计文档 + PID→proc 术语清扫**（WorkBuddy）。
   触发：小程序仓 M8 PC 侧 proc 进程轮（S-A~S-D 软件半）同源；用户拍板术语 PID→proc（OS 进程号 / PID 控制器双冲突 + 英文无自解释力）。
-  交付：`doc/AICU-SS-番茄灯PC侧proc进程与双proc架构-2026-10-21.md`（新建，§2 拍板表 7 项 / §3 双冲突分析+迁移注记 / §4 翻译链+译者单点边界 / §5 proc 软硬关系读写对称+三可+红线 / §6 PC 设计（守护组成+封套+三层进程映射）/ §6.4 线协议 NDJSON+固件发流参考 / §7 实施阶段 S-A~S-D）+ 既有文档术语清扫（`doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md`、`doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md`、`README.md` 中英、`TASKS.md`）。
+  交付：`doc/D60-番茄灯PC侧proc进程与双proc架构.md`（新建，§2 拍板表 7 项 / §3 双冲突分析+迁移注记 / §4 翻译链+译者单点边界 / §5 proc 软硬关系读写对称+三可+红线 / §6 PC 设计（守护组成+封套+三层进程映射）/ §6.4 线协议 NDJSON+固件发流参考 / §7 实施阶段 S-A~S-D）+ 既有文档术语清扫（`doc/D59-番茄灯归因前端与ESP32任务模型设计.md`、`doc/D61-小程序全新构架改造计划.md`、`README.md` 中英、`TASKS.md`）。
   提交：`e5b83fe`（与小程序仓 `41aa307` 同源；S-D 硬件 bench 受组织约束阻塞——无本地固件仓 + 无硬件）。

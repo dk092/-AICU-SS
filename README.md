@@ -90,11 +90,11 @@ AICU-SS 被设计为一个**位于硬件与操作系统之间、独立存在的�
   `| EN: On Top of Hardware: AICU-SS interacts directly with physical hardware (SS units, sensors, persistent memory), managing the lowest-level deterministic reflexes and data handling.`
 - **OS 之下**：现有的操作系统（Linux, Windows, macOS, Android, iOS 等）及其应用程序，可以像使用标准硬件资源一样，通过 AICU-SS 提供的标准 API **只读访问**被固化的数据流，并**经带签名的配置通道提交阈值契约**。**SS 网络的判决与记录不受 OS 控制**——OS 不是总线的参与者。AICU-SS 对上层 OS **兼容，但边界明确**。
 
-  > 修订说明（2026-10-18）：此处原表述为"调用 SS 网络的功能""对上层 OS 透明且兼容"。经架构评审，该表述与本项目的证据目标冲突——OS 一旦能"调用功能"（写/配置/控制），出口节点的"不可更改·无策略"就无法成立，进而失去防篡改性质。故改为"只读访问 + 边界明确"。详见 `doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md` §15.4。
+  > 修订说明（2026-10-18）：此处原表述为"调用 SS 网络的功能""对上层 OS 透明且兼容"。经架构评审，该表述与本项目的证据目标冲突——OS 一旦能"调用功能"（写/配置/控制），出口节点的"不可更改·无策略"就无法成立，进而失去防篡改性质。故改为"只读访问 + 边界明确"。详见 `doc/A01-AI具身设计路线-收敛版.md` §15.4。
 
   `| EN: Beneath the OS: Existing operating systems (Linux, Windows, macOS, Android, iOS, etc.) and their applications can, through the standard APIs provided by AICU-SS, read-only access the persisted data streams and submit threshold contracts via a signed configuration channel, just as they would use standard hardware resources. The verdicts and records of the SS network are not under OS control — the OS is not a participant on the bus. AICU-SS is compatible with the upper-layer OS, but with an explicit boundary.`
 
-  `| EN: Revision note (2026-10-18): this previously read "utilize the functionality of the SS network" and "transparent and compatible to the upper-layer OS". Architectural review found this incompatible with the project's evidentiary goal: once the OS can invoke functionality (write/configure/control), the Egress Node's "immutable, policy-free" property cannot hold, and tamper-resistance is lost. Changed to "read-only access + explicit boundary". See doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md §15.4.`
+  `| EN: Revision note (2026-10-18): this previously read "utilize the functionality of the SS network" and "transparent and compatible to the upper-layer OS". Architectural review found this incompatible with the project's evidentiary goal: once the OS can invoke functionality (write/configure/control), the Egress Node's "immutable, policy-free" property cannot hold, and tamper-resistance is lost. Changed to "read-only access + explicit boundary". See doc/A01-AI具身设计路线-收敛版.md §15.4.`
 
 这意味着，您可以在您熟悉的 **Windows PC、Linux 服务器、macOS 电脑、Android 或 iOS 手机**上，运行标准的应用程序，同时无缝地**读取**部署在边缘的、由 AICU-SS 管理的**物理智能**所固化的记录，例如接入一个经过认证的"心率看门狗"所封存的事件链。AICU-SS 负责处理所有与专有硬件的复杂交互，为上层提供一个干净、统一且**只读**的抽象接口。
 
@@ -211,9 +211,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Validation boundary: Tarski is a PoC; end-to-end MNIST is not yet board-tested; figures are from simulation, not bench measurement.`
 
-逐项现状与推进方向以 [TASKS.md](TASKS.md) §2 为准；论证细节见 [doc/reference-tarski.md](doc/reference-tarski.md) 第 7 节。
+逐项现状与推进方向以 [TASKS.md](TASKS.md) §2 为准；论证细节见 [doc/B32-reference-tarski.md](doc/B32-reference-tarski.md) 第 7 节。
 
-`| EN: For per-item status and directions see TASKS.md §2; the full argument is in doc/reference-tarski.md §7.`
+`| EN: For per-item status and directions see TASKS.md §2; the full argument is in doc/B32-reference-tarski.md §7.`
 
 ## 项目构成
 
@@ -227,9 +227,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Repository Relationship Overview (concise)`
 
-**依赖流向**：应用锚提供场景与不对称代价 → 凝练为宪法判据（`specs/`）→ cert-suite 认证各域实现 → 各域参考实现落账见证链。组织级开发计划与协作者协作约定见 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)。
+**依赖流向**：应用锚提供场景与不对称代价 → 凝练为宪法判据（`specs/`）→ cert-suite 认证各域实现 → 各域参考实现落账见证链。组织级开发计划与协作者协作约定见 [doc/A02-组织开发计划与仓库关系.md](doc/A02-组织开发计划与仓库关系.md)。
 
-`| EN: Dependency flow: application anchors supply scenarios and asymmetric costs → distilled into constitutional criteria (specs/) → cert-suite certifies each domain's implementation → each domain's reference implementation records to the witness chain. For the organization-level development plan and collaborator conventions, see doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md.`
+`| EN: Dependency flow: application anchors supply scenarios and asymmetric costs → distilled into constitutional criteria (specs/) → cert-suite certifies each domain's implementation → each domain's reference implementation records to the witness chain. For the organization-level development plan and collaborator conventions, see doc/A02-组织开发计划与仓库关系.md.`
 
 | 仓库 | 角色 | 与主仓/他仓的关系 | 代码交互现状 |
 |---|---|---|---|
@@ -249,7 +249,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Sub-repository progress & constitution-alignment ledger (verified 2026-11-19).`
 
-> 口径：全部仓已 `git fetch`，本地与 `origin` 一致（`cane-vehicle` 工作区除外）。「对齐声明」指各仓 README 顶部是否按 `CONSTRAINTS.md §6.2` 声明「对齐宪法版本 vX.Y + 对齐层级」；宪法基准 = `v0.9`（`specs/aicu_witness_record.h`），补丁位 tag `v0.9.1` 指向 `a4c6d18`，**该提交含 `impl_id=4` 枚举补遗（载具域归因键），并非"无内容变更"**（2026-11-19 更正；tag 说明失实，tag 本身不 rewrite；详见 [修宪案 §5](doc/AICU-SS-vehicle-impl-id升specs修宪案-2026-11-15.md)）。
+> 口径：全部仓已 `git fetch`，本地与 `origin` 一致（`cane-vehicle` 工作区除外）。「对齐声明」指各仓 README 顶部是否按 `CONSTRAINTS.md §6.2` 声明「对齐宪法版本 vX.Y + 对齐层级」；宪法基准 = `v0.9`（`specs/aicu_witness_record.h`），补丁位 tag `v0.9.1` 指向 `a4c6d18`，**该提交含 `impl_id=4` 枚举补遗（载具域归因键），并非"无内容变更"**（2026-11-19 更正；tag 说明失实，tag 本身不 rewrite；详见 [修宪案 §5](doc/A07-vehicle-impl-id升specs修宪案.md)）。
 
 | 仓 | 对齐声明 | 当前进度（据实） | 与宪法 v0.9 的主要差距 |
 |---|---|---|---|
@@ -270,9 +270,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Ledger: only Watchdog4heart-BT carries a compliant declaration (v0.9 + TD-1~TD-7); cane-sdk / bizflow-server / cane-vehicle / cane-vehicle-fw (partial) / TheTomatoLight4Wechat / aicu-ss-ref-tarski still lack or incompletely state it. The v0.9 envelope is landed in watchdog / cane-sdk / bizflow / vehicle-fw, not applicable to tomato/tarski, and absent from the docs-only vehicle repo. Real-device verification is the common bottleneck: cane ESP32 is not powered, the watchdog band has not arrived, vehicle hardware = 0, and bizflow has no real device.`
 
-各仓定位与代码交互现状见上表。逐仓展开（第一应用锚的三条证据、第二应用锚的同构不对称代价、载具文档仓的派生关系等）见 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)，各仓自身 README 为最细口径。
+各仓定位与代码交互现状见上表。逐仓展开（第一应用锚的三条证据、第二应用锚的同构不对称代价、载具文档仓的派生关系等）见 [doc/A02-组织开发计划与仓库关系.md](doc/A02-组织开发计划与仓库关系.md)，各仓自身 README 为最细口径。
 
-`| EN: The table above covers each repo's role and code interaction. Per-repo detail (the three pieces of first-anchor evidence, the second anchor's isomorphic asymmetric cost, the carrier docs repo's derived relationship) is in doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md; each repo's own README is the finest-grained source.`
+`| EN: The table above covers each repo's role and code interaction. Per-repo detail (the three pieces of first-anchor evidence, the second anchor's isomorphic asymmetric cost, the carrier docs repo's derived relationship) is in doc/A02-组织开发计划与仓库关系.md; each repo's own README is the finest-grained source.`
 
 ***
 
@@ -308,7 +308,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Record layer: seal at the moment of data creation, append-only (appending = detectable pollution, modification = undetectable tampering). Verdict layer: verdicts sink to the physical layer / complete within the node; the bus only carries formed results. Annual-inspection layer: replay baseline + precision chain + seal integrity; the forensics port IS the inspection port (append-only + challenge-response separation).`
 
-> **方向 A 升 specs（2026-10-19，v0.9）**：见证内核记录层已由 doc 草案升 `specs/` 为正式规范域——[《记录格式规范草案（方向 A）》](doc/AICU-SS-记录格式规范草案-方向A-2026-10-19.md) 字段级定义已形式化为 `specs/aicu_witness_record.h`（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立（仅共享封套骨架、不定义 payload），不改现有头文件、零回归（cert 7/7 / 单测 310/310 不变）。解锁 bizflow T6 / cane M3 / watchdog S1 / 方向 B 的封套对齐依据。修宪案：[doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md](doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md)。
+> **方向 A 升 specs（2026-10-19，v0.9）**：见证内核记录层已由 doc 草案升 `specs/` 为正式规范域——[《记录格式规范草案（方向 A）》](doc/B25-记录格式规范草案-方向A.md) 字段级定义已形式化为 `specs/aicu_witness_record.h`（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立（仅共享封套骨架、不定义 payload），不改现有头文件、零回归（cert 7/7 / 单测 310/310 不变）。解锁 bizflow T6 / cane M3 / watchdog S1 / 方向 B 的封套对齐依据。修宪案：[doc/A06-记录格式规范方向A升specs修宪案.md](doc/A06-记录格式规范方向A升specs修宪案.md)。
 
 ***
 
@@ -387,7 +387,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
   `| EN: v0.8 (landed 2026-10-19): Constitution-level certification caliber change — T7 fan-in temporal summation + graded arbitration promoted → AICU-Ready 6/6→7/7; specs/ headers unchanged; backing meaning clarified; new annotated tag v0.8. See S15.`
 - **v0.9（2026-10-19 落地）**：宪法级规范域扩展——方向 A 升 specs，见证链「记录封套」由 doc 草案升 `specs/aicu_witness_record.h` 为正式规范域（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立、不改现有头文件、零回归；触发条件 bizflow T6 + cane T6 ≥两域对齐已满足；新 annotated tag `v0.9`。见 S17。
-  - **v0.9 年检基准扩展（方向 B，同轮落地，工具/口径扩展非契约变更）**：cert-suite 在现行判定 7/7 之上新增**年检层**——T9 回放基准（确定性指纹）/ T10 精度链（算力归因三元组）/ T11 封印完整性（链式哈希自校验），配套 `--baseline`/`--compare`/`--verify-seal` 文件模式（跨时点年检 + 基线篡改检出）；`specs/` 四头文件不变。范围切分：通用引擎（T9/T10/T11）云端可做，且 1:1 覆盖 watchdog N5/S3「回放轨迹 + 精度链 + 封印完整性」需求；域特定的心率 ±3 次/分测量基准（居家急救团体标准 D4，按架构留域）由 watchdog 自持、方向 B 不定义；watchdog N5/S3 实例化（`wd_svcport`，S1–S3 占位阶段）为其仓下游任务，非本修宪案阻塞项。见 S18 与 [doc/AICU-SS-方向B-cert-suite年检基准修宪案-2026-10-19.md](doc/AICU-SS-方向B-cert-suite年检基准修宪案-2026-10-19.md)。
+  - **v0.9 年检基准扩展（方向 B，同轮落地，工具/口径扩展非契约变更）**：cert-suite 在现行判定 7/7 之上新增**年检层**——T9 回放基准（确定性指纹）/ T10 精度链（算力归因三元组）/ T11 封印完整性（链式哈希自校验），配套 `--baseline`/`--compare`/`--verify-seal` 文件模式（跨时点年检 + 基线篡改检出）；`specs/` 四头文件不变。范围切分：通用引擎（T9/T10/T11）云端可做，且 1:1 覆盖 watchdog N5/S3「回放轨迹 + 精度链 + 封印完整性」需求；域特定的心率 ±3 次/分测量基准（居家急救团体标准 D4，按架构留域）由 watchdog 自持、方向 B 不定义；watchdog N5/S3 实例化（`wd_svcport`，S1–S3 占位阶段）为其仓下游任务，非本修宪案阻塞项。见 S18 与 [doc/B24-方向B-cert-suite年检基准修宪案.md](doc/B24-方向B-cert-suite年检基准修宪案.md)。
 
   `| EN: v0.9 (landed 2026-10-19): Constitution-level specification-domain extension — Direction A promoted to specs; the witness-chain "record envelope" elevated from doc draft to specs/aicu_witness_record.h (envelope header + neuron-state field layout + compute attribution + chained-hash layout + anchor), domain-neutral, no change to existing headers, zero regression; trigger (bizflow T6 + cane T6 ≥ two domains aligned) met; new annotated tag v0.9. See S17.`
 - **v1.0**：与国内主流芯片设计厂商合作，推出首批原生支持 AICU-SS 标准的商用芯片。
@@ -397,13 +397,13 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
   `| EN: Future: Establish the AICU-SS Standards Alliance, promote it as an industry and national recommended standard, and begin interfacing with quantum computing research institutions to define "Quantum-Edge" collaborative computing protocols.`
 
-> **AI 具身设计路线**：本项目的架构与制度归口审评结果，汇总于 [doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md](doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md)（含 §12 制度审评、§13–§19 架构审评、33 条拍板清单、能力边界与外部事实索引）。**后续架构讨论请先读该文档，避免重复推演。**
+> **AI 具身设计路线**：本项目的架构与制度归口审评结果，汇总于 [doc/A01-AI具身设计路线-收敛版.md](doc/A01-AI具身设计路线-收敛版.md)（含 §12 制度审评、§13–§19 架构审评、33 条拍板清单、能力边界与外部事实索引）。**后续架构讨论请先读该文档，避免重复推演。**
 >
-> **主仓约束检查与方向研判（2026-10-18）**：回归基线实测、B 批拍板建议、未来工作方向，见 [doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md](doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md)。
+> **主仓约束检查与方向研判（2026-10-18）**：回归基线实测、B 批拍板建议、未来工作方向，见 [doc/C36-主仓约束检查与方向研判.md](doc/C36-主仓约束检查与方向研判.md)。
 >
-> **组织扩张审评（2026-10-18）**：bizflow-server 与 cane-sdk 两仓的关联性、跑偏研判与归位计划，见 [doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md](doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md)。
+> **组织扩张审评（2026-10-18）**：bizflow-server 与 cane-sdk 两仓的关联性、跑偏研判与归位计划，见 [doc/B31-组织扩张审评-bizflow与cane两仓.md](doc/B31-组织扩张审评-bizflow与cane两仓.md)。
 
-`| EN: AI embodiment design route: the architecture and regulatory-anchoring review results are consolidated in doc/AICU-SS-AI具身设计路线-收敛版-2026-10-18.md (§12 institutional review, §13–§19 architecture review, 33-item decision list, capability boundaries and external-fact index). Read it before further architecture discussion to avoid re-deriving settled conclusions. Main-repo constraint check and direction review (2026-10-18): measured regression baseline, Batch-B decision recommendations, and future directions — see doc/AICU-SS-主仓约束检查与方向研判-2026-10-18.md. Organization expansion review (2026-10-18): relationship, drift assessment, and repositioning plan for the bizflow-server and cane-sdk repositories — see doc/AICU-SS-组织扩张审评-bizflow与cane两仓-2026-10-18.md.`
+`| EN: AI embodiment design route: the architecture and regulatory-anchoring review results are consolidated in doc/A01-AI具身设计路线-收敛版.md (§12 institutional review, §13–§19 architecture review, 33-item decision list, capability boundaries and external-fact index). Read it before further architecture discussion to avoid re-deriving settled conclusions. Main-repo constraint check and direction review (2026-10-18): measured regression baseline, Batch-B decision recommendations, and future directions — see doc/C36-主仓约束检查与方向研判.md. Organization expansion review (2026-10-18): relationship, drift assessment, and repositioning plan for the bizflow-server and cane-sdk repositories — see doc/B31-组织扩张审评-bizflow与cane两仓.md.`
 
 ---
 
@@ -417,15 +417,15 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | 方向 / 工作项 | 结论摘要 | 文档 |
 |---|---|---|
-| 算电协同 · 变频调度 | 时延—带宽—能耗三目标模型 + 五态状态机（G1 硬实时优先满频）；`ss-sim --dvfs` 可复现 | [提案](doc/AICU-SS-算电协同变频调度-方向提案-2026-10-20.md) · [设计注记](doc/AICU-SS-算电协同变频调度-设计注记-2026-10-20.md) |
-| P1 落地回灌 | DVFS 省电 **75.8%**、G1 零 miss、G2 统计达标；⚠️ 旧数字 71.4% 系 OFFLOAD 空转产物，勿再引用 | 同上 · [可视化](doc/AICU-SS-算电协同可视化.html) |
-| P1 尾近似标定（T-A / T-A′） | 空转 bug 污染标定；修复后尾近似保守 5~10 倍；`make test` 392/392 | [增补](doc/AICU-SS-算电协同尾近似标定-设计注记增补-2026-10-20.md) |
-| 新工作法 · 效率评价与 ABC 分档 | 从「测专注」改为「算效率」；只给 A/B/C 粗档，不给百分比/分值/排名 | [策略](doc/AICU-SS-新工作法-效率评价与ABC分档-2026-10-20.md) |
-| 番茄灯归因前端与 ESP32 任务模型 | 全 Web 测试、双输入通道（硬件 IO→proc / 软件 mock）、P0–P4 | [设计](doc/AICU-SS-番茄灯归因前端与ESP32任务模型设计-2026-10-20.md) |
+| 算电协同 · 变频调度 | 时延—带宽—能耗三目标模型 + 五态状态机（G1 硬实时优先满频）；`ss-sim --dvfs` 可复现 | [提案](doc/B35-算电协同变频调度-方向提案.md) · [设计注记](doc/D54-算电协同变频调度-设计注记.md) |
+| P1 落地回灌 | DVFS 省电 **75.8%**、G1 零 miss、G2 统计达标；⚠️ 旧数字 71.4% 系 OFFLOAD 空转产物，勿再引用 | 同上 · [可视化](doc/D57-算电协同可视化.html) |
+| P1 尾近似标定（T-A / T-A′） | 空转 bug 污染标定；修复后尾近似保守 5~10 倍；`make test` 392/392 | [增补](doc/D55-算电协同尾近似标定-设计注记增补.md) |
+| 新工作法 · 效率评价与 ABC 分档 | 从「测专注」改为「算效率」；只给 A/B/C 粗档，不给百分比/分值/排名 | [策略](doc/D62-新工作法-效率评价与ABC分档.md) |
+| 番茄灯归因前端与 ESP32 任务模型 | 全 Web 测试、双输入通道（硬件 IO→proc / 软件 mock）、P0–P4 | [设计](doc/D59-番茄灯归因前端与ESP32任务模型设计.md) |
 | 云边端四角色与认知分级 | 执行在边、认知在云、感知在物理；能本地则本地，中间层永远兜底 | 同上 §8 |
-| 小程序全新构架改造 | M0–M8 分阶段（番茄灯小程序已按此推进） | [计划](doc/AICU-SS-小程序全新构架改造计划-2026-10-20.md) |
-| RC 神经元定点稳定性 | 欧拉稳定 Δt<τ/2、采样过 Nyquist、定点近似连续时间 | [提案](doc/AICU-SS-RC神经元定点稳定性-方向提案-2026-10-20.md) |
-| 云边感知可信通道 | 见证链（C4 时钟可信度 / C5 UNKNOWN 对账）从账本升级为边端→云端可信通道 | [提案](doc/AICU-SS-云边感知可信通道-方向提案-2026-10-20.md) |
+| 小程序全新构架改造 | M0–M8 分阶段（番茄灯小程序已按此推进） | [计划](doc/D61-小程序全新构架改造计划.md) |
+| RC 神经元定点稳定性 | 欧拉稳定 Δt<τ/2、采样过 Nyquist、定点近似连续时间 | [提案](doc/C46-RC神经元定点稳定性-方向提案.md) |
+| 云边感知可信通道 | 见证链（C4 时钟可信度 / C5 UNKNOWN 对账）从账本升级为边端→云端可信通道 | [提案](doc/C47-云边感知可信通道-方向提案.md) |
 
 `| EN: Compute-power coordination — 3-goal latency/bandwidth/energy model + 5-state machine (hard-real-time at full frequency); ss-sim --dvfs reproducible. P1 recap: 75.8% energy saving, zero G1 miss, G2 statistically compliant; the old 71.4% figure was an OFFLOAD-idling artifact and must not be cited. T-A/T-A': the idling bug contaminated calibration; after the fix the tail approximation is conservative by 5-10x (make test 392/392). New work method: from measuring focus to computing efficiency, coarse A/B/C bands only. Attribution frontend + ESP32 task model: all-web testing, dual input channels (hardware IO -> proc / software mock), P0-P4. Four cloud-edge-device roles: execution at the edge, cognition in the cloud, perception in the physical; local-first with the middle layer always falling back. Mini-program rebuild: M0-M8 stages. RC-neuron fixed-point stability: Euler Δt<τ/2, Nyquist sampling. Cloud-edge trusted perception channel: witness chain upgraded from ledger to a trusted edge-to-cloud channel.`
 
@@ -472,12 +472,12 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
-| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150；F11 噪声实验核并入后为 158/158）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)） |
-| S12+ | **B 批修宪案 C1–C9 实施（宪法 v0.5 落地）** | ✅ **2026-10-18 完成** | specs/ 四件套升 v0.5（停止机制三选一 + v_rest + threshold_low + refractory_period + rail_voltage 比例式）+ 新增 `aicu_neuron_net.h` 连接契约；双实现（`ss_neuron.c` / `neuron_lif.c`）机制化且数学等价；cert-suite v0.5 判据体系（版本守卫 + 5/5 + T5f 硬门 + T5a/b1/b2/c/e/8 选用项 + T6 候选 + T7 跳过）；单测 189/189（test_v05.c 31 断言）；legacy 基线 11.0ms / 25 spike / 9.0ms 精确复现；T5b-1 max +4.0% / T5b-2（放宽版）max +16.0%（F11 背书）；当日追加落地：第 10 项 T5b-2「放宽」拍板 + 第 9 项 C10 静态出口（`aicu_export.h` 三态分支 + mingw 三态交叉验证）+ F11 组合场景补测（噪声+公差同开 max +19.2%(N=20)~+28.0%(N=500)，T5b-2 放宽版覆盖，[doc/AICU-SS-F11组合场景补测-2026-10-18.md](doc/AICU-SS-F11组合场景补测-2026-10-18.md)）。修宪案与终审结论见 [doc/AICU-SS-B批修宪案-2026-10-18.md](doc/AICU-SS-B批修宪案-2026-10-18.md) 与 [doc/AICU-SS-C10静态出口修宪案-2026-10-18.md](doc/AICU-SS-C10静态出口修宪案-2026-10-18.md) |
+| S9 | 双阈值模型 PC 先行验证（不进 specs/） | ✅ **v0.5 完成** | `ss_dual.c/h` 双阈值+不应期**实验核**（非宪法，与 `--mismatch` 同级）+ `--dual-threshold` 番茄灯场景模式：模型 S（单阈值，现状动力学等价）vs 模型 D（双阈值+不应期+专注段输入长门控）同泊松刺激流对照（spike /chatter/重武装对比 + raster CSV）；修复关键 bug：membrane 地板误用 reset_level（复现审计 F3，修正为 v_rest 地板、reset_level 仅做 spike 后瞬时复位值）；5 项单测（慢扫描免疫/重新武装/不应期恰一次/与 v0.1 积分逐项对拍/reset 纪律）全过；默认路径零变化（cert 4/4 回归、总单测 150/150；F11 噪声实验核并入后为 158/158）；番茄灯登记为 v0.5 第二锚（见 [doc/ORG_EVOLUTION_PLAN](doc/C50-ORG_EVOLUTION_PLAN.md)） |
+| S12+ | **B 批修宪案 C1–C9 实施（宪法 v0.5 落地）** | ✅ **2026-10-18 完成** | specs/ 四件套升 v0.5（停止机制三选一 + v_rest + threshold_low + refractory_period + rail_voltage 比例式）+ 新增 `aicu_neuron_net.h` 连接契约；双实现（`ss_neuron.c` / `neuron_lif.c`）机制化且数学等价；cert-suite v0.5 判据体系（版本守卫 + 5/5 + T5f 硬门 + T5a/b1/b2/c/e/8 选用项 + T6 候选 + T7 跳过）；单测 189/189（test_v05.c 31 断言）；legacy 基线 11.0ms / 25 spike / 9.0ms 精确复现；T5b-1 max +4.0% / T5b-2（放宽版）max +16.0%（F11 背书）；当日追加落地：第 10 项 T5b-2「放宽」拍板 + 第 9 项 C10 静态出口（`aicu_export.h` 三态分支 + mingw 三态交叉验证）+ F11 组合场景补测（噪声+公差同开 max +19.2%(N=20)~+28.0%(N=500)，T5b-2 放宽版覆盖，[doc/C42-F11组合场景补测.md](doc/C42-F11组合场景补测.md)）。修宪案与终审结论见 [doc/A04-B批修宪案.md](doc/A04-B批修宪案.md) 与 [doc/B21-C10静态出口修宪案.md](doc/B21-C10静态出口修宪案.md) |
 | S10 | aicu-bus DMA 直写 PC 模拟（虚拟 DMA 层） | ✅ **2026-10-19 完成** | 神经元 spike → 高精度定时器锁存（CLOCK_MONOTONIC 纳秒）→ 虚拟 DMA 直写环形缓冲（`ss_ringbuf`，内存替代 NOR Flash + LFSR 磨损均衡）→ 测量锁存→提交延迟。落地 `tools/ss-sim/ss_bus_dma.c/h` + CLI `./ss-sim --bus-dma`（--bus-dma-count/rate/channel/seed）；四条不变量由 `tests/test_bus_dma.c` 锁定（写入完整性 2000/2000 零损坏、顺序保真、延迟有界 min≥0/mean<1ms/p99 不脱节、固定种子时间戳逐位可复现）。实施中顺带修复 `ss_ringbuf` 一个**真实潜在 bug**：`seq_idx` 原为文件级 static，同一进程内第二个 ringbuf 实例复用旧游标 → 写/读（peek）对块序列索引错位、回读损坏；已改为每实例状态（`rb->seq_idx`，init 置 1），该修复同时加固量产路径。`make test` 320/320 无回归（含 S10 新增 6 断言），默认模式/cert 7/7 向后兼容 |
-| S11 | kicad-extract 对 Tarski-Schematics 验证 | ✅ **2026-10-19 完成** | 从 Tarski-Schematics（pin 66de881f，KiCad 20250114）机器提取 LIF 参数：**τ = R_leak 120k × C_mem 10nF = 1.200 ms**、**threshold 分压比 = R_bottom 1.5M/(R_top 8.2M+1.5M) = 0.1546**（semantic 配对法），与 specs 契约（`tau = R*C` / threshold=VT+ / reset_level）逐字吻合——**域中立三参数抽象获首个跨第三方硬件实证**（ss-balance 10ms vs Tarski 1.2ms 印证宪法不规定数值）；突触权重 S1–S7（5k–35k）与 specs 突触权重字段同构。过程中修复工具 2 个真实 bug（`group(1)` IndexError——任何真实输入即崩；单字母单位正则致 10nF 漏检）并升级 v2：新版 KiCad `(symbol (lib_id ...))` 实例格式 + 语义名优先（防 R_top×C_reset 错配）+ 双字母单位 + method/evidence JSON 追踪 + `--divider-vcc`。诚实边界：主仓 ss-balance-v1.kicad_sch 为 22 行空壳（参数实出 schematic.md，建议随 C 批重绘）；Tarski 层次化库符号 R/C 为图形不可机提；threshold 绝对电压待其供电轨确认（Emulator 未拉）。报告：[doc/AICU-SS-S11-kicad-extract对Tarski验证-2026-10-19.md](doc/AICU-SS-S11-kicad-extract对Tarski验证-2026-10-19.md) |
-| S12 | SS 互连标准预研（实验性 aic_net_* API） | ✅ **2026-10-18 完成** | 两项交付齐：① `firmware/ss-balance-v1/net_engine.c/h` 落地 `aic_net_*` **第二实现**（静态实例池 + 事件队列，与 ss-sim 参考实现逐行同语义）；cert T7 四判据双路径对拍**数字逐位一致**（物理面 416/1038、放行面 83/200、误报面 0、漏报面 83/200）；`make net` 45/45 语义断言；同轮修复 Windows DLL 导出缺口（`aic_net_read_spike`/`read_membrane` 补 `AIC_EXPORT` + CI 改查导出表——此前 Windows 路径 T7 呈现假 FAIL，Linux 才真实测），设计注记：[doc/AICU-SS-固件网络层设计注记-2026-10-18.md](doc/AICU-SS-固件网络层设计注记-2026-10-18.md)。② **sleep staging 最小原型落地**：`tools/ss-sim/ss_sleep.c/h`——4 路生理特征通道各驱动 1 个输入 SS 单元（rate coding，泊松脉冲 3.3V×10ms），经 12 条加权突触汇聚到 3 个状态判定单元（Wake/NREM/REM），30s AASM epoch argmax 判定；CLI `./ss-sim --sleep-staging`（`--sleep-seed` 可复现）；单测 80 断言（separability + 端到端 6/6 + 3 种子均 6/6 + 零特征 UNCERTAIN + 同种子逐位可复现 + API 健全性）；实测标注 epoch 判定边际 1.97–5.83×（Wake 数据 Wake≈340 vs 次高≈170；NREM 数据 NREM≈250 vs 60；REM 数据 REM≈220 vs 70）。设计注记（含演示性标定与两条诚实声明、实施轮两处物理校准）：[doc/AICU-SS-睡眠分期最小原型设计注记-2026-10-18.md](doc/AICU-SS-睡眠分期最小原型设计注记-2026-10-18.md) |
-| S12++ | **C6 扩展修宪案实施（宪法 v0.6 落地）+ 分级裁定算法** | ✅ **2026-10-18 完成** | specs/ `aicu_neuron_net.h` 升 v0.6（`aic_net_input` 外部输入通道 + `priority`/`source_id` 分级语义契约位 + `aic_net_set_authority_health` 失效降级 + delay 语义定义）；ss-sim 分级裁定算法落地（带失效降级的两步门控，设计注记：[doc/AICU-SS-分级裁定算法设计注记-2026-10-18.md](doc/AICU-SS-分级裁定算法设计注记-2026-10-18.md)）；cert T7 由 SKIP 转候选判据**四判据实测 PASS**（物理面 + 放行面 + 误报面反向 + 漏报面反向）；单测 230/230（`test_aic_net_arbitration` 六例）；宪法 annotated tag `v0.6` → f91067c。修宪案与终审结论见协作文档链（C6 扩展） |
+| S11 | kicad-extract 对 Tarski-Schematics 验证 | ✅ **2026-10-19 完成** | 从 Tarski-Schematics（pin 66de881f，KiCad 20250114）机器提取 LIF 参数：**τ = R_leak 120k × C_mem 10nF = 1.200 ms**、**threshold 分压比 = R_bottom 1.5M/(R_top 8.2M+1.5M) = 0.1546**（semantic 配对法），与 specs 契约（`tau = R*C` / threshold=VT+ / reset_level）逐字吻合——**域中立三参数抽象获首个跨第三方硬件实证**（ss-balance 10ms vs Tarski 1.2ms 印证宪法不规定数值）；突触权重 S1–S7（5k–35k）与 specs 突触权重字段同构。过程中修复工具 2 个真实 bug（`group(1)` IndexError——任何真实输入即崩；单字母单位正则致 10nF 漏检）并升级 v2：新版 KiCad `(symbol (lib_id ...))` 实例格式 + 语义名优先（防 R_top×C_reset 错配）+ 双字母单位 + method/evidence JSON 追踪 + `--divider-vcc`。诚实边界：主仓 ss-balance-v1.kicad_sch 为 22 行空壳（参数实出 schematic.md，建议随 C 批重绘）；Tarski 层次化库符号 R/C 为图形不可机提；threshold 绝对电压待其供电轨确认（Emulator 未拉）。报告：[doc/B18-S11-kicad-extract对Tarski验证.md](doc/B18-S11-kicad-extract对Tarski验证.md) |
+| S12 | SS 互连标准预研（实验性 aic_net_* API） | ✅ **2026-10-18 完成** | 两项交付齐：① `firmware/ss-balance-v1/net_engine.c/h` 落地 `aic_net_*` **第二实现**（静态实例池 + 事件队列，与 ss-sim 参考实现逐行同语义）；cert T7 四判据双路径对拍**数字逐位一致**（物理面 416/1038、放行面 83/200、误报面 0、漏报面 83/200）；`make net` 45/45 语义断言；同轮修复 Windows DLL 导出缺口（`aic_net_read_spike`/`read_membrane` 补 `AIC_EXPORT` + CI 改查导出表——此前 Windows 路径 T7 呈现假 FAIL，Linux 才真实测），设计注记：[doc/D52-固件网络层设计注记.md](doc/D52-固件网络层设计注记.md)。② **sleep staging 最小原型落地**：`tools/ss-sim/ss_sleep.c/h`——4 路生理特征通道各驱动 1 个输入 SS 单元（rate coding，泊松脉冲 3.3V×10ms），经 12 条加权突触汇聚到 3 个状态判定单元（Wake/NREM/REM），30s AASM epoch argmax 判定；CLI `./ss-sim --sleep-staging`（`--sleep-seed` 可复现）；单测 80 断言（separability + 端到端 6/6 + 3 种子均 6/6 + 零特征 UNCERTAIN + 同种子逐位可复现 + API 健全性）；实测标注 epoch 判定边际 1.97–5.83×（Wake 数据 Wake≈340 vs 次高≈170；NREM 数据 NREM≈250 vs 60；REM 数据 REM≈220 vs 70）。设计注记（含演示性标定与两条诚实声明、实施轮两处物理校准）：[doc/D53-睡眠分期最小原型设计注记.md](doc/D53-睡眠分期最小原型设计注记.md) |
+| S12++ | **C6 扩展修宪案实施（宪法 v0.6 落地）+ 分级裁定算法** | ✅ **2026-10-18 完成** | specs/ `aicu_neuron_net.h` 升 v0.6（`aic_net_input` 外部输入通道 + `priority`/`source_id` 分级语义契约位 + `aic_net_set_authority_health` 失效降级 + delay 语义定义）；ss-sim 分级裁定算法落地（带失效降级的两步门控，设计注记：[doc/B13-分级裁定算法设计注记.md](doc/B13-分级裁定算法设计注记.md)）；cert T7 由 SKIP 转候选判据**四判据实测 PASS**（物理面 + 放行面 + 误报面反向 + 漏报面反向）；单测 230/230（`test_aic_net_arbitration` 六例）；宪法 annotated tag `v0.6` → f91067c。修宪案与终审结论见协作文档链（C6 扩展） |
 
 ### S13–S14：基础设施（第四优先级）
 
@@ -486,11 +486,11 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | # | 事项 | 进度 | 交付 |
 |---|------|------|------|
 | S13 | GitHub/Gitee Actions CI | ✅ **已完成**（2026-10-18 晚更新至现行口径） | `.gitee/workflows/ci.yml` 双 job：`smoke`（Ubuntu 跑 P0 四命令矩阵：cert 7/7 / 单测 310/310 / 固件 cert 7/7 / uno S8）+ `win-cross`（mingw-w64 交叉验证 Windows 构建路径，C10 三态 + 静态目标全量 + DLL 导出表核对；态①无宏必须失败作为 `__imp_*` 陷阱回归防线；2026-10-18 晚修正：DLL 导出检查由符号表（`objdump -t`，恒真盲区）改查导出表，并补固件 DLL 的 `aic_net_*` 导出核对） |
-| S14 | **T6 计入认证修宪案（v0.7 宪法级口径变更）** | ✅ **2026-10-19 完成** | T6 比例式免疫由候选升格为现行判定 → AICU-Ready 5/5→6/6（T1–T4 + T5d + T6，T7 留候选）；用户终审签字后实施：`cert_runner.c` 现行判定区移入 T6、caliber 5/5→6/6、双实现（ss-sim + firmware）实跑 6/6 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；新 annotated tag `v0.7`；修宪案：[doc/AICU-SS-T6计入认证修宪案-2026-10-19.md](doc/AICU-SS-T6计入认证修宪案-2026-10-19.md) |
-| S15 | **T7 计入认证修宪案（v0.8 宪法级口径变更）** | ✅ **2026-10-19 完成** | T7 fan-in 时间总和 + 分级裁定由候选升格为现行判定 → AICU-Ready 6/6→7/7（T1–T4 + T5d + T6 + T7）；用户授权「先 T7」、终审签字「通过」并授权后续免审批后实施：`cert_runner.c` 现行判定区移入 T7、caliber 6/6→7/7、双实现（ss-sim + firmware）实跑 7/7 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；背书含义澄清：分级窗内求和 + 主源失效降级行为正确，非「100% 放行」（漏报面 83/200 为降级固有特征）；annotated tag `v0.8`（21588a3）已打并推送；修宪案：[doc/AICU-SS-T7计入认证修宪案-2026-10-19.md](doc/AICU-SS-T7计入认证修宪案-2026-10-19.md) |
+| S14 | **T6 计入认证修宪案（v0.7 宪法级口径变更）** | ✅ **2026-10-19 完成** | T6 比例式免疫由候选升格为现行判定 → AICU-Ready 5/5→6/6（T1–T4 + T5d + T6，T7 留候选）；用户终审签字后实施：`cert_runner.c` 现行判定区移入 T6、caliber 5/5→6/6、双实现（ss-sim + firmware）实跑 6/6 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；新 annotated tag `v0.7`；修宪案：[doc/B22-T6计入认证修宪案.md](doc/B22-T6计入认证修宪案.md) |
+| S15 | **T7 计入认证修宪案（v0.8 宪法级口径变更）** | ✅ **2026-10-19 完成** | T7 fan-in 时间总和 + 分级裁定由候选升格为现行判定 → AICU-Ready 6/6→7/7（T1–T4 + T5d + T6 + T7）；用户授权「先 T7」、终审签字「通过」并授权后续免审批后实施：`cert_runner.c` 现行判定区移入 T7、caliber 6/6→7/7、双实现（ss-sim + firmware）实跑 7/7 PASS、退出码 0、单测 310/310 无回归；`specs/` 四头文件不变（认证口径变更非契约变更）；背书含义澄清：分级窗内求和 + 主源失效降级行为正确，非「100% 放行」（漏报面 83/200 为降级固有特征）；annotated tag `v0.8`（21588a3）已打并推送；修宪案：[doc/B23-T7计入认证修宪案.md](doc/B23-T7计入认证修宪案.md) |
 | S16 | ss-sim WebAssembly 版 | ⚪ 未开始 | GitHub Pages 交互 Demo：调参数 → 喂波形 → 看 spike |
-| S17 | **方向 A 升 specs 修宪案（v0.9 宪法级规范域扩展）** | ✅ **2026-10-19 完成（用户免审批授权）** | 见证链「记录封套」由 doc 草案升 `specs/` 为正式规范域：`specs/aicu_witness_record.h` 新增（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立（仅共享封套骨架、不定义 payload），不改现有头文件、零回归（cert 7/7 / 单测 310/310 不变）；触发条件 bizflow T6 + cane T6 ≥两域对齐已满足（watchdog S1 待定）；annotated tag `v0.9` 已打并推送；修宪案：[doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md](doc/AICU-SS-记录格式规范方向A升specs修宪案-2026-10-19.md) |
-| S18 | **方向 B 年检基准层（v0.9 工具/口径扩展，非契约变更）** | ✅ **2026-10-19 完成** | cert-suite 在现行判定 7/7 之上新增**年检层**三要素：T9 回放基准（同 impl+cfg+刺激+dt 进程内双跑逐位比对 + 确定性指纹 SHA-256）/ T10 精度链（算力归因三元组 impl_id + config_hash + build_tag）/ T11 封印完整性（链式哈希 H(prev‖data) 自校验，对齐 specs v0.9 §3.4）；配套 `--baseline`/`--compare`/`--verify-seal` 文件模式（跨时点年检 + 基线篡改检出）；自包含 SHA-256（K 常量表交叉验证）占位算法，真机换 SM3 同接口；范围切分：通用引擎（T9/T10/T11）云端可做，且 1:1 覆盖 watchdog N5/S3「回放轨迹 + 精度链 + 封印完整性」需求；域特定的心率 ±3 次/分测量基准（居家急救团体标准 D4，按架构留域）由 watchdog 自持、方向 B 不定义；watchdog N5/S3 实例化（`wd_svcport`，S1–S3 占位阶段）为其仓下游任务，非本修宪案阻塞项；`specs/` 四头文件不变；默认模式实跑 AICU-Ready 7/7 PASS + 年检层 T9/T10/T11 全 PASS（exit 0），文件模式正常路径 exit 0、篡改路径 exit 1（已验证），单测 310/310 无回归；修宪案：[doc/AICU-SS-方向B-cert-suite年检基准修宪案-2026-10-19.md](doc/AICU-SS-方向B-cert-suite年检基准修宪案-2026-10-19.md) |
+| S17 | **方向 A 升 specs 修宪案（v0.9 宪法级规范域扩展）** | ✅ **2026-10-19 完成（用户免审批授权）** | 见证链「记录封套」由 doc 草案升 `specs/` 为正式规范域：`specs/aicu_witness_record.h` 新增（固定头 + 判决核状态字段布局 + 算力归因 + 链式哈希布局 + 锚点），域中立（仅共享封套骨架、不定义 payload），不改现有头文件、零回归（cert 7/7 / 单测 310/310 不变）；触发条件 bizflow T6 + cane T6 ≥两域对齐已满足（watchdog S1 待定）；annotated tag `v0.9` 已打并推送；修宪案：[doc/A06-记录格式规范方向A升specs修宪案.md](doc/A06-记录格式规范方向A升specs修宪案.md) |
+| S18 | **方向 B 年检基准层（v0.9 工具/口径扩展，非契约变更）** | ✅ **2026-10-19 完成** | cert-suite 在现行判定 7/7 之上新增**年检层**三要素：T9 回放基准（同 impl+cfg+刺激+dt 进程内双跑逐位比对 + 确定性指纹 SHA-256）/ T10 精度链（算力归因三元组 impl_id + config_hash + build_tag）/ T11 封印完整性（链式哈希 H(prev‖data) 自校验，对齐 specs v0.9 §3.4）；配套 `--baseline`/`--compare`/`--verify-seal` 文件模式（跨时点年检 + 基线篡改检出）；自包含 SHA-256（K 常量表交叉验证）占位算法，真机换 SM3 同接口；范围切分：通用引擎（T9/T10/T11）云端可做，且 1:1 覆盖 watchdog N5/S3「回放轨迹 + 精度链 + 封印完整性」需求；域特定的心率 ±3 次/分测量基准（居家急救团体标准 D4，按架构留域）由 watchdog 自持、方向 B 不定义；watchdog N5/S3 实例化（`wd_svcport`，S1–S3 占位阶段）为其仓下游任务，非本修宪案阻塞项；`specs/` 四头文件不变；默认模式实跑 AICU-Ready 7/7 PASS + 年检层 T9/T10/T11 全 PASS（exit 0），文件模式正常路径 exit 0、篡改路径 exit 1（已验证），单测 310/310 无回归；修宪案：[doc/B24-方向B-cert-suite年检基准修宪案.md](doc/B24-方向B-cert-suite年检基准修宪案.md) |
 | S19 | **watchdog N5/S3 接入方向 B 通用引擎（下游占位，非阻塞）** | ⚪ **占位（不卡主线）** | 跨仓下游衔接项：watchdog `Watchdog4heart-BT` 的 N5「bench 升级为年检基准」+ S3「取证口 = 年检口」需求（回放轨迹该动不动 + 精度链 + 封印完整性三件套）1:1 对应方向 B 的 T9/T10/T11。方向 B 通用引擎已就绪，本项仅占位标记衔接关系；**实际接线（`wd_svcport` 喂「该动不动」回放场景、记 ±3 次/分测量有效性、调用 cert-suite 年检层）归属 watchdog 仓下游任务，且其 S1–S3 当前为占位阶段**。按用户 2026-10-19「不卡就先占位，去做其他任务」指令：明确非主线阻塞，待 watchdog 仓推进，不在 aicu-ss 越俎代庖。 |
 
 ***
@@ -499,13 +499,13 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 `| EN: Development Plan`
 
-开发计划、仓库关系、任务全景与协作约定的唯一现行入口是 [doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md](doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md)；任务状态见 [TASKS.md](TASKS.md)。
+开发计划、仓库关系、任务全景与协作约定的唯一现行入口是 [doc/A02-组织开发计划与仓库关系.md](doc/A02-组织开发计划与仓库关系.md)；任务状态见 [TASKS.md](TASKS.md)。
 
-`| EN: The single current entry point for the development plan, repo relationships, task panorama and collaboration conventions is doc/AICU-SS-组织开发计划与仓库关系-2026-10-19.md; task status lives in TASKS.md.`
+`| EN: The single current entry point for the development plan, repo relationships, task panorama and collaboration conventions is doc/A02-组织开发计划与仓库关系.md; task status lives in TASKS.md.`
 
-> 2026-10-17 的「双线工作制」：线二拍板清单 10 项已于 2026-10-18 全部关闭；线一 A/B 批已随宪法 v0.5–v0.9 落地，C 批（番茄灯硬件 SS 化）闸开、待本地卫生前置。原文留档 [doc/ORG_EVOLUTION_PLAN-2026-10-17.md](doc/ORG_EVOLUTION_PLAN-2026-10-17.md)。
+> 2026-10-17 的「双线工作制」：线二拍板清单 10 项已于 2026-10-18 全部关闭；线一 A/B 批已随宪法 v0.5–v0.9 落地，C 批（番茄灯硬件 SS 化）闸开、待本地卫生前置。原文留档 [doc/C50-ORG_EVOLUTION_PLAN.md](doc/C50-ORG_EVOLUTION_PLAN.md)。
 
-`| EN: The 2026-10-17 dual-track model: all 10 Track-2 decision items were closed on 2026-10-18; Track-1 batches A/B landed with constitution v0.5-v0.9, while batch C (tomato-light hardware SS-ification) is unlocked pending local hygiene. Original text archived in doc/ORG_EVOLUTION_PLAN-2026-10-17.md.`
+`| EN: The 2026-10-17 dual-track model: all 10 Track-2 decision items were closed on 2026-10-18; Track-1 batches A/B landed with constitution v0.5-v0.9, while batch C (tomato-light hardware SS-ification) is unlocked pending local hygiene. Original text archived in doc/C50-ORG_EVOLUTION_PLAN.md.`
 
 ***
 

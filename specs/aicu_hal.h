@@ -33,7 +33,7 @@
 
 // 膜电位物理上下限 (V)，供实现者做数值保护 / 饱和。
 // 比例式设计纪律（审计 F5 / 修宪案 C5 方案 A）：绝对参考系是简化假设——
-// 实现方应按同轨分压比例式设计（免疫性推理链见 doc/SchematicDiagram.md §2.1）。
+// 实现方应按同轨分压比例式设计（免疫性推理链见 doc/B16-SchematicDiagram.md §2.1）。
 // v0.5 起 aic_neuron_cfg 增加可选 rail_voltage 字段（> 0 = 比例式模式，
 // 参考电压按 rail/3.3V 缩放）；cert T6 以 rail ±10% 变体验证行为不变。
 #define AIC_MEMBRANE_MIN 0.0f
