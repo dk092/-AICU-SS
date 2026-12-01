@@ -73,3 +73,7 @@ demos/
 *.exe
 *.out
 *.app
+
+# knowledge 知识库阅读器生成物（build_reader.py 输出，约 1.7MB，改一篇文章整份都会变）
+# 源在 knowledge/*.md + _reader_template.html + build_reader.py 三个，本地产物不入库
+/knowledge/reader.html
