@@ -48,6 +48,10 @@
 
 > 上述内容由 Doubao（本会话）按用户指令「按顺序做 3~5 然后 git 推送」提交。
 > 提交前 `git status --short` 逐个确认；只显式列自己的文件。
+>
+> ⚠️ **2026-12-01 更新**：实现域已迁出主仓，上表 `tools/ss-sim/*.c` 现存于
+> `SSeed/tools/ss-sim/`（`ss_dvfs.c`/`ss_dvfs.h`/`tests/test_dvfs.c` 随迁，SSeed `14eeee2`）。
+> 上方 `??` 清单是当时快照，**勿按其中的路径去主仓找代码**；主仓只余 `doc/` 与 `specs/`。
 
 🔴 **提交纪律**：本仓存在并行工作时，
 
