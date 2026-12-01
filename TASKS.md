@@ -31,6 +31,8 @@
 
 - [进行中] Doubao（知识库补录） · 2026-12-01 · `knowledge/B-电子工程/B04-多级PN分压减速梯.md`（新建）、`knowledge/I-项目专题/TR-aicu-ss-ref-tarski/TR-GEAR01-分压梯三级教程.md`（新建） · 把「多级 PN 分压减速梯 + 三级搭建教程」落成知识库文章（原理篇 + 教案篇），锚定 `third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`
 
+- [进行中] Doubao（载具域知识补录 + 索引回灌） · 2026-12-01 · `knowledge/I-项目专题/CV-cane-vehicle/CV-FSM02-安全层的不可降级性与熔断.md`（新建）、`CV-HRI03-手部占用与站立任务的需求分层.md`（新建）、`CV-MECH02-形态可切不等于形态可行驶.md`（新建）、`knowledge/_2026-12-01-本对话知识归档-盲人跟随载具三线矩阵与安全红线.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（I 表 CV 行 + 总篇数）、`knowledge/I-项目专题/README.md`（CV 段表格 + 阅读路径）、`knowledge/reader.html`（`build_reader.py` 重建）；跨仓：`../cane-vehicle/doc/02-系统设计主文档-终版-2026-11-15.md`（§15 可切换清单补全 + 新增 §16 临替定位与安全红线） · 把盲人跟随载具的「安全层不可降级 / 手部占用需求分层 / 形态可切≠可行驶」落成三篇教案，并把对话终版的红线写回设计主文档
+
 > **Doubao P1 算电协同条目已移入 §6 完成记录（2026-10-20，工作项1-5 完成并提交推送）。**
 
 ### ⚠️ 并发告警（非本条目，但任何进入本仓的 AI 必须知悉）
