@@ -24,7 +24,7 @@
 | `CN` | `cane-sdk` | 第二应用锚：无障碍支付手杖的设备端 SDK（NFC、离线优先、UNKNOWN 终态、两级账本） | CLOCK / FS / NFC / RECON / SEC | 6 | [CN-NFC01-NFC非接通信与APDU指令.md](CN-cane-sdk/CN-NFC01-NFC非接通信与APDU指令.md) |
 | `CV` | `cane-vehicle` | 载具域设计：盲杖 × 跟随车的系统设计与交互约束 | FSM / HRI / MECH / PLAT | 9 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) |
 | `CF` | `cane-vehicle-fw` | 载具域固件：循迹、避障、回波判据与监督 | CTRL / ECHO / SONAR | 3 | [CF-SONAR01-超声波测距物理与温度补偿.md](CF-cane-vehicle-fw/CF-SONAR01-超声波测距物理与温度补偿.md) |
-| `BZ` | `bizflow-server` | 支付域云端：多租户收银、幂等、对账与举证口 | ID / IDEM / MQTT / SEC / TENANT / TXN | 6 | [BZ-IDEM01-幂等性与双层幂等键.md](BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) |
+| `BZ` | `bizflow-server` | 支付域云端：多租户收银、幂等、对账与举证口 | HOOK / ID / IDEM / MQTT / SEC / TEMP / TENANT / TXN | 8 | [BZ-IDEM01-幂等性与双层幂等键.md](BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) |
 | `TM` | `TheTomatoLight4Wechat` | 应用域④：番茄灯专注助手（归因、效率、认知分级、端侧见证） | COG / MEAS / SENSOR / STAT / WIT | 6 | [TM-COG01-注意力残留与任务切换代价.md](TM-TheTomatoLight4Wechat/TM-COG01-注意力残留与任务切换代价.md) |
 | `TR` | `aicu-ss-ref-tarski` | 参考实现：模拟 LIF 神经元与电流镜突触的上游印证 | DEV / EMU / GEAR / MIS / NEUR / NN / SYN | 7 | [TR-DEV01-亚阈值MOSFET与指数电流律.md](TR-aicu-ss-ref-tarski/TR-DEV01-亚阈值MOSFET与指数电流律.md) |
 | `SD` | `SSeed` | 实现域：参考模拟器、认证套件、硬件原型与工具链 | CERT / DMA / DVFS / SLEEP | 7 | [SD-DVFS01-数字电路能耗与DVFS.md](SD-SSeed/SD-DVFS01-数字电路能耗与DVFS.md) |
@@ -37,7 +37,7 @@
 |---|---|
 | 医疗看护 / 心率记录 | `WD-BLE01` → `WD-BLE02` → `WD-PHYS01` → `WD-PPG01` → `WD-TIME01` → `WD-HASH01` |
 | 支付设备端 | `CN-NFC01` → `CN-SEC01` → `CN-FS01` → `CN-CLOCK01` → `CN-RECON01` → `CN-SEC02` |
-| 支付云端 | `BZ-IDEM01` → `BZ-TXN01` → `BZ-MQTT01` → `BZ-SEC01` → `BZ-TENANT01` → `BZ-ID01` |
+| 支付云端 | `BZ-IDEM01` → `BZ-TXN01` → `BZ-HOOK01` → `BZ-TEMP01` → `BZ-MQTT01` → `BZ-SEC01` → `BZ-TENANT01` → `BZ-ID01` |
 | 载具 / 跟随车 | `CV-MECH01` → `CV-MECH02` → `CV-FSM01` → `CV-FSM02` → `CV-FSM03` → `CV-HRI01` → `CV-HRI03` → `CV-HRI02` → `CV-PLAT01` → `CF-SONAR01` → `CF-ECHO01` → `CF-CTRL01` |
 | 番茄灯 / 专注助手 | `TM-COG01` → `TM-COG02` → `TM-STAT01` → `TM-MEAS01` → `TM-SENSOR01` → `TM-WIT01` |
 | 神经形态 / 模拟计算 | `TR-DEV01` → `TR-SYN01` → `TR-NEUR01` → `TR-MIS01` → `TR-EMU01` → `TR-NN01` |
@@ -106,10 +106,12 @@
 
 | 文件 | 主题 | 学科 |
 |---|---|---|
+| [BZ-HOOK01-主链路与旁路钩子的边界.md](BZ-bizflow-server/BZ-HOOK01-主链路与旁路钩子的边界.md) | 收银不能等保险：主链路与旁路的四条判据、异步三纪律、`count-then-act` 的残余竞态 | 软件工程 / 事务边界与最终一致性 |
 | [BZ-ID01-雪花算法与时钟回拨.md](BZ-bizflow-server/BZ-ID01-雪花算法与时钟回拨.md) | 64 位里塞进时间与机器：雪花 ID 的位段与时钟回拨 | 分布式系统 / 唯一标识生成 |
 | [BZ-IDEM01-幂等性与双层幂等键.md](BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) | 一次重试为什么会变成两笔账：幂等键与双层幂等 | 分布式系统 / 可靠交付与幂等设计 |
 | [BZ-MQTT01-MQTT服务质量与重复投递.md](BZ-bizflow-server/BZ-MQTT01-MQTT服务质量与重复投递.md) | 至少一次投递：QoS 1 为什么必须由业务层再幂等 | 网络协议 / 消息中间件与投递语义 |
 | [BZ-SEC01-HMAC与重放攻击防护.md](BZ-bizflow-server/BZ-SEC01-HMAC与重放攻击防护.md) | 签名只证明「没被改过」：HMAC、时间窗与重放 | 密码学 / 消息认证与协议安全 |
+| [BZ-TEMP01-时点快照与当前态的双表拆分.md](BZ-bizflow-server/BZ-TEMP01-时点快照与当前态的双表拆分.md) | 合并之后旧账为什么不能跟着设备走：当前态、归属时间线、事件时点快照三张表 | 数据库设计 / 时态数据（temporal data） |
 | [BZ-TENANT01-多租户隔离与RBAC.md](BZ-bizflow-server/BZ-TENANT01-多租户隔离与RBAC.md) | 越权要在两处被拦住：行级 tenant_id 与 RBAC 的两道防线 | 数据库安全 / 访问控制 |
 | [BZ-TXN01-数据库事务与隔离级别.md](BZ-bizflow-server/BZ-TXN01-数据库事务与隔离级别.md) | 回滚会带走什么：事务边界与「必须留痕」的冲突 | 数据库 / 事务处理与并发控制 |
 

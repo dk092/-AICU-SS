@@ -19,6 +19,7 @@
 | A03-蒙特卡洛不确定性量化.md | mismatch 四组单因素协议（R/A/B/C）、归因方法论 |
 | A04-高斯分布与Box-Muller.md | 为什么不用 libc rand、自含 LCG 系数的跨平台理由 |
 | A05-比例的抽样误差与样本量.md | 定性饱和（9–17 次/中位 12–13）≠ 比例估计（`n=z²p(1−p)/ε²`）；有限总体校正（N=200 时 96→66）；Wilson 与 `k=0` 上界（n=20→16.1%） |
+| A06-货币金额的定点表示.md | 0.01 为何在 float64 里不存在、三类真实故障、`int64` 分 / `DECIMAL(12,2)` / `2^53` 三个上限、逐笔取整 vs 汇总取整 |
 
 ### [B-电子工程/](./B-电子工程/) — 模拟电子技术
 
@@ -109,7 +110,7 @@
 
 ### [I-项目专题/](./I-项目专题/) — 从工程仓反推的基础科学
 
-> A–H 是学科主线；I 是项目支线。文件名 `{仓库码}-{模块码}{序号}-{主题}.md`，共 **50 篇**（不含 `README.md` 与 `_教案模板.md`），每篇都落回真实源码锚点。
+> A–H 是学科主线；I 是项目支线。文件名 `{仓库码}-{模块码}{序号}-{主题}.md`，共 **53 篇**（不含 `README.md` 与 `_教案模板.md`），每篇都落回真实源码锚点。
 > 完整索引与推荐阅读顺序：[I-项目专题/README.md](./I-项目专题/README.md)
 
 | 仓库 | 代号 | 模块码 | 篇数 | 建议入口 |
@@ -118,7 +119,7 @@
 | cane-sdk | `CN` | NFC / SEC / FS / CLOCK / RECON | 6 | [CN-NFC01-NFC非接通信与APDU指令.md](./I-项目专题/CN-cane-sdk/CN-NFC01-NFC非接通信与APDU指令.md) |
 | cane-vehicle | `CV` | FSM / MECH / HRI / PLAT | 9 | [CV-MECH01-三轮四轮静力学与侧倾稳定性.md](./I-项目专题/CV-cane-vehicle/CV-MECH01-三轮四轮静力学与侧倾稳定性.md) |
 | cane-vehicle-fw | `CF` | SONAR / ECHO / CTRL | 3 | [CF-SONAR01-超声波测距物理与温度补偿.md](./I-项目专题/CF-cane-vehicle-fw/CF-SONAR01-超声波测距物理与温度补偿.md) |
-| bizflow-server | `BZ` | IDEM / TXN / MQTT / SEC / TENANT / ID | 6 | [BZ-IDEM01-幂等性与双层幂等键.md](./I-项目专题/BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) |
+| bizflow-server | `BZ` | HOOK / IDEM / MQTT / SEC / TEMP / TENANT / ID | 8 | [BZ-IDEM01-幂等性与双层幂等键.md](./I-项目专题/BZ-bizflow-server/BZ-IDEM01-幂等性与双层幂等键.md) |
 | TheTomatoLight4Wechat | `TM` | COG / STAT / MEAS / SENSOR / WIT | 6 | [TM-COG01-注意力残留与任务切换代价.md](./I-项目专题/TM-TheTomatoLight4Wechat/TM-COG01-注意力残留与任务切换代价.md) |
 | aicu-ss-ref-tarski | `TR` | DEV / SYN / NEUR / MIS / EMU / NN / GEAR | 7 | [TR-DEV01-亚阈值MOSFET与指数电流律.md](./I-项目专题/TR-aicu-ss-ref-tarski/TR-DEV01-亚阈值MOSFET与指数电流律.md) |
 | SSeed | `SD` | DVFS / DMA / CERT / SLEEP | 7 | [SD-DVFS01-数字电路能耗与DVFS.md](./I-项目专题/SD-SSeed/SD-DVFS01-数字电路能耗与DVFS.md) |
