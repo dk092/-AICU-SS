@@ -31,6 +31,8 @@
 
 - [进行中] Doubao（知识库补录） · 2026-12-01 · `knowledge/B-电子工程/B04-多级PN分压减速梯.md`（新建）、`knowledge/I-项目专题/TR-aicu-ss-ref-tarski/TR-GEAR01-分压梯三级教程.md`（新建） · 把「多级 PN 分压减速梯 + 三级搭建教程」落成知识库文章（原理篇 + 教案篇），锚定 `third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`
 
+- [进行中] WorkBuddy（cane-vehicle 对话知识归档） · 2026-12-01 · `knowledge/A-数理基础/A05-比例的抽样误差与样本量.md`（新建）、`knowledge/I-项目专题/CV-cane-vehicle/CV-HRI02-面向视障用户的无障碍问卷.md`（新建）、`knowledge/F-愿景与方法论/F09-手册先行与概念验证对话.md`（新建）、`knowledge/_2026-12-01-本对话知识归档.md`（新建）、`TASKS.md`（本登记） · 把 cane-vehicle 阶段④「手册先行→对话验证→问卷回收」一段对话的知识落成三篇教案 + 一篇归档记录。⚠️ **主动不改** `knowledge/README.md` 与 `knowledge/I-项目专题/README.md`（篇数/索引待统一回灌，见归档文件 §5；避免与并行会话撞同一文件）
+
 > **Doubao P1 算电协同条目已移入 §6 完成记录（2026-10-20，工作项1-5 完成并提交推送）。**
 
 ### ⚠️ 并发告警（非本条目，但任何进入本仓的 AI 必须知悉）
