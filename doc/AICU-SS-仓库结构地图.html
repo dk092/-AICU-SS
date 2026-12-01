@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AICU-SS 主仓 · 宪法目录结构地图</title>
+<style>
+  :root {
+    --bg: #faf9f7; --surface: #ffffff; --ink: #1f1f1f; --ink2: #5f5e5a; --line: #e5e3dc;
+    --purple: #534ab7; --purple-bg: #eeedfe;
+    --teal: #0f6e56;   --teal-bg: #e1f5ee;
+    --blue: #185fa5;   --blue-bg: #e6f1fb;
+    --amber: #854f0b;  --amber-bg: #faeeda;
+    --gray: #5f5e5a;   --gray-bg: #f1efe8;
+    --red: #a32d2d;    --red-bg: #fcebeb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 64px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.65;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0 0 14px; }
+  .sub { color: var(--ink2); font-size: 13px; margin-bottom: 20px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .badge { background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+           padding: 3px 11px; font-size: 12px; color: var(--ink2); }
+  .badge b { color: var(--ink); font-weight: 600; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 26px; }
+  .domain { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .domain.keep { border-top: 3px solid var(--purple); }
+  .domain.move { border-top: 3px solid var(--teal); }
+  .domain .tag { font-size: 11px; letter-spacing: .04em; color: var(--ink2); }
+  .domain .path { font-family: "SFMono-Regular", Consolas, monospace; font-size: 15px; font-weight: 600; margin: 2px 0 6px; }
+  .domain .desc { font-size: 12.5px; color: var(--ink2); }
+  .domain ul { margin: 10px 0 0; padding-left: 18px; }
+  .domain li { font-size: 12.5px; margin-bottom: 3px; }
+  .domain li code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
+
+  .flow { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+          padding: 18px 20px; margin-bottom: 26px; }
+  .flow .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .step { background: var(--purple-bg); color: var(--purple); border-radius: 8px;
+          padding: 7px 12px; font-size: 13px; font-weight: 500; }
+  .step.g { background: var(--gray-bg); color: var(--gray); }
+  .step.t { background: var(--teal-bg); color: var(--teal); }
+  .arrow { color: var(--ink2); font-size: 15px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+          padding: 16px 18px; border-top: 3px solid var(--line); }
+  .card.purple { border-top-color: var(--purple); }
+  .card.teal   { border-top-color: var(--teal); }
+  .card.amber  { border-top-color: var(--amber); }
+  .card.gray   { border-top-color: var(--gray); }
+  .card .path { font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; font-weight: 600; }
+  .card .role { color: var(--ink2); font-size: 12px; margin: 2px 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { background: var(--gray-bg); border-radius: 6px; padding: 2px 8px;
+          font-family: "SFMono-Regular", Consolas, monospace; font-size: 11.5px; }
+  .chip.hl { background: var(--purple-bg); color: var(--purple); }
+  .chip.t  { background: var(--teal-bg); color: var(--teal); }
+  .chip.b  { background: var(--blue-bg); color: var(--blue); }
+  .card p.note { margin: 10px 0 0; font-size: 12px; color: var(--ink2); border-left: 2px solid var(--line); padding-left: 8px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--surface);
+          border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 26px; }
+  th, td { text-align: left; padding: 9px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
+  th { background: var(--gray-bg); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
+
+  .warn { background: var(--red-bg); border: 1px solid #f7c1c1; border-radius: 12px;
+          padding: 14px 18px; margin-bottom: 26px; }
+  .warn h2 { color: var(--red); }
+  .warn ul { margin: 6px 0 0; padding-left: 18px; }
+  .warn li { font-size: 13px; margin-bottom: 5px; }
+  .warn code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px;
+               background: rgba(255,255,255,.6); padding: 1px 5px; border-radius: 4px; }
+  .foot { color: var(--ink2); font-size: 12px; margin-top: 24px; border-top: 1px solid var(--line); padding-top: 12px; }
+  @media print { body { background: #fff; } .card, table, .flow, .domain { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AICU-SS 主仓 · 宪法目录结构地图</h1>
+  <div class="sub">E:\code\AICU-SS\aicu-ss — 定位已收敛为「宪法目录」：只承载规范文本与参考文献，不提供代码与硬件</div>
+  <div class="badges">
+    <span class="badge">宪法 <b>v0.9</b></span>
+    <span class="badge">tag <b>v0.9.1</b></span>
+    <span class="badge">HEAD <b>26e9d84</b></span>
+    <span class="badge">目录迁移 <b>2026-12-01</b></span>
+    <span class="badge">迁出 <b>5 目录 / 81 文件</b></span>
+  </div>
+
+  <div class="split">
+    <div class="domain keep">
+      <div class="tag">保留 · 规范与文献</div>
+      <div class="path">aicu-ss/</div>
+      <div class="desc">宪法目录。只放规范、参考文献、治理文档。</div>
+      <ul>
+        <li><code>specs/</code> — 宪法标准层（6 头文件 + KAT）</li>
+        <li><code>doc/</code> — 61 份专题论证 / 修宪案 / 设计注记</li>
+        <li><code>docs/</code> — 构建约定</li>
+        <li><code>knowledge/</code> — A–H 知识卡</li>
+        <li><code>README.md</code> / <code>TASKS.md</code> / <code>LICENSE</code></li>
+      </ul>
+    </div>
+    <div class="domain move">
+      <div class="tag">迁出 · 代码与硬件</div>
+      <div class="path">../SSeed/</div>
+      <div class="desc">容器根新建文件夹（Silicon Seed 简拼）。承载实现与验证。</div>
+      <ul>
+        <li><code>firmware/</code> — 参考实现、双 HAL、网络层</li>
+        <li><code>hardware/</code> — KiCad 原理图 / PCB / BOM</li>
+        <li><code>tools/</code> — ss-sim / cert-suite / kicad-extract</li>
+        <li><code>scripts/</code> — pre-push 钩子</li>
+        <li><code>tests/</code> — 原空目录（测试实际在 ss-sim/tests/）</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flow">
+    <h2>依赖流向（迁移后）</h2>
+    <div class="steps">
+      <span class="step g">应用锚给场景与不对称代价</span><span class="arrow">→</span>
+      <span class="step">宪法判据 specs/（aicu-ss）</span><span class="arrow">→</span>
+      <span class="step t">实现与认证（SSeed/tools）</span><span class="arrow">→</span>
+      <span class="step g">各域参考实现落账见证链</span>
+    </div>
+  </div>
+
+  <h2>保留目录分区（aicu-ss）</h2>
+  <div class="grid">
+
+    <div class="card gray">
+      <div class="path">./ （根目录文件）</div>
+      <div class="role">入口、任务唯一来源、许可证</div>
+      <div class="chips">
+        <span class="chip hl">README.md</span><span class="chip hl">TASKS.md</span>
+        <span class="chip">LICENSE</span><span class="chip">.gitee/workflows/ci.yml</span>
+      </div>
+      <p class="note">README 中英双语；TASKS.md §0 并行登记区、§2 宪法/基线现状。两者仍含指向已迁出目录的路径，待清理。</p>
+    </div>
+
+    <div class="card purple">
+      <div class="path">specs/</div>
+      <div class="role">宪法标准层 — 只读；改动等同修宪</div>
+      <div class="chips">
+        <span class="chip hl">aicu_witness_record.h</span>
+        <span class="chip">aicu_export.h</span><span class="chip">aicu_hal.h</span>
+        <span class="chip">aicu_neuron_interface.h</span><span class="chip">aicu_neuron_net.h</span>
+        <span class="chip">aicu_synapse_interface.h</span>
+        <span class="chip b">kat/sha256-v1.txt</span><span class="chip b">kat/sha512-v1.txt</span>
+      </div>
+      <p class="note">6 头文件 + 2 份跨仓黄金测试向量。witness_record 为 v0.9 域中立封套骨架。</p>
+    </div>
+
+    <div class="card amber">
+      <div class="path">doc/ （61 份）</div>
+      <div class="role">论证与治理档案 — 收敛版、修宪案、方向提案、设计注记、审评</div>
+      <div class="chips">
+        <span class="chip hl">收敛版-2026-10-18</span>
+        <span class="chip">组织开发计划与仓库关系</span>
+        <span class="chip">B/C6/C10/T6/T7 修宪案</span>
+        <span class="chip">算电协同提案+设计注记</span>
+        <span class="chip">组织仓库登记簿</span>
+        <span class="chip">reference-tarski / sgf / ngpm</span>
+      </div>
+      <p class="note">本文件（结构地图）也在此目录。架构讨论先读《收敛版》开头速览。</p>
+    </div>
+
+    <div class="card amber">
+      <div class="path">docs/ 与 knowledge/</div>
+      <div class="role">构建约定 + A–H 八类知识卡</div>
+      <div class="chips">
+        <span class="chip">docs/BUILD_CONVENTIONS.md</span>
+        <span class="chip">A 数理基础</span><span class="chip">B 电子工程</span>
+        <span class="chip">C 神经科学</span><span class="chip">D 控制理论</span>
+        <span class="chip">E 案例实测</span><span class="chip">F 愿景方法论</span>
+        <span class="chip">G 行业竞品地图</span><span class="chip">H 架构与组织</span>
+      </div>
+      <p class="note">BUILD_CONVENTIONS 中的路径示例多为 tools/ 与 firmware/，迁移后需复核。</p>
+    </div>
+
+  </div>
+
+  <h2>迁出目录导航（SSeed/）</h2>
+  <table>
+    <tr><th>目录（新位置）</th><th>内容</th><th>去向</th></tr>
+    <tr><td><code>SSeed/tools/ss-sim/</code></td><td>参考模拟器、单测、cert 运行入口</td><td>跑 <code>make test</code> / cert 模式</td></tr>
+    <tr><td><code>SSeed/tools/cert-suite/</code></td><td>AICU-Ready T1–T7 + 年检 T9/T10/T11</td><td>认证判据实现</td></tr>
+    <tr><td><code>SSeed/tools/kicad-extract/</code></td><td>KiCad 参数提取</td><td>硬件参数比对</td></tr>
+    <tr><td><code>SSeed/firmware/ss-balance-v1/</code></td><td>双 HAL、网络层、arduino shim</td><td>参考实现 EXAMPLE</td></tr>
+    <tr><td><code>SSeed/hardware/ss-balance-v1/</code></td><td>KiCad sch / pcb / BOM</td><td>硬件原型</td></tr>
+    <tr><td><code>SSeed/scripts/</code></td><td>pre-push.sh</td><td>git 钩子</td></tr>
+    <tr><td><code>SSeed/tests/</code></td><td>空目录</td><td>历史遗留</td></tr>
+  </table>
+
+  <div class="warn">
+    <h2>迁移后的失效引用（待处理）</h2>
+    <ul>
+      <li><b>CI 已失效</b>：<code>.gitee/workflows/ci.yml</code> 所有步骤均 <code>cd tools/ss-sim</code> / <code>cd firmware/...</code>，目录迁出后 push/PR 必然全线失败。需重写为跨仓路径或迁往 SSeed 自有 CI。</li>
+      <li><b>README.md</b>：约 7 处引用 <code>tools/</code> / <code>firmware/</code> / <code>hardware/</code> 等路径。</li>
+      <li><b>TASKS.md</b>：约 8 处同类路径引用；§2 基线「cert 7/7 + 单测 392/392」的实现证据现已落在 SSeed。</li>
+      <li><b>docs/BUILD_CONVENTIONS.md</b> 与部分 <code>doc/</code> 文档：路径示例指向已迁出目录。</li>
+      <li><b>git 状态</b>：81 个文件在主仓显示为「已删除」（未暂存、未提交）。这是迁移的直接后果，需由你决定是提交删除、还是回退。</li>
+      <li><b>SSeed 尚无版本控制</b>：迁出的代码目前只存在于容器文件系统，没有任何 git 仓跟踪。需新建仓库或并入现有仓，否则改动无历史、无远端备份。</li>
+    </ul>
+  </div>
+
+  <div class="foot">
+    来源：本仓 README.md、TASKS.md、目录实查；迁移操作 2026-12-01。<br>
+    回退命令（容器根执行）：<code>mv SSeed/firmware SSeed/hardware SSeed/tools SSeed/tests SSeed/scripts aicu-ss/ &amp;&amp; rmdir SSeed</code><br>
+    本文件为说明性地图（未提交）；如与 README / TASKS 冲突，以两者为准。
+  </div>
+
+</div>
+</body>
+</html>
