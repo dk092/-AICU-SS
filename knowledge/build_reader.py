@@ -41,6 +41,8 @@ CATEGORY_ORDER = {
     "G-行业参考与竞品地图": 7,
     "H-架构与组织": 8,
     "I-项目专题": 9,
+    "J-非遗剁面": 10,
+    "K-游戏化": 11,
 }
 
 META_KEYS = {
@@ -96,7 +98,7 @@ def parse_identity(path):
     if stem.upper() == "README":
         return category, group, "HOME", "知识体系总入口"
 
-    m = re.match(r"^([A-H]\d{2})-(.+)$", stem)
+    m = re.match(r"^([A-K]\d{2})-(.+)$", stem)
     if m:
         return category, group, m.group(1), m.group(2)
 
