@@ -90,7 +90,7 @@ AICU-SS 是一个位于物理硬件与上层应用之间的独立中间件层。
 
 ### 快慢系统解耦：物理时间与逻辑时间的分离
 
-AICU-SS 将具身智能的计算分为两个在物理上隔离的调度域（钉核纪律详见 `knowledge/D-控制理论与系统/D14-快慢系统解耦与钉核纪律.md`）：
+AICU-SS 将具身智能的计算分为两个在物理上隔离的调度域（钉核纪律详见 `knowledge/D-控制理论与系统/D14-快慢系统解耦与钉核纪律.md`；PC 仿真侧的时序语义陷阱见 `knowledge/E-案例与实测数据/E10-模拟器时序语义与初值陷阱.md`）：
 
 - **快系统（物理反射层）**：运行在专用硬件核或 SS 单元上，周期固定，只负责 RC 积分、阈值判断和反射动作。它不依赖网络，不被上层 OS 调度，网络抖动不影响其执行时机。
 - **慢系统（认知决策层）**：运行在可更新的处理器上，负责语义理解、任务规划、云端对账。它的调度抖动被隔离在快系统之外。
@@ -216,7 +216,7 @@ AICU-SS 的演进以"可验证的原语"为起点，逐步向高风险场景扩�
 | 阶段       | 形态                                                     | 当前状态                                         |
 | :------- | :----------------------------------------------------- | :------------------------------------------- |
 | **原语验证** | 独立的 RC 膜电位电路（已归档的 `aicu-app-watchdog` 中心率 > 140 则报警的判决逻辑） | ✅ Tarski 参考实现已验证 LIF 神经元在设备层的可行性             |
-| **本地解耦 Level 1** | 单核 C6：时间片 + 优先级隔离，降级检测机制 | 🔶 `aicu-app-tomato-fw` v2.0.0 已完成（17 文件 45KB），待真机烧录验证 |
+| **本地解耦 Level 1** | 单核 C6：时间片 + 优先级隔离，降级检测机制 | 🔶 `aicu-app-tomato-fw` v2.0.0 已完成；PC 模拟器 6 场景 + 45 断言全绿（含 SHA-256 KAT v1），待真机烧录验证 |
 | **本地解耦 Level 2** | 双核 S3：钉核物理隔离，快系统调度抖动 < 10µs | ⚪ 待 C6 v2.0.0 稳定后平移 |
 | **场景扩展** | 同一套封印协议迁移至导盲/无人驾驶等高价值场景                                | 🔶 `aicu-app-cane-*` 载具域已完成仿真闭环，硬件待上电        |
 
@@ -251,7 +251,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | **app**   | [aicu-app-cane-sdk](https://gitee.com/aicu-ss/aicu-app-cane-sdk)           | 支付 SDK · 第二应用锚（设备端）                        | 🔶 推进中（PC 雏形全绿）    |
 | **app**   | [aicu-app-cane-docs](https://gitee.com/aicu-ss/aicu-app-cane-docs)         | 载具文档仓                                      | 🔶 推进中（场景库/地图）     |
 | **app**   | [aicu-app-cane-fw](https://gitee.com/aicu-ss/aicu-app-cane-fw)             | 载具域固件/仿真                                   | 🔶 推进中（仿真闭环）       |
-| **app**   | [aicu-app-tomato-fw](https://gitee.com/aicu-ss/aicu-app-tomato-fw)         | 番茄灯固件 + C6 通用固件（Level 1 起步）                  | 🔶 v2.0.0 重构中（剥离番茄钟业务 → 通用物理事件服务器） |
+| **app**   | [aicu-app-tomato-fw](https://gitee.com/aicu-ss/aicu-app-tomato-fw)         | 番茄灯固件 + C6 通用固件（Level 1 起步）                  | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 45 断言全绿**（SHA-256 KAT v1 12/12，真机未烧录）|
 | **app**   | [aicu-app-tomato-html](https://gitee.com/aicu-ss/aicu-app-tomato-html)     | 番茄灯 HTML 调试台 + 协议级 mock（无硬件可开发）               | ✅ 已稳定（179/179 测试）     |
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
