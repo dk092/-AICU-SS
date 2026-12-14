@@ -106,6 +106,7 @@ AICU-SS 不追求无限精度，而是将截断分为三级，并在前两级完
 |---|---|---|
 | **本仓** `specs/*.h` | **所有子仓**（必须持本地固定副本） | 各子仓 README 顶部"宪法基准"行 |
 | `aicu-app-cane-docs`（doc/10/12/14/28） | `aicu-app-cane-fw` | cane-fw README 转换表 ⚠️ 已通 |
+| `aicu-app-cane-docs`（scenarios/data/） | `aicu-ref-cane-demo`（CONTROL 数据 JS 镜像在 `prototype-js/`） | demo README "规约链"表格 ✅ 已通（2026-12-14 从 cane-vehicle-game 拆分迁入） |
 | 无独立 doc 仓（规约在自身代码注释） | `aicu-infra-bizflow` | bizflow README 截断锚点 |
 | `aicu-app-tomato-fw`（云端在册，本地未 clone） | `aicu-app-tomato-wechat` | tomato-wechat README 截断锚点 |
 | `aicu-ref-tarski`（参考实现，**非标准**） | 印证 `specs/aicu_neuron_interface.h` | tarski README 对齐声明 |
@@ -263,6 +264,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
 | **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | ⚪ 未开始（骨架待补）        |
+| **ref**   | [aicu-ref-cane-demo](https://gitee.com/aicu-ss/aicu-ref-cane-demo)         | 导盲车场景流通原型 · 动线可视化游戏化演示            | ✅ 原型已迁入（2026-12-14，从 cane-vehicle-game 拆分） |
 | 机制        | [conversations](https://gitee.com/aicu-ss/conversations)                   | 对话知识归档                                     | —                  |
 
 ### 面向行业的应用锚点
