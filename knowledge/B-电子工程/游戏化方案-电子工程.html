@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B-电子工程 · 游戏化方案</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --paper:#ffffff; --ink:#1c2230; --muted:#5b6678;
+    --line:#e2e6ee; --accent:#2b6cb0; --accent-soft:#eaf2fb;
+    --warn:#b7791f; --warn-soft:#fff8e6; --bad:#c0392b; --bad-soft:#fdecea;
+    --good:#1e7e5a; --good-soft:#e8f6ef;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;font-size:15px}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  header{background:linear-gradient(135deg,#1d3a5f,#2b6cb0);color:#fff;border-radius:16px;padding:34px 36px;box-shadow:0 8px 26px rgba(29,58,95,.16)}
+  header h1{margin:0 0 8px;font-size:30px;letter-spacing:.5px}
+  header .sub{font-size:17px;opacity:.94;margin-bottom:18px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px}
+  .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+    padding:4px 10px;border-radius:999px;font-size:12.5px}
+  nav{margin:22px 0 8px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{color:var(--accent);text-decoration:none;background:var(--accent-soft);
+    border:1px solid #cfe0f4;border-radius:8px;padding:5px 11px;font-size:13px}
+  nav a:hover{background:#dbeafe}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:24px 28px;margin-top:18px;box-shadow:0 2px 8px rgba(20,30,50,.03)}
+  h2{margin:0 0 14px;font-size:21px;border-left:4px solid var(--accent);padding-left:10px}
+  h3{margin:20px 0 8px;font-size:17px}
+  p{margin:9px 0}
+  .muted{color:var(--muted)}
+  code{font-family:var(--mono);background:#f1f4f8;border:1px solid #e4e9f0;
+    border-radius:4px;padding:1px 5px;font-size:.92em}
+  .verdict{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .box{border-radius:10px;padding:14px 16px;border:1px solid var(--line)}
+  .box.good{background:var(--good-soft);border-color:#bfe3d1}
+  .box.bad{background:var(--bad-soft);border-color:#f3c9c2}
+  .box.warn{background:var(--warn-soft);border-color:#f0dcae}
+  .box.blue{background:var(--accent-soft);border-color:#cfe0f4}
+  .box b{display:block;margin-bottom:4px}
+  .loop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+  .loop .step{background:#f4f7fb;border:1px solid #dbe4ef;border-radius:8px;padding:8px 11px;font-size:13.5px}
+  .loop .arrow{color:var(--accent);font-weight:700}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f4f7fb;font-weight:600;color:#33415a}
+  tr:nth-child(even) td{background:#fbfcfe}
+  .act{border-top:2px solid var(--accent);margin-top:22px;padding-top:6px}
+  .act h3{margin-bottom:10px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;background:#fff}
+  .card .src{font-family:var(--mono);font-size:12px;color:var(--accent);background:var(--accent-soft);
+    padding:2px 7px;border-radius:5px;display:inline-block;margin-bottom:6px}
+  .card dl{display:grid;grid-template-columns:86px 1fr;gap:4px 12px;margin:8px 0 0}
+  .card dt{color:var(--muted);font-size:13px;font-weight:600}
+  .card dd{margin:0;font-size:14px}
+  .sig{color:var(--bad);font-weight:600}
+  .cost{color:var(--warn)}
+  .demo-grid{display:grid;grid-template-columns:270px 1fr;gap:18px}
+  .controls{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px}
+  .controls label{display:block;font-size:13px;margin:10px 0 2px;color:#33415a}
+  .controls input[type=range]{width:100%}
+  .val{font-family:var(--mono);color:var(--accent);font-weight:600}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  button{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid #c8d6e8;background:#fff;
+    color:var(--accent);border-radius:6px;cursor:pointer}
+  button:hover{background:var(--accent-soft)}
+  canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px;display:block}
+  .readout{margin-top:12px;border-radius:10px;padding:12px 14px;background:#f4f7fb;border:1px solid var(--line);font-size:14px}
+  .readout .vbig{font-size:16px;font-weight:700;margin-bottom:4px}
+  .readout.pass{background:var(--good-soft);border-color:#bfe3d1;color:#155e43}
+  .readout.chatter{background:var(--bad-soft);border-color:#f3c9c2;color:#8f2d22}
+  .readout.miss{background:var(--warn-soft);border-color:#f0dcae;color:#805710}
+  .legend{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .swatch{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
+  .note{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
+  ul{margin:8px 0 8px 20px;padding:0}
+  li{margin:5px 0}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px}
+  @media(max-width:780px){
+    .verdict,.demo-grid{grid-template-columns:1fr}
+    .card dl{grid-template-columns:1fr}
+    header{padding:24px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>B-电子工程 · 游戏化方案</h1>
+  <div class="sub">把九篇教案里的硬约束，做成九道不能靠点鼠标蒙过去的关卡。</div>
+  <div class="meta">
+    <span>来源：B01–B09</span>
+    <span>产出：2026-12-04</span>
+    <span>形态：单文件 HTML · 零依赖 · 双击即开</span>
+    <span>性质：机制方案 + 一个可交互验证片段</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#verdict">判词</a>
+  <a href="#loop">核心循环</a>
+  <a href="#levels">三幕九关</a>
+  <a href="#demo">阈值台试玩</a>
+  <a href="#ledger">代价账本</a>
+  <a href="#roadmap">落地与验收</a>
+  <a href="#boundary">来源与边界</a>
+</nav>
+
+<section id="verdict">
+  <h2>0. 先说判词：这套知识能做成游戏，但不能做成答题器</h2>
+  <div class="verdict">
+    <div class="box good">
+      <b>可取之处</b>
+      B01–B09 的篇篇都是同一个骨架：<code>参数 → 判据 → 失败签名 → 代价</code>。
+      这正好是关卡设计的骨架——玩家改一个旋钮，系统给出一个可观测的失败，逼他反推是哪一层错了。
+      不需要编造剧情，物理本身已经有冲突。
+    </div>
+    <div class="box bad">
+      <b>最劣方案（明确否掉）</b>
+      把九篇改成九套选择题：问"滞回带公式是什么""LRA 带宽多少"。
+      玩家点对了也不知道为什么，点错了只收到"错误"二字。
+      <strong>知识没变成手感，只变成了记忆负担。</strong>
+    </div>
+  </div>
+  <div class="box warn" style="margin-top:14px">
+    <b>本方案的一句话</b>
+    玩家不是答题者，是<strong>边界工程师</strong>：在物理可行域的边界上做取舍。
+    每一关只给他几个旋钮和一组失败签名，让他自己把"症状"连回"病根"。
+  </div>
+  <h3>四条被否掉的做法（反面清单）</h3>
+  <table>
+    <tr><th>做法</th><th>为什么否</th><th>证据</th></tr>
+    <tr><td>答对加分、答错扣血</td><td>分数奖励的是猜中，不是定位失败层；猜中一次就过，第二次还是不会</td><td>B01 §5：阈值是一个数 / 带宽与 margin 混淆，是两种不同错误</td></tr>
+    <tr><td>一律"把安全裕度调大"</td><td>裕度不是免费的，调大必然在另一处出现代价；不显示代价的关卡会退化成无脑通关</td><td>B01 §4.2 带宽调宽吞双击；B04 §2.4 小电容方案被偏置电流毁掉</td></tr>
+    <tr><td>把定向扬声器当"绝对定向"</td><td>旁瓣非零点，物理上不成立；游戏里这么教等于埋错概念</td><td>B07 §3.4：−20 dB 旁瓣在 0.8 m ≈ 主瓣 8 m；定向是概率工具，互斥才是正确性工具</td></tr>
+    <tr><td>"硬件 CRC 过了就放行"</td><td>把电气层成功误当语义层可信，正是 B09 要治的病</td><td>B09 §2.4 / §4.4：CRC 不防参数错、语义错、重放；污染≠篡改</td></tr>
+  </table>
+</section>
+
+<section id="loop">
+  <h2>1. 核心循环、身份与胜负定义</h2>
+  <div class="loop">
+    <span class="step">① 读现场（波形 / 账本 / 日志）</span><span class="arrow">→</span>
+    <span class="step">② 设旋钮（只改一处）</span><span class="arrow">→</span>
+    <span class="step">③ 跑一次仿真或回放</span><span class="arrow">→</span>
+    <span class="step">④ 读失败签名</span><span class="arrow">→</span>
+    <span class="step">⑤ 改一处 · 复测（≤3 次）</span>
+  </div>
+  <div class="verdict">
+    <div class="box blue">
+      <b>玩家身份</b>
+      边界工程师。不是操作工，也不是管理者。他的工作是在"能触发 / 不误触""能省电 / 保住 τ""能并行 / 保住可辨识"之间找那条线。
+    </div>
+    <div class="box blue">
+      <b>胜利条件</b>
+      不是积分，是<strong>证据链闭合</strong>：判据达标 + 代价能解释 + 失败签名能被复现。
+      只做到第一条不算过关——那是碰巧调对了。
+    </div>
+    <div class="box warn">
+      <b>失败条件</b>
+      不是扣血，是<strong>诊断错位</strong>：症状出现在判定层，病根却在电气层 / 采集层 / 信息层。
+      例如 B07：误触率升高，日志一切正常，病根在加法器。
+    </div>
+    <div class="box good">
+      <b>每关三条硬规则</b>
+      ① 至少两个互斥失败签名（chatter ↔ 漏检）；
+      ② 任何"更安全"的调整必须同时显示代价；
+      ③ 排查从下往上，不许跳层。
+    </div>
+  </div>
+  <p class="muted">设计参照：K17「五条失败签名与升级梯子」、K14「反馈要落在世界上而不是评分上」。本方案只借结构，不借修理厂题材。</p>
+</section>
+
+<section id="levels">
+  <h2>2. 三幕九关：每篇教案一关，关卡就是它自己的机制表</h2>
+
+  <div class="act">
+    <h3>第一幕 · 判决与时序（先让"一次"真的是一次）</h3>
+
+    <div class="card">
+      <span class="src">B01 · 施密特滞回</span>
+      <h3>关卡 1：一扇有两个门槛的门</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>在带噪触摸输入下，让"两次真实触摸"刚好产生两枚 spike。</dd>
+        <dt>可调旋钮</dt><dd><code>v_thresh_hi</code>、<code>v_thresh_lo</code>、噪声 σ（20–100 mV）、<code>armed</code> 复位路径。</dd>
+        <dt>系统真值</dt><dd>滞回带 ΔV = V<sub>T+</sub> − V<sub>T−</sub>；番茄灯默认 θ=2.0 V / V<sub>T−</sub>=1.8 V → ΔV=0.2 V。F11 口径：0.4 V margin 对 ±50 mV 零误发；ΔV &gt; 3σ 时 chatter &lt; 0.3%。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">连发 chatter</span>：带宽不足 3σ 或 margin 太小；<span class="sig">漏检</span>：θ 过高或带宽调太宽吞掉双击；<span class="sig">首触不响应</span>：<code>armed</code> 上电未初始化。</dd>
+        <dt>通关判据</dt><dd>spike 数 = 真值次数，且 ΔV/σ ≥ 3，且 margin ≥ 3σ，并能说出被牺牲的那一项。</dd>
+        <dt class="cost">代价</dt><dd class="cost">带宽↑ → 抗抖↑，但真实双击被吞；θ↑ → 误触↓，但灵敏度↓。两者不可兼得。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <span class="src">B03 · 555 定时器与比较器</span>
+      <h3>关卡 2：对拍 4/4 的四个基准点</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>让 PC 模拟器与硬件固件在前 3 个 spike 对齐后，第 4 个也不漂移。</dd>
+        <dt>可调旋钮</dt><dd>R/C、比较器参考（1/3 与 2/3 Vcc）、<code>reset_level</code>、模式（单稳态 / 无稳态 / 双稳态）。</dd>
+        <dt>系统真值</dt><dd><code>1.1RC = RC·ln3</code>（ln3≈1.0986）；1/3→2/3 Vcc 的窗口是 0.694RC，不是半个 RC；对拍需充电公式、阈值、放电残余三者同口径。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">前 3 点对、第 4 点漂</span>：放电残余电平没对齐；<span class="sig">burst 频率系统性高估</span>：误用"半个 RC"；<span class="sig">噪声连发</span>：v0.1 退化路径缺 <code>armed=0</code>。</dd>
+        <dt>通关判据</dt><dd>4/4 通过，并指出 1.1 来自 ln3、5% 元件容差比公式误差大 40 倍。</dd>
+        <dt class="cost">代价</dt><dd class="cost">把行为交给 RC：稳定可预测，但改行为要改元件；阈值交给软件：可标定，但标定漂移会静默改行为。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <span class="src">B09 · 片选选通与总线字节</span>
+      <h3>关卡 3：三层故障，不许跳层</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>8 台设备、3 通道、16 bit，把采样率从 100 Hz 推到 1 kHz，继续让黑匣子里的记录可信。</dd>
+        <dt>可调旋钮</dt><dd>采样率、SPI 时钟、DMA 开关、CS 死区、CPOL/CPHA、帧头/长度域、<code>AIC_MAX_INPUTS</code>。</dd>
+        <dt>系统真值</dt><dd>100 Hz：4,800 B/s → 加 50% 开销 7,200 B/s，占 1 MHz SPI 的 5.8%；1 kHz：72,000 B/s，占 58%；死区 ≥ 20+50+30 = 100 ns；CS 只回答"是谁说的"，不回答"说的是不是真的"。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">稳定地读错</span>：增益档位 / 通道映射 / 模式错一位；<span class="sig">偶发全 0</span>：从机未就绪或 CS 时序错，不是噪声；<span class="sig">串台</span>：尾字节被下一台开头吃掉；<span class="sig">CRC 过但数据脏</span>：参数错 / 语义错 / 重放。</dd>
+        <dt>通关判据</dt><dd>按电气→帧→语义顺序定位故障；58% 占用时按瓶颈选"提时钟（带宽余量）"或"上 DMA（CPU 时间余量）"；发现 16 设备占用 116% 时拒绝单一手段。</dd>
+        <dt class="cost">代价</dt><dd class="cost">时钟翻倍改善带宽余量但引来振铃/串扰；DMA 改善 CPU 余量但不降总线占用。<code>AIC_MAX_INPUTS=8</code> 是显式硬上限，不是可调滑块。</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="act">
+    <h3>第二幕 · 剂量与能量（每个动作都要付账）</h3>
+
+    <div class="card">
+      <span class="src">B02 · 电流镜与权重注入</span>
+      <h3>关卡 4：三位开关凑不出连续权重</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>在 τ=10 ms 的窗口内，把突触剂量堆到 2.0 V 阈值——但单突触一次不许越阈。</dd>
+        <dt>可调旋钮</dt><dd>三位开关 a/b/c（<code>w=1a+2b+4c</code>）、<code>I_unit</code>、突触路数、钳制开关、NPN/PNP 支路。</dd>
+        <dt>系统真值</dt><dd><code>w∈[0,7]</code>（含负号 [−7,+7]）；单突触 w=7 → 700 标度单位 ≈ 7 mV（推算），离 2.0 V 差约 286 倍；<code>ss_synapse.c:36-39</code> 的钳制保证电流留在已标定的 8 档内。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">该触发不触发</span>：以为 w=7 一次就能发放，删掉时间总和；<span class="sig">配置饱和</span>：未钳制写入 w=9，进入未标定电流区；<span class="sig">抑制不对称</span>：负权重仅数学取反而无 PNP 支路。</dd>
+        <dt>通关判据</dt><dd>用"多事件时间总和"达标，且所有权重在 [−7,+7]，并能解释为什么调大 <code>I_unit</code> 会破坏"单突触不过阈"的物理约束。</dd>
+        <dt class="cost">代价</dt><dd class="cost">位数换面积：n=3 省面积但只有 8 档；连续值只能靠占空比逼近，引入时间维度误差。PNP 支路让面积与匹配成本翻倍。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <span class="src">B04 · 多级 PN 分压减速梯</span>
+      <h3>关卡 5：降电流、保 τ，只有两条路</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>目标 τ=10 ms、V<sub>th</sub>=28 mV；既降电流又不让时间常数被砍掉。</dd>
+        <dt>可调旋钮</dt><dd>分压路线（电阻 / 电容 / 指数梯）、C 与 R、每级几何比 k、级数、PTAT 补偿。</dd>
+        <dt>系统真值</dt><dd>守恒式 <code>I·τ = C·V</code>：C=3.2 nF, V<sub>th</sub>=28 mV, τ=10 ms → R≈3.1 MΩ, I≈9 nA。1 pA 偏置：100 fF+100 GΩ 方案误差 100 mV（10%），3.2 nF+3.1 MΩ 仅 3.1 µV。指数梯 k=2 三级累计 70 mV 可用；k=4 三级 140 mV 越过 4nV<sub>T</sub>≈135 mV 上限。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">波形对了时间不对</span>：走了电容分压，τ 被砍 1/N，电流一点没省；<span class="sig">档位读数假</span>：10 °C 带来 3.3% 速比漂移且无 PTAT；<span class="sig">速比上不去</span>：寄生 0.3–0.5 pF 把 K 卡在 200–300。</dd>
+        <dt>通关判据</dt><dd>路线选对 + 偏置误差 &lt; 阈值 1% + 级数留在亚阈值内 + 有温度补偿，并说清"要快就得小电容"是错的。</dd>
+        <dt class="cost">代价</dt><dd class="cost">nF+MΩ 用常规料但占体积；指数梯能同时降 V 和 I，代价是温度补偿与亚阈值边界；k=4 看似 1:64，实际出界。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <span class="src">B06 · 电磁线圈的三重角色</span>
+      <h3>关卡 6：同一个线圈，三种物理</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>让一只线圈依次扮演突触开关、人工肌肉、相线，并给出单足栖息的持续供电方案。</dd>
+        <dt>可调旋钮</dt><dd>恒压 / 恒流、气隙 g、绕制直径与轴向长度、匝数 N、电流密度 j、永磁保持 / 短时解锁。</dd>
+        <dt>系统真值</dt><dd><code>B=µ₀NI/g</code>、<code>F=B²A/(2µ₀)</code> → <code>F∝(NI)²/g²</code>；直径加倍：恒压 I→I/2、F→1/4，恒流 F 不变；Ø20 算例 NI≈138 A、I≈0.138 A、铜耗 0.64 W/路；24 路常通 15.4 W，360 g 机身 20–30 Wh 只撑约 1.5 h；g 0.5→0.1 mm 铜耗降 25 倍。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">吸力腰斩</span>：把平方关系当线性（正确是 1/4）；<span class="sig">线圈做大一定慢</span>：只看直径不看轴向，几何相似放大 τ 不变；<span class="sig">多绕几圈省电</span>：<code>P=j²ρV<sub>Cu</sub></code> 与匝数无关；<span class="sig">粘住不放</span>：铁芯剩磁。</dd>
+        <dt>通关判据</dt><dd>三角色各选对主导量（通断确定性 / 力矩线性度 / 相位同步），明确否定"常通电磁铁"，给出永磁保持 + 脉冲纠正路线，三路相位严格 T/3。</dd>
+        <dt class="cost">代价</dt><dd class="cost">铁芯带来饱和、剩磁、涡流三个代价；缩短气隙最有效但受结构精度限制；常通不可行，必须用机械锁或永磁偏置换复杂度。</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="act">
+    <h3>第三幕 · 通道与形态（信息在采集端丢了，AI 救不回来）</h3>
+
+    <div class="card">
+      <span class="src">B05 · 盲杖触觉通道的物理采集与带宽匹配</span>
+      <h3>关卡 7：七条通道，谁认领，谁装得下</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>给七条触觉通道配传感器与采样率，并把 3 s 事件窗口塞进 ESP32-S3 的 512 KB SRAM。</dd>
+        <dt>可调旋钮</dt><dd>各通道采样率、巡航/事件分级缓冲、阻抗通道、ToF 周期、输出载体（ERM/LRA/压电/骨传导）。</dd>
+        <dt>系统真值</dt><dd>三通道合计 244 kB/s × 3 s = 732 kB &gt; 512 KB，装不下；IMU 1 kHz 上限 500 Hz，纹理主能量 50 Hz–2 kHz，须压电 @10–20 kHz；双麦 48 kHz 才能分开 1 ms 回声延迟；踏空 0.2 m @1.2 m/s 只有 167 ms，ToF 20–33 ms 是主判据，步态超时 0.67 s 时人已落 0.8 m；LRA ≈300 Hz 对纹理 2 kHz 差 7–10 倍。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">模型在训练集能分、实机分不出</span>：信息在采集端已丢；<span class="sig">悬空判定慢半拍</span>：只靠超时等负事件；<span class="sig">空事件被当噪声</span>：没有预期窗口与正向测距；<span class="sig">手感失真</span>：想把频谱原样搬到马达。</dd>
+        <dt>通关判据</dt><dd>七条通道逐条有传感器认领；采用巡航低 / 事件高分级缓冲；输出只做时序 1:1 + 幅度保真 + 频谱迁移三件事。</dd>
+        <dt class="cost">代价</dt><dd class="cost">20 kHz 单通道就 40 kB/s，3 s 占 120 kB；降采样省电省内存，但吃掉抗混叠与上升沿余量。握柄 FSR 测的是用户紧张度，不是环境；双手模式下失效，不能拿 0 值冒充。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <span class="src">B07 · 定向扬声器与多源混音</span>
+      <h3>关卡 8：两个摊位同时喊号</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>两个视障用户、两个 POI 音箱，决定哪些节点可并行、哪些分时、哪些必须互斥。</dd>
+        <dt>可调旋钮</dt><dd>POI 间距 D、引导半径 R、主瓣/旁瓣、是否允许两路时序音混音、是否用响度判归属。</dd>
+        <dt>系统真值</dt><dd>判据 <code>D≥3R</code> 可并行（R=8 m → D≥24 m）；<code>D&lt;1.5R</code> 必须互斥。T₁=2.0 s / T₂=2.5 s 混音后 LCM=10 s，8 次点击的间隔是 2.0, 0.5, 1.5, 1.0, 1.0, 1.5, 0.5, 2.0——两条节奏线同时被毁。−20 dB 旁瓣在 0.8 m ≈ 主瓣 8 m。节拍周期 ≥1 s，不触发几十 ms 级时间掩蔽。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">误触率升高、日志正常</span>：加法器里已不可逆，症状在判定层、病根在声学层；<span class="sig">响度判归属失败</span>：商场厕所与服务台相距 2–10 m ≪ 24 m；<span class="sig">把"听不清"当掩蔽</span>：错层归因，白花钱。</dd>
+        <dt>通关判据</dt><dd>正确分档（≥3R / 1.5R–3R / &lt;1.5R），坚持单节点独占锁，并区分时序改写、SNR 不足、归属不明三类问题的三种解法。</dd>
+        <dt class="cost">代价</dt><dd class="cost">互斥牺牲并发；分时牺牲响应；定向扬声器只降泄漏概率，不能替代互斥。隐藏代价：旁瓣外"听不到"的假设会让附近旁人先听见。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <span class="src">B08 · 硬钱包载体的能量预算与擦写寿命</span>
+      <h3>关卡 9：有源还是无源，两句承诺二选一</h3>
+      <dl>
+        <dt>玩家任务</dt><dd>为数字人民币离线硬钱包选形态与显示，给出能量、擦写、续航三本账。</dd>
+        <dt>可调旋钮</dt><dd>无源卡 / 有源终端、段码 LCD / 电子纸 / OLED、日交易笔数、计数器分段 k、广播占空比与连接策略。</dd>
+        <dt>系统真值</dt><dd>一次交易 90+180+200=470 µJ，场取能 5 mW×200 ms=1 mJ → 余量 2.1×；OLED 5–20 mW 撑不住，离场即黑屏；日 10 笔 ×2 写 = 7,300 次/年，按 10⁴ 寿命约 1.4 年；计数器分段 k=16 → 约 22 年；CR2032 待机约 180 天 vs 常连 2–9 天。</dd>
+        <dt class="sig">失败签名</dt><dd><span class="sig">用户必须贴着读卡器看余额</span>：无源 + OLED 交互不成立；<span class="sig">一年半后"偶发数据错"</span>：计数器热点写穿，且不可恢复；<span class="sig">规格书只给一个续航</span>：待机与常连差一个数量级，不诚实；<span class="sig">超级电容替代电池</span>：能量够、时间不够。</dd>
+        <dt>通关判据</dt><dd>用"自己发起通信 ↔ 长期零维护不可兼得"定形态；日志环形覆盖、计数器分段轮转；有源形态必须给两档续航。</dd>
+        <dt class="cost">代价</dt><dd class="cost">一期做有源钥匙扣（要屏显与主动上报），量产衍生无源卡（只做支付，服务请求移到手机侧）——不是能力降级，是把不可兼得的两件事分开承载。磨损均衡不能救计数器：搬移会引入回滚窗口。</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>3. 可交互验证片段：关卡 1「施密特阈值台」</h2>
+  <p>这不是完整游戏，只是验证核心循环能否成立的最小切片：<strong>改一个旋钮 → 跑一次 → 读失败签名 → 再改</strong>。输入为两次真实触摸（<code>t=180 ms</code> 与 <code>t=240 ms</code>），叠加确定性伪随机噪声；信号与判据按 B01 口径，数值是教学仿真，不是样机实测。</p>
+  <div class="demo-grid">
+    <div class="controls">
+      <label>上升阈值 θ = V<sub>T+</sub>：<span class="val" id="hiVal">2.00 V</span></label>
+      <input type="range" id="hi" min="1.70" max="2.60" step="0.01" value="2.00">
+      <label>下降阈值 V<sub>T−</sub>：<span class="val" id="loVal">1.80 V</span></label>
+      <input type="range" id="lo" min="1.20" max="2.30" step="0.01" value="1.80">
+      <label>噪声 σ：<span class="val" id="sigVal">50 mV</span></label>
+      <input type="range" id="sigma" min="10" max="120" step="5" value="50">
+      <div class="presets">
+        <button data-p="f11">F11 达标</button>
+        <button data-p="dirty">脏环境 σ80</button>
+        <button data-p="nohyst">近似无滞回</button>
+        <button data-p="high">阈值过高</button>
+        <button data-p="wide">带宽过宽吞双击</button>
+      </div>
+      <p class="legend">蓝线：带噪输入　灰线：干净信号<br><span class="swatch" style="background:#2b6cb0"></span>红竖线：spike　虚线：两条阈值</p>
+    </div>
+    <div>
+      <canvas id="scope" width="760" height="280" aria-label="施密特阈值仿真波形"></canvas>
+      <div class="readout" id="readout"></div>
+    </div>
+  </div>
+  <div class="note">教学边界：F11 的 0.4 V margin 与 ±50 mV 是原文实验口径；本片段的波形形状、σ 扫描范围、伪随机种子为教学设定。带宽只防 chatter、margin 才防首次误发——两者不能互相替代，这正是关卡 1 要教的东西。</div>
+</section>
+
+<section id="ledger">
+  <h2>4. 跨关通用：代价账本（守恒律表）</h2>
+  <p>玩家在每一关看到的"更安全"选项，都必须在这张账本上付出另一项。九关共用同一套账本，这是防止玩法退化成"无脑调满"的关键机制。</p>
+  <table>
+    <tr><th>守恒律</th><th>公式 / 判据</th><th>调满一侧会发生什么</th><th>来源</th></tr>
+    <tr><td>抗抖 ↔ 响应</td><td><code>ΔV &gt; 3σ</code>，但带宽越宽越要等回落</td><td>chatter 消失，真实双击被吞</td><td>B01 §2.4 / §4.2</td></tr>
+    <tr><td>电流 × 时间 = 电容 × 电压</td><td><code>I·τ = C·V</code></td><td>小电容省面积，偏置电流误差放大三个数量级</td><td>B04 §2.2 / §2.4</td></tr>
+    <tr><td>剂量 ↔ 物理可行域</td><td><code>w=1a+2b+4c</code>，钳制 [−7,+7]</td><td>权重写满量程仍越不了阈；越界则进入未标定区</td><td>B02 §2.2 / §3.2</td></tr>
+    <tr><td>吸力平方律</td><td><code>F∝(NI)²/g²</code></td><td>恒压换线圈直径直接掉到 1/4；常通 24 路只有 1.5 h</td><td>B06 §3.1 / §3.3</td></tr>
+    <tr><td>带宽 ↔ 内存 / 电量</td><td>244 kB/s × 3 s = 732 kB &gt; 512 KB</td><td>全开采不满窗口；降采样又毁掉纹理与回声信息</td><td>B05 §3.1 / §3.2</td></tr>
+    <tr><td>并发 ↔ 可辨识</td><td><code>D≥3R</code>；<code>D&lt;1.5R</code> 必须互斥</td><td>两路时序音混合后信息不可逆，日志却一切正常</td><td>B07 §3.3 / §3.6</td></tr>
+    <tr><td>功能 ↔ 续航</td><td>470 µJ vs 1 mJ；7,300 次/年 vs 10⁴</td><td>主动上报把年级续航拉到周级；计数器 1.4 年写穿</td><td>B08 §3.1 / §3.2</td></tr>
+    <tr><td>带宽余量 ↔ CPU 余量</td><td>1 kHz 占用 58%；8→16 设备占用 116%</td><td>提时钟不省 CPU，上 DMA 不省总线；单手段不够</td><td>B09 §3.1 / §3.5</td></tr>
+  </table>
+</section>
+
+<section id="roadmap">
+  <h2>5. 分层落地与验收口径</h2>
+  <table>
+    <tr><th>版本</th><th>关卡</th><th>验证的事</th><th>刻意不做</th></tr>
+    <tr><td><strong>V1 最小可玩切片</strong></td><td>B01 施密特 + B04 分压梯 + B09 总线</td><td>三关分别代表判决层、器件层、可信层；验证"改一处→看失败签名→复测"的循环是否成立，玩家能否说出代价</td><td>不做存档、不做分数、不做剧情；只做本文的阈值台那一个交互</td></tr>
+    <tr><td>V2 补剂量与执行</td><td>+ B02 电流镜 + B03 555 + B06 线圈</td><td>验证"同一物理约束跨层复现"：几何比在 B02/B04/B06 三处的同构，玩家是否认得出</td><td>不做三相电机动画，只做相位与转矩读数的判定</td></tr>
+    <tr><td>V3 补系统形态</td><td>+ B05 触觉 + B07 声学 + B08 硬钱包</td><td>验证"采集端丢信息 AI 救不回""定向是概率工具"两条跨关结论能否迁移</td><td>不做真实音频回放与硬件在环；声码用事件刻度模拟</td></tr>
+  </table>
+  <h3>四验收口径（每关逐条打勾）</h3>
+  <ul>
+    <li><strong>互斥失败</strong>：每关至少两个方向相反的失败（如 chatter 与漏检、并行与互斥），只调一个旋钮能同时触发两种失败。</li>
+    <li><strong>代价显形</strong>：任何通过方案都必须显示被牺牲的指标；若存在"全调满就过"的关卡，判定该关设计失败。</li>
+    <li><strong>症状—病根分离</strong>：至少一关把症状放在判定层、病根放在物理层（B07 误触率 / B09 黑匣子垃圾记录），检验玩家是否跳层。</li>
+    <li><strong>数字诚实</strong>：所有量级值标注"推算 / 假设 / 原文口径"三选一；不得把设计推算写成实测，不把"旁瓣听不到"写成绝对。</li>
+  </ul>
+</section>
+
+<section id="boundary">
+  <h2>6. 来源映射与诚实边界</h2>
+  <table>
+    <tr><th>编号</th><th>篇名</th><th>抽出的机制</th></tr>
+    <tr><td>B01</td><td>施密特滞回</td><td>双阈值状态机；带宽防 chatter、margin 防首次误发</td></tr>
+    <tr><td>B02</td><td>电流镜与权重注入</td><td>三位开关合成 0–7；钳制把物理可行域写进配置入口</td></tr>
+    <tr><td>B03</td><td>555 定时器与比较器</td><td>1.1RC=ln3；三处同口径才对拍 4/4</td></tr>
+    <tr><td>B04</td><td>多级 PN 分压减速梯</td><td>I·τ=C·V；三条分压路只有两条能降电流保 τ</td></tr>
+    <tr><td>B05</td><td>盲杖触觉通道</td><td>四维度（含空事件）；采集带宽决定识别上限</td></tr>
+    <tr><td>B06</td><td>电磁线圈三重角色</td><td>安匝平方律；恒流解决一致性，不解决常通功耗</td></tr>
+    <tr><td>B07</td><td>定向扬声器与多源混音</td><td>时序音混合不可逆；定向降概率、互斥才是正确性</td></tr>
+    <tr><td>B08</td><td>硬钱包能量与擦写寿命</td><td>能量余量 2.1×；计数器热点写穿且不可磨损均衡</td></tr>
+    <tr><td>B09</td><td>片选选通与总线字节</td><td>电气/帧/语义三层；稳定地读错是最常见失败</td></tr>
+  </table>
+  <div class="box warn" style="margin-top:14px">
+    <b>诚实边界（必须随方案一起传递）</b>
+    九篇教案中的 R/C 取值、σ 假设、匝数与气隙、场取能 1–10 mW、旁瓣 −10~−20 dB、续航与寿命数字，原文均标注为<strong>量级推算或场景假设</strong>，不是样机实测。
+    本方案把它们当作关卡数值使用，是为了让判据可算；<strong>不得据此宣称产品指标</strong>。真实系统必须以 datasheet、示波器眼图、逻辑分析仪抓帧与样机功耗实测回填。
+  </div>
+  <p class="muted">接口：本方案沿用 K17「失败签名与升级梯子」和 K14「反馈落在世界上而非评分上」的结构；不复用 K 目录的修理厂题材与经济系统。原文锚点（<code>ss_dual.c:61-75</code>、<code>ss_synapse.c:36-39</code>、<code>ss_neuron.c:152-160</code>、<code>AIC_MAX_INPUTS=8</code> 等）保留在对应教案中，本文件不改写它们。</p>
+</section>
+
+<footer>B-电子工程 · 游戏化方案 · 单文件零依赖 · 本文数字沿用原文"量级推算"口径</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var hiEl=document.getElementById('hi'), loEl=document.getElementById('lo'),
+      sigEl=document.getElementById('sigma'), canvas=document.getElementById('scope'),
+      ctx=canvas.getContext('2d'), out=document.getElementById('readout');
+  var W=canvas.width, H=canvas.height, N=600, DT=1;
+  var TOUCH=[180,240], BASE=1.2, AMP=1.35, T_RISE=3, T_DECAY=40;
+  var V_MIN=0.8, V_MAX=3.0;
+
+  function lcg(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+  function gauss(rand){var u=1-rand(),v=rand();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function cleanAt(t){
+    var v=BASE;
+    for(var i=0;i<TOUCH.length;i++){
+      if(t>=TOUCH[i]){
+        var x=t-TOUCH[i];
+        v+=AMP*(1-Math.exp(-x/T_RISE))*Math.exp(-x/T_DECAY);
+      }
+    }
+    return v;
+  }
+  function simulate(hi,lo,sigma){
+    var rand=lcg(20261204), clean=[], noisy=[], spikes=[], peak=0, armed=true, i,t,c,v;
+    for(i=0;i<N;i++){
+      t=i*DT; c=cleanAt(t); clean.push(c); if(c>peak)peak=c;
+      v=c+gauss(rand)*sigma; noisy.push(v);
+      if(armed){ if(v>=hi){ spikes.push(t); armed=false; } }
+      else { if(v<=lo){ armed=true; } }
+    }
+    return {clean:clean,noisy:noisy,spikes:spikes,peak:peak};
+  }
+  function yOf(v){ return H-14-((v-V_MIN)/(V_MAX-V_MIN))*(H-28); }
+  function xOf(i){ return 34+(i/(N-1))*(W-48); }
+
+  function draw(){
+    var hi=parseFloat(hiEl.value), lo=parseFloat(loEl.value),
+        sig=parseFloat(sigEl.value)/1000;
+    document.getElementById('hiVal').textContent=hi.toFixed(2)+' V';
+    document.getElementById('loVal').textContent=lo.toFixed(2)+' V';
+    document.getElementById('sigVal').textContent=Math.round(sig*1000)+' mV';
+
+    if(lo>=hi){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#c0392b';ctx.font='16px sans-serif';
+      ctx.fillText('V_T− 必须小于 V_T+（否则没有滞回带）',40,H/2);
+      out.className='readout chatter';
+      out.innerHTML='<div class="vbig">参数无效</div>下降阈值必须低于上升阈值。';
+      return;
+    }
+
+    var r=simulate(hi,lo,sig), i;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+
+    // grid
+    ctx.strokeStyle='#eef1f5';ctx.lineWidth=1;
+    for(i=0;i<=4;i++){
+      var gv=V_MIN+(V_MAX-V_MIN)*i/4, gy=yOf(gv);
+      ctx.beginPath();ctx.moveTo(34,gy);ctx.lineTo(W-14,gy);ctx.stroke();
+      ctx.fillStyle='#8b96a8';ctx.font='11px monospace';ctx.fillText(gv.toFixed(1)+'V',4,gy+4);
+    }
+    for(i=0;i<=6;i++){
+      var gx=34+(W-48)*i/6;
+      ctx.beginPath();ctx.moveTo(gx,14);ctx.lineTo(gx,H-14);ctx.stroke();
+      ctx.fillStyle='#8b96a8';ctx.fillText((i*100)+'ms',gx-12,H-2);
+    }
+
+    // thresholds
+    function thr(v,color,label){
+      var y=yOf(v);ctx.strokeStyle=color;ctx.setLineDash([6,4]);ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(34,y);ctx.lineTo(W-14,y);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=color;ctx.font='12px sans-serif';ctx.fillText(label,W-98,y-5);
+    }
+    thr(hi,'#2b6cb0','V_T+');thr(lo,'#b7791f','V_T−');
+
+    // clean signal
+    ctx.strokeStyle='#b6bfcc';ctx.lineWidth=1.4;ctx.beginPath();
+    for(i=0;i<N;i++){var x=xOf(i),y=yOf(Math.max(V_MIN,Math.min(V_MAX,r.clean[i])));i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    ctx.stroke();
+
+    // noisy signal
+    ctx.strokeStyle='#2b6cb0';ctx.lineWidth=1;ctx.globalAlpha=.85;ctx.beginPath();
+    for(i=0;i<N;i++){var nx=xOf(i),ny=yOf(Math.max(V_MIN,Math.min(V_MAX,r.noisy[i])));i?ctx.lineTo(nx,ny):ctx.moveTo(nx,ny);}
+    ctx.stroke();ctx.globalAlpha=1;
+
+    // spikes
+    ctx.strokeStyle='#c0392b';ctx.lineWidth=2;
+    for(i=0;i<r.spikes.length;i++){
+      var sx=xOf(r.spikes[i]/DT);
+      ctx.beginPath();ctx.moveTo(sx,14);ctx.lineTo(sx,H-14);ctx.stroke();
+      ctx.fillStyle='#c0392b';ctx.font='11px monospace';ctx.fillText('S'+(i+1),sx+2,24);
+    }
+
+    // truth markers
+    for(i=0;i<TOUCH.length;i++){
+      var tx=xOf(TOUCH[i]);
+      ctx.fillStyle='#1e7e5a';ctx.font='11px sans-serif';ctx.fillText('真'+ (i+1),tx-10,H-22);
+    }
+
+    var ratio=(hi-lo)/sig, margin=r.peak-hi, n=r.spikes.length,
+        band=hi-lo, cls, verdict, detail;
+    if(n>2){
+      cls='chatter';verdict='失败：连发 chatter（'+n+' 枚 spike / 真值 2）';
+      detail='输入在阈值附近反复跨越；带宽 '+band.toFixed(2)+' V 只有 '+(ratio).toFixed(1)+'σ。按 B01 判据需 ΔV > 3σ。';
+    }else if(n<2){
+      cls='miss';verdict='失败：漏检（'+n+' 枚 spike / 真值 2）';
+      detail=(hi>=r.peak-0.02)
+        ? '阈值高于信号峰值（margin='+margin.toFixed(3)+' V），触摸根本没越过 V_T+。'
+        : '重武装太慢：V_T− 设得过低，信号在第二次触摸前没跌回线下，真实双击被吞。带宽 '+band.toFixed(2)+' V 不是免费的。';
+    }else if(ratio<3){
+      cls='miss';verdict='侥幸通过：2/2，但带宽只有 '+ratio.toFixed(1)+'σ';
+      detail='这一次没连发，不代表判据达标。B01 的 3σ 判据要求 ΔV > '+ (3*sig).toFixed(3)+' V；当前 ΔV='+band.toFixed(3)+' V。';
+    }else if(margin<3*sig){
+      cls='miss';verdict='侥幸通过：2/2，但 margin 只有 '+margin.toFixed(3)+' V';
+      detail='带宽够防 chatter，margin 却不足 3σ，首次误发仍可能发生。带宽与 margin 防的是两种失败，不能互换。';
+    }else{
+      cls='pass';verdict='通过：2 次触摸 → 2 枚 spike，证据链闭合';
+      detail='带宽 '+band.toFixed(2)+' V = '+(ratio).toFixed(1)+'σ（>3σ），margin '+margin.toFixed(3)+' V = '+(margin/sig).toFixed(1)+'σ（>3σ）。代价：回落需跨 '+band.toFixed(2)+' V 才能重武装。';
+    }
+    out.className='readout '+cls;
+    out.innerHTML='<div class="vbig">'+verdict+'</div>'+detail+
+      '<div style="margin-top:6px;font-size:12.5px;opacity:.85">峰值 '+r.peak.toFixed(3)+
+      ' V　ΔV '+band.toFixed(2)+' V　σ '+(sig*1000).toFixed(0)+' mV　ΔV/σ '+ratio.toFixed(1)+
+      '　margin '+(margin*1000).toFixed(0)+' mV</div>';
+  }
+
+  var presets={
+    f11:[2.00,1.80,50],
+    dirty:[2.00,1.80,80],
+    nohyst:[2.00,1.99,50],
+    high:[2.55,1.80,50],
+    wide:[2.00,1.35,50]
+  };
+  function applyPreset(k){
+    var p=presets[k];if(!p)return;
+    hiEl.value=p[0];loEl.value=p[1];sigEl.value=p[2];draw();
+  }
+  var btns=document.querySelectorAll('.presets button');
+  for(var b=0;b<btns.length;b++){
+    btns[b].addEventListener('click',function(){applyPreset(this.getAttribute('data-p'));});
+  }
+  hiEl.addEventListener('input',draw);loEl.addEventListener('input',draw);sigEl.addEventListener('input',draw);
+  draw();
+})();
+</script>
+</body>
+</html>
