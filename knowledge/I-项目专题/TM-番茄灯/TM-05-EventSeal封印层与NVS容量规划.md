@@ -269,6 +269,37 @@ const seal = new EventSeal(new InMemoryStorage());
 
 → **未来全志 Linux 固件实现时，EventSeal 的 RAM 层 + 协议层 + 对账逻辑直接搬过去，只写一个 FileStorage 后端**。
 
+### 5.5 公版 vs 专属：EventSeal 的蜕皮模型
+
+#### 一句话定位
+> EventSeal 跨平台是因为**锁死了公版契约**，不是因为用了 NVS 或 Preferences。存储后端只是专属层的一个实现，可以随时蜕皮。
+
+#### 5.5.1 EventSeal 的公版契约（锁死）
+
+| 契约 | 位置 | 为什么锁死 |
+|---|---|---|
+| `sealEvent(aicu_evt_record_t)` 签名 | EventSeal.h | 三个平台共用 |
+| `reconcile(since_ts, out_buf, max)` 签名 | EventSeal.h | HTML 侧统一契约 |
+| `aicu_evt_record_t` 结构体 | specs/aicu_bus_protocol.h | 宪法级 |
+| RAM fast path `_ring[256]` 环形缓冲 | EventSeal.h | 三个平台共性（断电保护 + 快系统约束）|
+
+#### 5.5.2 专属层实现（可以蜕皮）
+
+| 公版契约 | 当前 Level 1 专属实现 | 蜕皮方向 | 蜕皮条件 |
+|---|---|---|---|
+| `IEventStorage` 存储后端 | `NVSStorage`（Preferences 批量 putBytes）| → `FileStorage`（ext4 fopen/fwrite）| Level 3 全志 Linux |
+| `thresholdDetect()` | RC 积分（带 expf）| → 施密特滞回（零 expf）| 真机实测 expf > 10% 快系统时间 |
+| 元数据持久化 | `_prefs.putBytes("meta", ...)` 一次序列化 | → fwrite 固定块 | Level 3 |
+
+#### 5.5.3 这次重构的教训
+
+> **EventSeal v2.0.0 直接依赖 Preferences.h → v2.0.1 才拆 IEventStorage**
+> 
+> 原因：Level 1 只有 C6 一个平台 → 写死 Preferences 看起来没问题。
+> 教训：**抽象接口不是"优化"，是跨平台强制约束——先写接口再写实现**，即使暂时只有一个平台。
+> 
+> 这是 F23 教案和 CONSTRAINTS.md §三"固件仓跨平台抽象纪律"的来源。
+
 ---
 
 ## 6. 反模式警告

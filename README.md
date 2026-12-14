@@ -131,6 +131,37 @@ EventSeal 已拆**存储后端抽象层**（`IEventStorage.h`），三个硬件�
 
 全志 V853 跑 **Tina Linux 5.0**——存储是 ext4（16-32MB SPI NOR），不是 NVS。后端实现换 `FileStorage`（fopen/fwrite 批量写），EventSeal 核心代码一行不改。这就是"前后兼容"的含义：协议层、RAM fast path、对账逻辑全部跨平台共用，只有存储后端和硬件驱动层（ButtonManager/BuzzerManager/SensorManager）需要因平台替换。
 
+### 公版 vs 专属：蜕皮模型
+
+这是跨平台的**根本分层**——比 shared/vs c6/s3/linux/ 目录边界更本质：
+
+**公版（Generic）= 必须先写的抽象**，面向所有未来平台，可能暂时过度设计，但不能没有：
+- `IEventStorage.h`（预留 NVS / ext4 / 内存）
+- `aicu_evt_record_t`（宪法级协议）
+- `sealEvent → reconcile` 对账模型
+- 公版**锁死契约**：接口签名 + 输入输出字段不变
+
+**专属（Concrete）= 本级实现**，面向当前硬件 + 当前性能需求，可以在公版契约不变的前提下**蜕皮优化**：
+
+| 公版契约 | Level 1 专属 | Level 3 专属 | 蜕皮信号 |
+|---|---|---|---|
+| `IEventStorage` | `NVSStorage`（Preferences 批量写）| `FileStorage`（fopen 批量写）| 平台迁移 |
+| `thresholdDetect(source, raw) → {fired, intensity}` | RC 积分（带 expf，对齐宪法 LIF）| **施密特滞回**（零 expf，快 5x）| 真机实测 expf > 10% |
+| `DeviceClock::deviceTs()` | `esp_timer_get_time()` | `clock_gettime()` | 平台迁移 |
+
+**RC 积分蜕皮示例**（最重要）：
+```
+公版契约：thresholdDetect(source_id, raw_value) → {fired: bool, intensity: 0.0-1.0}
+公版实现：RC 积分 v(t+dt) = v*exp(-dt/τ) + input*(1-exp(-dt/τ))  ← 有 expf，~5µs/tick
+蜕皮 → Level 1 专属：施密特滞回 + peak hold                    ← 零 expf，~1µs/tick
+✓ EventSeal / 协议 / HTML 侧零改动，只是内部实现换了
+```
+
+**绝对不能蜕皮的公版契约**：`specs/aicu_bus_protocol.h`（宪法）、`IEventStorage.h` 签名、`aicu_evt_record_t` 字段、`device_ts` 独立时钟。
+
+> 完整模型 → `aicu-app-tomato/fw/README.md · 🧬 公版 vs 专属：蜕皮模型`
+> 硬约束 → `CONSTRAINTS.md §三 · 固件仓的跨平台抽象纪律`
+
 ***
 
 ## 架构蓝图：从种子到场景
