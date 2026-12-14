@@ -1,7 +1,7 @@
 # 为什么不能拿瞬时电压直接比阈值
 
 **学科**：模拟电子技术 / 信号检测
-**仓库/模块**：`cane-vehicle-fw` / `ECHO`（回波检测与阈值判定；包络检波在固件中尚未实现）
+**仓库/模块**：`aicu-app-cane-fw` / `ECHO`（回波检测与阈值判定；包络检波在固件中尚未实现）
 **项目锚点**：`src/hc_sr04.c:cv_us_is_clear`、`src/diff_schedule.h:cv_diff_is_stable`、`src/diff_schedule.h:CV_HYSTERESIS_RATIO`、`src/diff_schedule.h:CV_HYSTERESIS_COUNT`、`src/envelope.c:compute_hash`
 **三层截断位置**：全层
 
@@ -198,5 +198,5 @@ static inline int cv_diff_is_stable(float delta_k) {
 
 - 交叉知识：`../../B-电子工程/B01-施密特滞回.md`（2.3 的正反馈阈值推到模拟电路实现）
 - 交叉知识：`../../D-控制理论与系统/D03-一阶低通滤波器.md`（3.1 的 `1−e^(−t/τ)` 与 fanin 是同一个核）、`../../A-数理基础/A01-RC电路与时间常数.md`（`τ = RC` 的闭式解与量纲）
-- 仓内文档：`../../../../cane-vehicle/doc/10-列差查表框架与控制路线-2026-11-17.md`（§3.2.2 "阈值防抖动：滞环"）
+- 仓内文档：`../../../../aicu-app-cane-docs/doc/10-列差查表框架与控制路线-2026-11-17.md`（§3.2.2 "阈值防抖动：滞环"）
 - 教材：A. S. Sedra & K. C. Smith《Microelectronic Circuits》（峰值检波、比较器与施密特触发器章节）

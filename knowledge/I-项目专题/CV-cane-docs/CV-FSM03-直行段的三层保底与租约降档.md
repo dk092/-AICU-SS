@@ -1,8 +1,8 @@
 # 为什么「直行段」不是一个描述，而是一段有租约的状态？
 
 **学科**：功能安全（Functional Safety）/ 可靠性工程（AUTOSAR WdgM 三监督）
-**仓库/模块**：`cane-vehicle` / `FSM`（保底租约与固定状态机；实现在 `cane-vehicle-fw`）
-**项目锚点**：`cane-vehicle-fw/src/vehicle_supervision.h:vs_layer_t`（G0/G1/G2）、`:vs_state_t`（Q0–Q6）、`:vs_event_t`（W01–W15）、`:vs_policy_t`（`hb_window_ticks` / `hb_min` / `hb_max` / `ttl_ticks` / `debounce_ticks`）；`cane-vehicle-fw/src/straight_fsm.h:cv_str_state_t` 与 `CV_STRAIGHT_US_SLOW_CM` / `CV_STRAIGHT_US_STOP_CM` / `CV_STRAIGHT_US_RECOVER_CM`；`cane-vehicle/doc/14-保底租约与固定状态机设计-2026-11-19.md` §1–§4
+**仓库/模块**：`aicu-app-cane-docs` / `FSM`（保底租约与固定状态机；实现在 `aicu-app-cane-fw`）
+**项目锚点**：`aicu-app-cane-fw/src/vehicle_supervision.h:vs_layer_t`（G0/G1/G2）、`:vs_state_t`（Q0–Q6）、`:vs_event_t`（W01–W15）、`:vs_policy_t`（`hb_window_ticks` / `hb_min` / `hb_max` / `ttl_ticks` / `debounce_ticks`）；`aicu-app-cane-fw/src/straight_fsm.h:cv_str_state_t` 与 `CV_STRAIGHT_US_SLOW_CM` / `CV_STRAIGHT_US_STOP_CM` / `CV_STRAIGHT_US_RECOVER_CM`；`aicu-app-cane-docs/doc/14-保底租约与固定状态机设计-2026-11-19.md` §1–§4
 **三层截断位置**：全层
 
 **先修**：`CV-FSM01-双层状态机与模式切换联锁.md`、`CV-FSM02-安全层的不可降级性与熔断.md`
@@ -161,10 +161,10 @@ T_act（电机断电滑行起效）             400 ms
 2. 因为 G0 是「CPU 不在也能成立」的那一层，它的参数一旦可被软件写，断网/被劫持就等于失去保底；G1 是「软件申请、硬件批准」的层，CPU 只能表达「我要用哪一档、用多久」，阈值由 AICU 查预置表自己取，所以即使 CPU 被控制也改不动数值。
 3. FTTI = 4 ÷ 1.2 ≈ 3.333 s = 3333 ms；扣减 500+350+80+350 = 1280 ms → 余量 2053 ms；留 10% 保护带 → **≈1848 ms**，工程上取 **1.8 s**。
 4. 窗口 6 tick = 600 ms，按 1 tick 一拍应有 6 拍，最少 3 拍 → 允许连丢 **3 拍 = 300 ms**。
-5. `cane-vehicle-fw/src/vehicle_supervision.h` 中 `vs_drive_t` 上方注释「不变量：G2⇒STOP；G1⇒STRAIGHT」；对应事件为 `VS_EVT_TTL_EXPIRE`（W04），到期后落到 `VS_Q5_DEGRADE_G0`。
+5. `aicu-app-cane-fw/src/vehicle_supervision.h` 中 `vs_drive_t` 上方注释「不变量：G2⇒STOP；G1⇒STRAIGHT」；对应事件为 `VS_EVT_TTL_EXPIRE`（W04），到期后落到 `VS_Q5_DEGRADE_G0`。
 
 ## 7. 延伸阅读
 
-- 仓内：`cane-vehicle/doc/14-保底租约与固定状态机设计-2026-11-19.md`（三处机制精修、G1 租约帧结构、15 工作流）、`cane-vehicle/doc/15-参考标准落地工作计划-2026-11-19.md`（WdgM 三监督规格来源）、`cane-vehicle/doc/16-开发映射与硬件门禁-2026-11-19.md`
+- 仓内：`aicu-app-cane-docs/doc/14-保底租约与固定状态机设计-2026-11-19.md`（三处机制精修、G1 租约帧结构、15 工作流）、`aicu-app-cane-docs/doc/15-参考标准落地工作计划-2026-11-19.md`（WdgM 三监督规格来源）、`aicu-app-cane-docs/doc/16-开发映射与硬件门禁-2026-11-19.md`
 - 知识库：`CV-FSM01-双层状态机与模式切换联锁.md`、`CV-FSM02-安全层的不可降级性与熔断.md`、`D02-滞回系统稳定性.md`（50/30/60 cm 回差同源）、`H06-事件分级与升级链.md`（「谁在等」决定升级路径）
 - 经典：AUTOSAR *Watchdog Manager*（WdgM）规范中的 alive / deadline / logical 三监督；ISO 26262 中的 FTTI 与安全状态（具体条款版本以现行标准为准，本文不引条号）

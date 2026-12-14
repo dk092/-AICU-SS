@@ -1,7 +1,7 @@
 # HC-SR04 测的到底是时间还是距离
 
 **学科**：物理学 / 声学 · 计量与误差补偿
-**仓库/模块**：`cane-vehicle-fw` / `SONAR`（HC-SR04 超声波测距驱动，当前 mock 模式）
+**仓库/模块**：`aicu-app-cane-fw` / `SONAR`（HC-SR04 超声波测距驱动，当前 mock 模式）
 **项目锚点**：`src/hc_sr04.h:CV_US_US_PER_CM`、`src/hc_sr04.h:CV_US_SPEED_SOUND`、`src/hc_sr04.c:cv_us_ping_real`、`src/hc_sr04.c:cv_us_is_clear`、`src/straight_fsm.h:CV_STRAIGHT_US_STOP_CM`
 **三层截断位置**：全层
 
@@ -181,8 +181,8 @@ int us_slow_zone = cv_us_is_clear(&s->us, us_dist_cm, CV_STRAIGHT_US_SLOW_CM) &&
 
 ## 7. 延伸阅读
 
-- 仓内文档：`../../../../cane-vehicle/doc/02-系统设计主文档-终版-2026-11-15.md`（第四章·模式 A：0.8 m 减速 / 0.3 m 急停）
-- 仓内文档：`../../../../cane-vehicle/doc/10-列差查表框架与控制路线-2026-11-17.md`（阈值与包络的工程取舍）
+- 仓内文档：`../../../../aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md`（第四章·模式 A：0.8 m 减速 / 0.3 m 急停）
+- 仓内文档：`../../../../aicu-app-cane-docs/doc/10-列差查表框架与控制路线-2026-11-17.md`（阈值与包络的工程取舍）
 - 交叉知识：`../../D-控制理论与系统/D02-滞回系统稳定性.md`（4.4 的 60 cm 恢复线就是回差的工程用法）
 - 交叉知识：`CF-CTRL01-差速驱动与PID循迹.md`（3.4 的"每拍 12 cm"在控制篇里变成采样周期约束）
 - 教材：L. E. Kinsler 等《Fundamentals of Acoustics》（声速的温度依赖与指向性）；HC-SR04 模块 datasheet（2–450 cm、15° 波束角、10 μs 触发脉宽）

@@ -1,7 +1,7 @@
 # 左右轮差 5 毫米，车头转了多少度
 
 **学科**：自动控制原理 / 运动学与反馈控制
-**仓库/模块**：`cane-vehicle-fw` / `CTRL`（直线引路状态机的速度与转向输出）
+**仓库/模块**：`aicu-app-cane-fw` / `CTRL`（直线引路状态机的速度与转向输出）
 **项目锚点**：`src/straight_fsm.c:cv_str_get_motor_pwm`、`src/straight_fsm.c:cv_str_get_servo_pwm`、`src/diff_schedule.h:cv_diff_schedule`、`src/straight_fsm.h:CV_STRAIGHT_SPEED_DEFAULT`、`src/diff_schedule.h:CV_LOW_E_ALLOW_MM`
 **三层截断位置**：全层
 
@@ -196,7 +196,7 @@ static inline cv_diff_action_t cv_diff_schedule(float delta_k, cv_band_t band) {
 
 ## 7. 延伸阅读
 
-- 仓内文档：`../../../../cane-vehicle/doc/10-列差查表框架与控制路线-2026-11-17.md`（§3.2 三步在线控制、§3.2.1 三层判据、§3.2.2 死区与滞环）
-- 仓内文档：`../../../../cane-vehicle/doc/12-盲道场景双层状态机设计-2026-11-19.md`（`STR_STEERING` = 降速 30 cm/s + 舵机纠偏，连续 3 tick 回包络）
+- 仓内文档：`../../../../aicu-app-cane-docs/doc/10-列差查表框架与控制路线-2026-11-17.md`（§3.2 三步在线控制、§3.2.1 三层判据、§3.2.2 死区与滞环）
+- 仓内文档：`../../../../aicu-app-cane-docs/doc/12-盲道场景双层状态机设计-2026-11-19.md`（`STR_STEERING` = 降速 30 cm/s + 舵机纠偏，连续 3 tick 回包络）
 - 交叉知识：`../../D-控制理论与系统/D02-滞回系统稳定性.md`（4.3 的死区与退出滞回）、`CF-SONAR01-超声波测距物理与温度补偿.md`（3.4 的"每拍 12 cm"与本篇采样约束同源）
 - 教材：K. J. Åström & R. M. Murray《Feedback Systems: An Introduction for Scientists and Engineers》（PID 与采样控制章节）

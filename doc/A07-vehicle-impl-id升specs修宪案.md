@@ -28,8 +28,8 @@
 |---|---|---|
 | `impl_id` 枚举 `+ AIC_IMPL_VEHICLE 4` | ✅ **进（本修宪）** | `specs/aicu_witness_record.h` §3.3 |
 | 封套字节布局 / 链式哈希输入域 / 锚点 | ❌ 不改 | v0.9 已定，本次零变动 |
-| `EVT_MODE_SWITCH`（模式切换事件） | ❌ **不进** | 载具域 payload（cane-vehicle-fw） |
-| `EVT_ARM`（硬开启事件） | ❌ **不进** | 载具域 payload（cane-vehicle-fw） |
+| `EVT_MODE_SWITCH`（模式切换事件） | ❌ **不进** | 载具域 payload（aicu-app-cane-fw） |
+| `EVT_ARM`（硬开启事件） | ❌ **不进** | 载具域 payload（aicu-app-cane-fw） |
 | `user_class`（视障/普通） | ❌ **不进** | 载具域 payload |
 | `MODE_COMPLEX` / `MODE_SIMPLE`（复杂/简单模式，原 A/B） | ❌ **不进** | 载具域 payload |
 | 场景标签 / 传感证据 / 杖位置 等字段 | ❌ **不进** | 载具域 payload |
@@ -49,7 +49,7 @@
 
 // 改后
 #define AIC_IMPL_BIZFLOW_CLOUD 3 // bizflow 云端
-#define AIC_IMPL_VEHICLE       4 // 盲杖×三轮车载具域（cane-vehicle-fw 固件/仿真）
+#define AIC_IMPL_VEHICLE       4 // 盲杖×三轮车载具域（aicu-app-cane-fw 固件/仿真）
 // 保留扩展位 5..255
 ```
 
