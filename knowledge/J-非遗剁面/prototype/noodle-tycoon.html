@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剁面小馆 · 经营模拟原型 v0.1</title>
+<style>
+  :root{
+    --bg:#efe6d4;          /* 面粉白偏暖 */
+    --panel:#faf3e3;      /* 面板 */
+    --panel2:#f1e5cb;
+    --line:#d8c39a;
+    --txt:#3d2f1d;         /* 荞麦褐深 */
+    --dim:#7a6547;
+    --wood:#a97c50;        /* 木色 */
+    --buck:#6b4f35;        /* 荞麦褐 */
+    --red:#8c3b2e;         /* 暗红点缀 */
+    --ok:#5e7d43;
+    --bad:#a8432f;
+    --good-strip:#e8d9a8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:13.5px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+         padding:10px 16px;background:var(--buck);color:#f6ecd7;border-bottom:2px solid var(--wood);position:sticky;top:0;z-index:10}
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:1px}
+  .kv{font-size:13px;color:#e8d7b6}
+  .kv b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+  .spacer{flex:1}
+  button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;
+         padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+  button:hover:not(:disabled){border-color:var(--wood)}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  button.primary{background:var(--buck);color:#f6ecd7;border-color:var(--buck)}
+  button.primary:hover:not(:disabled){border-color:var(--red)}
+  button.warn{background:#f3ddd6;border-color:#d9a094}
+  main{display:grid;grid-template-columns:280px minmax(380px,1fr) 330px;gap:12px;padding:12px;align-items:start}
+  @media(max-width:1100px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+  .card h2{font-size:12px;margin:0 0 10px;color:var(--dim);font-weight:600;letter-spacing:1px}
+  .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
+  .row span:last-child{font-variant-numeric:tabular-nums}
+  .hint{font-size:12px;color:var(--dim);margin:6px 0 0}
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;border:1px solid var(--line);color:var(--dim);margin-left:6px}
+  /* 旋钮 */
+  .knob{margin:8px 0}
+  .knob label{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px}
+  .knob label b{font-variant-numeric:tabular-nums;color:var(--buck)}
+  .knob input[type=range]{width:100%;accent-color:var(--wood)}
+  select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--txt)}
+  /* 三路径结果 */
+  .paths{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+  .path{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2)}
+  .path h3{font-size:12px;margin:0 0 4px}
+  .path .num{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .path p{font-size:11.5px;color:var(--dim);margin:4px 0 0}
+  .path.p1{border-left:3px solid var(--wood)}
+  .path.p2{border-left:3px solid var(--red)}
+  .path.p3{border-left:3px solid #7d6b4a}
+  #svgBox{background:#fff8ec;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}
+  #log{font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;height:430px;overflow:auto;
+       background:#3d2f1d;color:#ecdcc0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+  #log .t{color:#b89d72}
+  #log .ok{color:#a9d18e}
+  #log .bad{color:#e89a86}
+  #log .acc{color:#f0c46e}
+  .result{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13px}
+  .result.ok{background:#e7efd9;border:1px solid var(--ok)}
+  .result.bad{background:#f3ddd6;border:1px solid var(--bad)}
+  /* 诊断层 */
+  .diag-item{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:8px 0;background:var(--panel2)}
+  .diag-item .diag-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  .diag-item .diag-sym{font-weight:600;color:var(--buck)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;border:1px solid var(--line);color:var(--dim)}
+  .tag.param{color:var(--ok);border-color:var(--ok)}
+  .tag.machine{color:var(--bad);border-color:var(--bad)}
+  .tag.geo{color:var(--wood);border-color:var(--wood)}
+  .tag.role{color:var(--buck)}
+  .diag-line{font-size:12.5px;margin:4px 0;color:var(--txt)}
+  .diag-line b{color:var(--buck)}
+  .diag-why{font-size:11.5px;color:var(--dim);margin-top:4px}
+  details.diagMatrix{margin-top:10px}
+  details.diagMatrix summary{cursor:pointer;font-size:12.5px;color:var(--buck)}
+  table.matrix{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px}
+  table.matrix th,table.matrix td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  table.matrix th{background:var(--panel2);color:var(--dim)}
+  .modal{position:fixed;inset:0;background:rgba(61,47,29,.82);display:none;z-index:50;padding:40px 16px;overflow:auto}
+  .modal.show{display:block}
+  .modal .box{max-width:720px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 26px}
+  .modal h3{margin:18px 0 8px;font-size:14px;color:var(--buck)}
+  .modal ol,.modal ul{padding-left:20px;margin:6px 0}
+  .modal li{margin:4px 0}
+  .modal code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
+  footer{padding:8px 16px;font-size:11.5px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>剁面小馆 · 经营模拟原型</h1>
+  <div class="kv">第 <b id="hDay">1</b> 天</div>
+  <div class="kv">现金 <b id="hCash">0</b> 元</div>
+  <div class="kv">口碑 <b id="hRep">50</b></div>
+  <div class="kv">设备 <b id="hEquip">V0</b></div>
+  <div class="kv">雇工 <b id="hStaff">1</b></div>
+  <div class="spacer"></div>
+  <button id="btnHelp">玩法说明</button>
+  <button id="btnReset" class="warn">重开一局</button>
+</header>
+
+<main>
+  <!-- 左：经营账 -->
+  <section>
+    <div class="card">
+      <h2>经营账</h2>
+      <div class="row"><span>现金余额</span><span id="aCash">0</span></div>
+      <div class="row"><span>累计盈亏</span><span id="aCum">0</span></div>
+      <div class="row"><span>口碑（0–100）</span><span id="aRep">50</span></div>
+      <div class="row"><span>连亏天数</span><span id="aStreak">0</span></div>
+      <h2 style="margin-top:12px">当日成本结构</h2>
+      <div class="row"><span>原料（随单）</span><span id="cRaw">0</span></div>
+      <div class="row"><span>店租</span><span id="cRent">0</span></div>
+      <div class="row"><span>人工</span><span id="cSalary">0</span></div>
+      <div class="row"><span>设备折旧</span><span id="cDep">0</span></div>
+      <div class="row"><span>当日净利</span><span id="cNet">0</span></div>
+      <div class="row"><span>产能流失（≈少赚）</span><span id="cLost">0</span></div>
+    </div>
+
+    <div class="card">
+      <h2>设备与雇工</h2>
+      <div class="row"><span>当前代际</span><span id="eLevel">V0 桌面台</span></div>
+      <div class="row"><span>购置价 / 日折旧</span><span id="eDep">—</span></div>
+      <div class="row"><span>残值（换机折价）</span><span id="eResid">—</span></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button id="btnUpgrade">升级设备</button>
+        <button id="btnRepair">检修机构</button>
+      </div>
+      <button id="btnHire" style="width:100%;margin-top:8px">雇第二人（+100 元/日，V2 起）</button>
+      <p class="hint" id="repairHint">当前无机构故障；机构错位待 P1 接入整机疲劳状态机（P0 可用拖刀超程演示 P2）。卖旧机只收残值，不产生玩家间交易。</p>
+    </div>
+
+    <div class="card">
+      <h2>补救与节奏</h2>
+      <button id="btnLean" style="width:100%;margin-bottom:8px">① 降档省料（偏硬档 · 降节拍）</button>
+      <button id="btnPrice" style="width:100%">② 涨价 +10%（客流 −15%）</button>
+      <p class="hint">③ 换/修设备见上方。破产线：现金转负，或连亏 3 天。</p>
+    </div>
+  </section>
+
+  <!-- 中：当日操作 -->
+  <section>
+    <div class="card">
+      <h2>① 面团档位 <span class="badge">整组下发</span></h2>
+      <select id="selDough">
+        <option value="soft">软档（pitch 4.0 / drag 6 / β 22°）</option>
+        <option value="std" selected>标准（pitch 3.5 / drag 5 / β 18°）</option>
+        <option value="hard">偏硬（pitch 3.0 / drag 4 / β 15°）</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>② 调机八旋钮（改动即时预览）</h2>
+      <div class="knob"><label>垫板压缩量 δ_pad <b id="vPad">0.90 mm</b></label>
+        <input type="range" id="kPad" min="0.5" max="1.2" step="0.05" value="0.9"></div>
+      <div class="knob"><label>步距 pitch <b id="vPitch">3.5 mm</b></label>
+        <input type="range" id="kPitch" min="2.0" max="4.0" step="0.1" value="3.5"></div>
+      <div class="knob"><label>面片厚度 <b id="vThick">10 mm</b></label>
+        <input type="range" id="kThick" min="8" max="12" step="1" value="10"></div>
+      <div class="knob"><label>倾角 β <b id="vBeta">18°</b></label>
+        <input type="range" id="kBeta" min="10" max="25" step="1" value="18"></div>
+      <div class="knob"><label>拖刀行程 drag <b id="vDrag">5.0 mm</b></label>
+        <input type="range" id="kDrag" min="3" max="12" step="0.5" value="5"></div>
+      <div class="knob"><label>下压力 F <b id="vF">33 N</b></label>
+        <input type="range" id="kF" min="15" max="40" step="1" value="33"></div>
+      <div class="knob"><label>节拍 cps <b id="vCps">1.5 刀/s</b></label>
+        <input type="range" id="kCps" min="0.8" max="1.5" step="0.1" value="1.5"></div>
+      <div class="knob"><label>送出速度 <b id="vFeed">0.5 m/s</b></label>
+        <input type="range" id="kFeed" min="0.3" max="1.0" step="0.1" value="0.5"></div>
+      <div class="knob"><label>单碗售价 <b id="vPrice">12 元</b></label>
+        <input type="range" id="kPrice" min="10" max="16" step="1" value="12"></div>
+    </div>
+
+    <div class="card">
+      <h2>③ 即时预览（按当前参数估算，剁面后出实测抽样）</h2>
+      <div class="paths">
+        <div class="path p1"><h3>P1 粘刀带起</h3><div class="num" id="pvP1">0%</div><p>参数问题：抬刀/摩擦</p></div>
+        <div class="path p2"><h3>P2 拖刀推倒</h3><div class="num" id="pvP2">0%</div><p>机构问题：方向/开槽</p></div>
+        <div class="path p3"><h3>P3 落料冲击</h3><div class="num" id="pvP3">0%</div><p>机构问题：送出限速</p></div>
+      </div>
+      <div class="row"><span>条宽均值 / 离散度</span><span id="pvWidth">—</span></div>
+      <div class="row"><span>产能（碗/h · 日产能）</span><span id="pvCap">—</span></div>
+      <div class="row"><span>压溃压力 p / 临界力</span><span id="pvCrush">—</span></div>
+      <div class="row"><span>垫板诊断</span><span id="pvPad">—</span></div>
+      <p class="hint" id="pvNote"></p>
+    </div>
+
+    <div class="card">
+      <h2>④ 剁面 · 质检 · 出餐</h2>
+      <div id="animBox"><svg id="animSvg" width="100%" height="150" viewBox="0 0 560 150"></svg></div>
+      <div id="svgBox"><svg id="stripSvg" width="100%" height="150" viewBox="0 0 560 150"></svg></div>
+      <div id="qcBox"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">
+        <span class="hint" style="align-self:center">动画速度：</span>
+        <button id="btnAnim1">1x</button>
+        <button id="btnAnim4">4x</button>
+        <button id="btnAnimOff">关闭</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button id="btnCut" class="primary">剁这一批（抽样质检）</button>
+        <button id="btnServe">出下一单</button>
+        <button id="btnCloseDay" class="warn">结束今日（日结）</button>
+      </div>
+      <p class="hint" id="dayHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>⑤ 试切诊断 <span class="badge" id="diagCount"></span></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <button id="btnDiagL1">① 看现象</button>
+        <button id="btnDiagL2">② 查根因</button>
+        <button id="btnDiagL3">③ 怎么调</button>
+      </div>
+      <div id="diagBody"></div>
+      <details class="diagMatrix">
+        <summary>旋钮 × 断条率 / 条宽 / 产能 影响矩阵</summary>
+        <table class="matrix" id="diagMatrixTable"></table>
+      </details>
+    </div>
+  </section>
+
+  <!-- 右：存证日志 -->
+  <section>
+    <div class="card">
+      <h2>存证日志（只读投影，不回写规则）</h2>
+      <div id="log"></div>
+      <p class="hint">一条记录 = 一次状态跃迁；事件名沿用规格 §8。本原型为本地展示，不构成任何合规/审计/存证效力声明。</p>
+    </div>
+  </section>
+</main>
+
+<footer>数值为设计假设与量级估算，非硬件实测；刷新即重开，无存档。</footer>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h2 style="margin:0;font-size:16px">玩法说明（原型）</h2>
+    <ol>
+      <li>开店后先看口碑与预估客流；选面团档位，逐项调八旋钮，右侧与中部会即时预览断条三分量、条宽、产能。</li>
+      <li>点「剁这一批」：系统抽样 30–40 根做质检，条带阵列按缺陷着色；判读 P1/P2/P3 与路径 0。</li>
+      <li>逐单出餐，每碗经过唯一结算函数 <code>settleOrder</code> 进账、改口碑；出完单或收工后日结。</li>
+      <li>日结扣租金/人工/折旧；连亏 3 天或现金转负即破产，可重开。</li>
+      <li>三条补救：降档省料、涨价（客流 −15%）、换机/修机构。顾客全为 NPC，玩家之间不产生货币。</li>
+    </ol>
+    <h3>核心认知</h3>
+    <ul>
+      <li>断条主要是<b>切完之后又被弄断</b>的，不是切不准；切不透是路径 0，单列，不混入三路径。</li>
+      <li>P1 粘刀调参数；P2 推倒、P3 冲击是机构问题，旋钮救不回，需检修或升代际。</li>
+      <li>条宽 = 步距 − Δ_squeeze（≈0.75 mm），不是步距 1:1。</li>
+    </ul>
+    <p><button id="btnClose" class="primary">开始玩</button></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+ * 1. 数据层 GAME_DATA（J06 §3 六分区；将来换实测数据只改这里，不改规则代码）
+ * =================================================================== */
+const GAME_DATA = {
+  constants: {
+    // 几何/工艺常数（J02/J04 推导，不可随意改）；材料可调参数见 calibration 分区。
+    sigmaT: 0.03,         // MPa，J02 §3.1 量级假设
+    muMax: 0.50,          // L0 设计假设（无解析式）
+    r: 0.30,              // mm，J03 §1（0.2–0.4 中值）
+    L: 300,               // mm，J01 §3.2 / J03 §1
+    stripPerBowl: 120,    // 根/碗，J01 §3.1
+    widthSd: 0.30,        // mm，J03 §8 自然波动 ±0.3
+    vFeedMax: 0.8,        // m/s，J04 §2.3 送出上限
+    vMax: 3.0,            // m/s，J04 §2.3 抛射上限（原型一律送出）
+    padMin: 0.8, padMax: 1.0,  // mm，J04 §2.1 止裂窗口
+    parErr: 0.05, flatness: 0.05, thicknessVar: 0.6,  // mm，J04 §2.1 默认装配残差
+    sampleN: 36           // L0 性能抽样根数（不逐根模拟整碗）
+  },
+  equipment: [
+    // 游戏内 price 为 L0 可玩性定价（J05 §6.1 声明的设计假设），与 J03 真实报价量级是两回事：
+    // J03 对照：V1 1.2–2.5 万 / V2 3–5 万 / V3 8–15 万（含开模认证），仅作量级参考，不作游戏售价。
+    // hoursOpen=日营业时长（h，L0 假设）；capacity_bowl_h/breakage_rate/strip_width_mm 为 P3 整机实测回填占位。
+    {id:'V0', name:'V0 桌面台',       price:500,   overhead:0.55, hoursOpen:2.5, staffMax:1, residualRate:0.25, cpsMax:1.0,
+     precision:'手动上料，钝刃+垫板验证相位（L0）', breakage_rate:null, strip_width_mm:null, capacity_bowl_h:null},
+    {id:'V1', name:'V1 单工位原理机', price:1800,  overhead:0.65, hoursOpen:4.0, staffMax:1, residualRate:0.30, cpsMax:1.5,
+     precision:'单工位，P2 机构位可检修（L0）', breakage_rate:null, strip_width_mm:null, capacity_bowl_h:null},
+    {id:'V2', name:'V2 半自动双工位', price:6000,  overhead:0.75, hoursOpen:6.0, staffMax:2, residualRate:0.30, cpsMax:1.5,
+     precision:'自动送片、双工位，可雇第二人（L0）', breakage_rate:null, strip_width_mm:null, capacity_bowl_h:null},
+    {id:'V3', name:'V3 商用明档机',   price:15000, overhead:1.35, hoursOpen:8.0, staffMax:2, residualRate:0.25, cpsMax:1.5,
+     // V3 产能超配（≈486 碗/日，远超 late 客流 48），属 L0 占位失衡，待 P3 实测回填客流/节拍后再平衡。
+     precision:'自动取面落料，瓶颈转煮制（L0）', breakage_rate:null, strip_width_mm:null, capacity_bowl_h:null}
+  ],
+  recipes: [
+    {id:'soft', name:'软档', pitch:4.0, drag:6, beta:22, rawCost:5.0, stickiness: 0.3},
+    {id:'std',  name:'标准', pitch:3.5, drag:5, beta:18, rawCost:4.5, stickiness: 0.0},
+    {id:'hard', name:'偏硬', pitch:3.0, drag:4, beta:15, rawCost:4.0, stickiness:-0.2}
+  ],
+  economy: {
+    startCash: 1500,          // 元，J05 §6.1
+    priceDefault: 12, priceRef: 12, priceMin: 10, priceMax: 16,  // 元/碗，J05 §6.1
+    rent: {V0:60, V1:60, V2:120, V3:200},         // 元/日，J05 §6.1
+    wage: 100,                // 元/人/日，J05 §6.1
+    depreciableDays: 30,      // 30 游戏日直线摊销，J05 §6.1
+    repStart: 50,             // 0–100，J05 §7
+    lossStreakLimit: 3,       // 连亏 3 天破产，J05 §6.2
+    repairCost: 200,          // 机构检修一次价（仅在存在机构故障时可扣）
+    hikePriceMul: 1.10,       // 涨价动作：单价 ×1.10（J05 §6.2）
+    priceElasticity: 0.125    // 每高于参考价 1 元的客流降幅；由 +10% 价 → −15% 客流推得（1.2 元 ≈ 15%）
+  },
+  orders: {
+    // L0 平衡占位（J06 §3.4）：J05 §10 的 6–20 碗与 §6.1 固定成本口径偏紧，
+    // 原型按可玩曲线上调客流；待 P1 供应链/门店数据回填后改这里，不动规则代码。
+    baseBowls: {early:30, mid:36, late:48},
+    source: '本地 NPC 池（L0 设计假设；P2 可接服务端订单池）'
+  },
+  calibration: {
+    // 材料/接触标定值：规则唯一读取口径（L2 台架回填改这里，不改 constants 窗口与规则代码）。
+    sigmaC: 0.1,        // MPa，J02 §3.1 量级假设
+    mu: 0.40,           // J02 §3.3 局部口径 0.4–0.5 取下界
+    deltaPad: 0.9,     // mm，J03/J04 标称窗口 0.8–1.0
+    deltaSqueeze: 0.75, // mm，J04 §2.5（0.5–1.0 中值）
+    confidence: 'L1', evidence_ref: 'J02/J04 推导；待台架 L2 标定回填'
+  },
+  // ── 诊断层（J07 §4.4）：症状表 + 旋钮影响矩阵。新增一条症状 = 加一行数据，不改渲染代码。
+  // solvable: '参数可解' | '需改机构' | '几何/装配'；predKey 对应规则层判据函数。
+  diagnostics: {
+    symptoms: [
+      { id:'half_uncut', predKey:'halfUncut', solvable:'几何/装配', category:'止裂余量不足',
+        symptom:'一侧切透压出板痕，另一侧仍连着面絮（半边断半边连）',
+        rootCause:'垫板压入深度低于几何止裂下界，常见于平行度偏差、垫板平面度或面片厚差，不是刀不够重。',
+        knob:'垫板压缩量 δ_pad', direction:'向上抬回 0.8–1.0 mm 止裂窗口', amount:'每次 0.05 mm，回到 0.90 附近',
+        cost:'压入量加大的同时会吃掉一部分条宽、加快垫板磨损。',
+        overshoot:'再往上抬过头（>1.0 mm）会把面条压扁、垫板凹痕加深，转成过切。',
+        why:'下界 = 2×(平行度残差 + 平面度 + 厚差/2)；δ_pad 必须高于此下界，两侧才能同时切断。' },
+      { id:'flattened', predKey:'flattened', solvable:'几何/装配', category:'过切压扁',
+        symptom:'面条塌软发扁、条面带压痕，垫板凹痕明显',
+        rootCause:'垫板压缩量超过止裂上界，面片被压得过深，是同一旋钮拧过了头。',
+        knob:'垫板压缩量 δ_pad', direction:'向下压回 0.8–1.0 mm 窗口', amount:'每次 0.05 mm，回到 0.90 附近',
+        cost:'压回后止裂余量变紧，需留意别又低于下界变回半边连。',
+        overshoot:'往下压过头（<0.8 mm）会切不透、半边连着面絮。',
+        why:'上界取 padMax=1.0 mm；超出即过切，垫板磨损折旧上升。' },
+      { id:'uncut_crush', predKey:'crushFail', solvable:'参数可解', category:'压溃不足（路径 0）',
+        symptom:'条宽参差、夹生不断，断面发毛',
+        rootCause:'局部接触压力低于材料临界压溃力，刀刃没把面片压透，是下压力不足，不是拖刀方向问题。',
+        knob:'下压力 F', direction:'向上加到临界力以上', amount:'按临界力 F_need 补足，先到 18 N 以上',
+        cost:'压力加大后垫板与刃口磨损加快，节拍不宜再拉高。',
+        overshoot:'F 继续过大同样加速垫板磨损、把面片压塌，需留余量。',
+        why:'局部压力 p = F/(2·r·L)；临界力 F_need = σc·2·r·L，p 须 ≥ σc。' },
+      { id:'width_narrow', predKey:'widthNarrow', solvable:'参数可解', category:'条宽偏窄',
+        symptom:'成品条偏细，条宽均值低于目标',
+        rootCause:'步距按 1:1 对标条宽，没扣除挤压回弹量 Δ_squeeze；条宽不是步距本身。',
+        knob:'步距 pitch', direction:'按「目标条宽 + Δ_squeeze」反推步距', amount:'目标 3.0 mm → pitch ≈ 3.75 mm',
+        cost:'步距加大后单根料更长，出条速度与投料量随之变化。',
+        overshoot:'步距放太宽会出粗条、被食客嫌；太窄则条烂易断。',
+        why:'条宽均值 w = pitch − Δ_squeeze（Δ_squeeze≈0.75 mm）。' },
+      { id:'p1_stick', predKey:'p1', solvable:'参数可解', category:'粘刀带起（P1）',
+        symptom:'有条被刀面带起后悬空扯断，断面带尖角',
+        rootCause:'抬刀高度不足或摩擦偏上界；β 过大打滑、厚片也容易粘刀，属参数可解范围。',
+        knob:'抬刀高度（由 F 换算）/ 倾角 β / 面片厚度', direction:'先降 β 回 18°、减薄面片，再补抬刀', amount:'β 回到 18° 附近，厚度回到 10 mm',
+        cost:'抬刀加高会占用节拍时间，节拍过快时抬刀不充分。',
+        overshoot:'β 过小又会切不透；厚度过薄则面片易破。',
+        why:'抬刀高度 lift = clamp((F−14)/4, 2, 6)；μ 随面团粘性在窗口内浮动。' },
+      { id:'p2_push', predKey:'p2', solvable:'需改机构', category:'拖刀推倒（P2）',
+        symptom:'成条带横向折痕，下锅就断',
+        rootCause:'拖刀方向与条长方向不平行（机构开槽/对位偏差），是机构方向错，拧参数旋钮救不回来。',
+        knob:'机构项：拖刀方向须 ∥ 条长（检修对位 / 开槽）', direction:'旋钮无效，走检修或换代际', amount:'—',
+        cost:'强行靠拖刀行程 drag 掩盖只会加重折痕。',
+        overshoot:'drag 行程 >8 mm 本身也会推倒成条，属同一机构问题的放大。',
+        why:'P2 分量来自方向错位与超程拖刀；参数层不改变刀—条相对方向。' },
+      { id:'p3_impact', predKey:'p3', solvable:'需改机构', category:'落料冲击（P3）',
+        symptom:'落点撞断、条条相缠',
+        rootCause:'送出速度超限或落料方式冲击过大，是送出机构问题，旋钮调不出平稳落料。',
+        knob:'机构项：送出限速 ≤0.8 m/s，必要时改送出/承接方式', direction:'旋钮无效，走检修或换代际', amount:'—',
+        cost:'继续提速只会增加撞断与缠绕。',
+        overshoot:'速度越过抛射上限后会抛甩成条，断得更碎。',
+        why:'P3 分量来自送出超速 v>0.8 与抛射超限；属机构送出链路。' },
+      { id:'cps_fast', predKey:'cpsFast', solvable:'参数可解', category:'节拍过快',
+        symptom:'抬刀不充分、批次瑕疵偏多',
+        rootCause:'节拍顶到当前代际上料/抬刀节奏上限，刀还没抬到位就落下。',
+        knob:'节拍 cps', direction:'向下压到当前代际 cpsMax 以内', amount:'V0 ≤1.0 刀/s，先降一档观察',
+        cost:'降节拍会直接压低日产能，接不完的单流失。',
+        overshoot:'节拍过低则产能不足、翻台变慢。',
+        why:'时产能 = (cps·3600)/每碗根数 × 折减 overhead；抬刀时间随节拍被压缩。' }
+    ],
+    // 旋钮 × 影响矩阵：↑ 增强 / ↓ 减弱 / — 基本无关；耦合写在备注列。
+    matrix: [
+      { knob:'垫板压缩量 δ_pad', break:'窗口内↓，过头↑', width:'压深吃宽 ↓', capacity:'—', note:'与平行度/平面度共同定下界；过头压扁+磨损加快' },
+      { knob:'步距 pitch', break:'—', width:'↑（w=pitch−Δ_squeeze）', capacity:'—', note:'直接决定成品条宽；须按目标宽反推' },
+      { knob:'倾角 β', break:'过大↑打滑粘刀，过小切不透', width:'—', capacity:'—', note:'连带 μ 窗口与粘刀；18° 附近为中值' },
+      { knob:'下压力 F', break:'不足↑夹生，补足↓', width:'压透后离散度↓', capacity:'—', note:'F→抬刀高度 lift；过大加速垫板磨损' },
+      { knob:'拖刀行程 drag', break:'>8 mm ↑ P2 推倒', width:'—', capacity:'—', note:'方向须 ∥ 条长，属机构项，旋钮无效' },
+      { knob:'送出速度 feed', break:'>0.8 m/s ↑ P3 冲击', width:'—', capacity:'—', note:'送出机构链路，超限需检修/换代' },
+      { knob:'节拍 cps', break:'过快↑抬刀不充分', width:'—', capacity:'↑', note:'受代际 cpsMax 约束；降节拍换品相' },
+      { knob:'面片厚度', break:'过厚↑粘刀 P1', width:'—', capacity:'—', note:'厚片粘刀，薄片面片易破' }
+    ]
+  },
+  // ── 动画时间常量（L0 设计假设，J07 登记；不参与数值判定，只影响渲染节奏）──
+  anim: {
+    window: 10,                 // 近景窗口根数（8–12）；远景用条带阵列当进度
+    phases: { contact:180, drag:260, lift:220, return:160 },  // ms：压入/拖刀/抬刀/回位
+    hang: 260,                  // P1 悬空时长（先起后断，区别于 P3 同时断）
+    fall: 300,                  // 扯断/坠落时长 ms
+    ease: 0.35,                 // 缓动系数（设计假设）
+    speed: { '1':1, '4':4, '0':0 },  // 倍率；0 = 关闭（不排帧，直接跳终态）
+    // 近景几何（设计假设）：条块行布局与刀覆盖范围
+    stripTop: 20, rowPitch: 12, stripH: 8,
+    knifeTop: 16, knifeBottom: 146, edgeX0: 60, edgeX1: 180, rootLen: 24
+  }
+};
+
+/* =====================================================================
+ * 2. 纯函数层（不依赖 DOM；J05 §5 公式直译。可整体抽出做 node 断言自测）
+ * ==== PURE-START ====
+ * =================================================================== */
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const round1 = v => Math.round(v*10)/10;
+const round2 = v => Math.round(v*100)/100;
+
+// 可注入种子的伪随机数（mulberry32）：模拟与动画共用同一 RNG，同种子可复现
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// 正态抽样（Box-Muller）；rng 可注入便于测试
+function gauss(rng){
+  rng = rng || Math.random;
+  let u=0, v=0;
+  while(u===0) u=rng();
+  while(v===0) v=rng();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+
+// §5.2 路径 0 切透判据：局部接触压力 p（不用合力）
+function crushJudge(F_N, r_mm, L_mm, sigmaC_MPa){
+  const p = F_N / (2 * r_mm * L_mm);          // N/mm² = MPa
+  return { pressure_MPa: round2(p), ok: p >= sigmaC_MPa };
+}
+// 压溃所需力 F_need = σc·2·r·L
+function crushForceNeed(sigmaC_MPa, r_mm, L_mm){ return sigmaC_MPa*2*r_mm*L_mm; }
+
+// §5.3 几何止裂下界与 δ_pad 诊断
+function padSinkLowerBound(parErr, flatness, thicknessVar){
+  return 2 * (parErr + flatness + thicknessVar/2);
+}
+function padDiagnosis(deltaPad, parErr, flatness, thicknessVar){
+  const lb = padSinkLowerBound(parErr, flatness, thicknessVar);
+  if (deltaPad < lb)  return {verdict:'HALF_UNCUT', note:'半边断半边连着：止裂余量不足（几何/装配）'};
+  if (deltaPad > GAME_DATA.constants.padMax) return {verdict:'FLATTENED', note:'过切压扁：塌软、垫板磨损加快'};
+  return {verdict:'WINDOW_OK', note:'止裂窗口内'};
+}
+
+// §5.4 断条率三分量（互斥独立，禁止合并）
+// P={mu, liftMm, dragMm, feedSpeed, betaDeg, thicknessMm}
+// M={wrongAlign, throwMode}  D={stickiness}
+function breakByPath(P, M, D){
+  const C = GAME_DATA.constants;
+  const muEff = clamp(P.mu + D.stickiness*0.1, 0.2, 0.7);
+  // P1 参数：抬刀不足 / 摩擦超上界；β 过大打滑、厚片粘刀（§3 映射，L0 小系数）
+  const betaOver1 = Math.max(0, P.betaDeg-18)/7;
+  const thickOver = Math.max(0, P.thicknessMm-10)/2;
+  let p1 = 0.10*Math.max(0, muEff-C.muMax)/0.2
+         + 0.15*Math.max(0, 2-P.liftMm)/2
+         + 0.08*betaOver1 + 0.05*thickOver;
+  // P2 机构：方向错位 / drag 超 8；β 过大掀动成条
+  const dragOver = Math.max(0, P.dragMm-8)/5;
+  const betaOver2 = Math.max(0, P.betaDeg-18)/7;
+  let p2 = (M.wrongAlign ? 0.45 : 0) + 0.30*dragOver + 0.06*betaOver2;
+  // P3 机构：送出超速 / 抛射超限
+  const vOver = Math.max(0, P.feedSpeed-C.vFeedMax)/0.5;
+  let p3 = 0.35*vOver + (M.throwMode && P.feedSpeed > C.vMax ? 0.30 : 0);
+  p1 = clamp(p1,0,0.6); p2 = clamp(p2,0,0.6); p3 = clamp(p3,0,0.6);
+  return { p1:round2(p1), p2:round2(p2), p3:round2(p3),
+           total: round2(clamp(p1+p2+p3,0,0.95)) };
+}
+
+// §5.5 条宽：均值 = pitch − Δ_squeeze，加正态抖动
+function stripWidthMean(pitchMm, deltaSqueeze){ return round2(pitchMm - deltaSqueeze); }
+// 仅用于断言自测；规则路径在 cutBatch 内联抽样（保留本函数供测试与回填复用）
+function stripWidth(pitchMm, deltaSqueeze, rng){
+  const mean = stripWidthMean(pitchMm, deltaSqueeze);
+  return clamp(round2(mean + gauss(rng)*GAME_DATA.constants.widthSd), 0.5, 6.0);
+}
+function batchWidth(ws){
+  if(!ws.length) return {mean:0, sd:0, min:0, max:0};
+  const mean = ws.reduce((a,b)=>a+b,0)/ws.length;
+  const sd = Math.sqrt(ws.reduce((a,b)=>a+(b-mean)*(b-mean),0)/ws.length);
+  return { mean:round2(mean), sd:round2(sd), min:Math.min(...ws), max:Math.max(...ws) };
+}
+
+// ── 动画纯函数：由本次抽样条列生成每根条的帧时间线（不碰 DOM，可 node 断言）──
+// 输入 sample: [{type, width}]；输出 {totalMs, strips:[{idx,type,width,phases,keyframes,end}]}
+function buildCutFrames(sample){
+  const A = GAME_DATA.anim, P = A.phases;
+  const t0 = 0, t1 = P.contact, t2 = t1 + P.drag, t3 = t2 + P.lift, t4 = t3 + P.return;
+  let totalMs = t4;   // 上界取「回位结束」与「所有条末帧」的最大值，P1 悬空/坠落段必须播完
+  const strips = sample.map((s, idx)=>{
+    const type = s.type, width = s.width;
+    const kf = [
+      {t:t0, x:0, y:0, rot:0, opacity:1},
+      {t:t1, x:0, y:2, rot:0, opacity:1},          // 压入：刃口接触→压溃下沉
+      {t:t2, x:1, y:2, rot:0, opacity:1},          // 拖刀：缝从一端往前跑
+    ];
+    let end = {x:0, y:2, rot:0, opacity:1};
+    let breakAt = null;                    // P3：落料撞击时刻；此前完整一截，此后分两截
+    if(type==='P1'){                       // 黏连：抬刀段随刀升起→悬空→随后自重扯断落下（先起后断）
+      kf.push({t:t3, x:0, y:-14, rot:-4, opacity:1});            // [t2,t3] 由 y=2 连续升到 -14
+      kf.push({t:t3 + A.hang, x:0, y:-14, rot:-4, opacity:1});  // 悬空保持
+      kf.push({t:t3 + A.hang + A.fall, x:2, y:6, rot:6, opacity:0.85}); // 自重扯断落下
+      end = {x:2, y:6, rot:6, opacity:0.85};
+      totalMs = Math.max(totalMs, t3 + A.hang + A.fall);
+    } else if(type==='P2'){                // 推倒：拖刀段内被横向推弯、压折痕，抬刀后保持
+      kf[2] = {t:t2, x:4, y:1, rot:8, opacity:1};              // 覆盖拖刀帧：[t1,t2] rot 由 0 渐变到 8
+      kf.push({t:t3, x:4, y:1, rot:8, opacity:1});
+      end = {x:4, y:1, rot:8, opacity:1};
+    } else if(type==='P3'){                // 冲击：落料撞击后崩成两截（断点在落料，非带起）
+      breakAt = t3;                         // 抬刀结束=落料时刻；此前整条完整，回位段才错开
+      kf.push({t:t3, x:0, y:2, rot:0, opacity:1});
+      kf.push({t:t4, x:3, y:4, rot:5, opacity:1});
+      end = {x:3, y:4, rot:5, opacity:1};
+    } else if(type==='HALF'){              // 路径 0：根还连板、主体被吊起 -8 吊着不掉
+      kf.push({t:t3, x:0, y:-8, rot:0, opacity:1});
+      end = {x:0, y:-8, rot:0, opacity:1};
+    } else if(type==='UNCUT'){             // 夹生不断：压不透、条宽参差（毛糙边，渲染层区分）
+      end = {x:0, y:2, rot:0, opacity:1};
+    } else {                               // GOOD：压入下沉后一直保持，刀起条不动
+      kf.push({t:t3, x:0, y:2, rot:0, opacity:1});
+    }
+    return { idx, type, width, breakAt,
+      phases:{ contact:[t0,t1], drag:[t1,t2], lift:[t2,t3], return:[t3,t4] },
+      keyframes:kf, end };
+  });
+  return { totalMs, strips };
+}
+// 关键帧线性插值：按时刻 t 取位姿（x/y/rot/opacity）
+function poseAt(kf, t){
+  if(t <= kf[0].t) return {x:kf[0].x, y:kf[0].y, rot:kf[0].rot, opacity:kf[0].opacity};
+  for(let i=1;i<kf.length;i++){
+    if(t <= kf[i].t){
+      const a=kf[i-1], b=kf[i], k=(t-a.t)/((b.t-a.t)||1);
+      return { x:a.x+(b.x-a.x)*k, y:a.y+(b.y-a.y)*k, rot:a.rot+(b.rot-a.rot)*k,
+               opacity:a.opacity+(b.opacity-a.opacity)*k };
+    }
+  }
+  const last=kf[kf.length-1];
+  return {x:last.x, y:last.y, rot:last.rot, opacity:last.opacity};
+}
+
+// §5.6 侧向力与局部应力判据 —— 公式库预留，当前玩法未启用（P1 倾角/撕裂判定再接线）
+function tangentialForce(mu, N_N, betaDeg){
+  const beta = betaDeg*Math.PI/180;
+  return mu*N_N + N_N*Math.tan(beta);
+}
+function tearLocalOK(p_MPa, betaDeg, sigmaT){
+  return p_MPa*Math.tan(betaDeg*Math.PI/180) >= sigmaT;
+}
+
+// §5.7 抛射速度上限 —— 公式库预留，当前玩法未启用（原型一律送出，不抛射）
+function vMaxThrow(sectionA_mm2, sigmaT_MPa, rho, lenMm, armR_m){
+  const Fmax = sigmaT_MPa*sectionA_mm2;
+  const m = rho*(sectionA_mm2*lenMm)*1e-9;
+  return Math.sqrt((Fmax/m)*armR_m);
+}
+
+// §5.8 产能 bowls/h（非剁折减 overhead 读 equipment 数据层，不另维护硬编码表）
+function equipmentByLevel(machineLevel){
+  return GAME_DATA.equipment.find(e=>e.id===machineLevel) || GAME_DATA.equipment[0];
+}
+function bowlsPerHour(cps, machineLevel){
+  const eq = equipmentByLevel(machineLevel);
+  const theoretical = (cps*3600)/GAME_DATA.constants.stripPerBowl;
+  return round1(theoretical*eq.overhead);
+}
+// 日产能 = 时产能 × 营业时长；当日可出餐碗数 = min(顾客需求, 日产能)
+function dailyCapacity(cps, machineLevel){
+  const eq = equipmentByLevel(machineLevel);
+  return Math.round(bowlsPerHour(cps, machineLevel) * eq.hoursOpen);
+}
+
+// §5.9 口碑—客流回路
+function demandMul(rep){ return 0.8 + (rep/100)*0.4; }
+function repDeltaFromQc(qc){
+  if(qc.breakRate <= 0.08 && qc.widthSd <= 0.4) return +2;
+  if(qc.breakRate <= 0.18) return 0;
+  return -4;
+}
+// ==== PURE-END ====
+/* =================================================================== */
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+// 预留随机工具（当前规则路径未调用，保留供后续抽样/演示复用）
+const rnd = n => Math.floor(Math.random()*n);
+const pick = arr => arr[rnd(arr.length)];
+const nowTs = () => new Date().toISOString();
+
+/* =====================================================================
+ * 3. 全局状态 S（唯一权威源；原型本地态，刷新即重开，无 localStorage）
+ * =================================================================== */
+function freshDay(){
+  return { planned:0, capacity:0, served:0, lost:0, revenue:0, rawCost:0, rent:0, salary:0,
+           depreciation:0, net:0, batch:null, orderSeq:0, batchSeq:0, done:false, _repApplied:false };
+}
+const S = {
+  day: 1, cash: GAME_DATA.economy.startCash, rep: GAME_DATA.economy.repStart,
+  cumProfit: 0, lossStreak: 0,
+  equipIdx: 0, equipment: {price: GAME_DATA.equipment[0].price, purchaseDay:1},
+  staff: 1, pricePerBowl: GAME_DATA.economy.priceDefault, hike:false,
+  machine: {wrongAlign:false, throwMode:false},
+  // 旋钮初值从 calibration 派生（单一来源）；其余为 L0 默认档位
+  params: {dough:'std', deltaPad:GAME_DATA.calibration.deltaPad, pitch:3.5, thickness:10, beta:18,
+           drag:5, F:33, cps:GAME_DATA.equipment[0].cpsMax, feedSpeed:0.5},
+  d: freshDay(), lastNet: 0, seq: 1, over: false,
+  diagLevel: 1,  // 诊断层级：1 现象 / 2 根因 / 3 怎么调（默认只给现象，不直接摆旋钮方向）
+  seed: 20261202, rng: mulberry32(20261202),   // 种子 RNG：模拟与动画共用，同种子可复现
+  animSpeed: 4,  // 动画档：4 = 4x（默认）/ 1 = 1x / 0 = 关闭（不排帧，直接跳终态）
+  anim: { raf:null, frames:null, startTs:0, progress:0 }
+};
+
+/* ---------- 存证日志（只读投影；一条 = 一次状态跃迁） ---------- */
+function log(kind, text){
+  const box = $('log');
+  const id = 'BIZ-' + String(S.seq++).padStart(4,'0');
+  const cls = (kind==='SETTLE') ? (text.indexOf('FAIL')>=0||text.indexOf('PARTIAL')>=0?'bad':'ok')
+            : ((kind==='GAME_OVER') || (kind==='QC_RESULT' && text.indexOf('REJECT')>=0)) ? 'bad'
+            : (kind==='CLOSE_DAY') ? 'acc' : 'ok';
+  const line = document.createElement('div');
+  line.innerHTML = '<span class="t">['+id+']</span> <span class="'+cls+'">'+kind+'</span> '
+                 + text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* =====================================================================
+ * 4. 模拟：面团档位 / 批次抽样质检
+ * =================================================================== */
+function recipe(){ return GAME_DATA.recipes.find(r=>r.id===S.params.dough); }
+
+// 由当前旋钮推导纯函数入参
+function deriveInputs(){
+  const P = {
+    mu: GAME_DATA.calibration.mu,
+    liftMm: clamp((S.params.F-14)/4, 2, 6),       // F 不足 → 抬刀不足
+    dragMm: S.params.drag, feedSpeed: S.params.feedSpeed,
+    betaDeg: S.params.beta, thicknessMm: S.params.thickness
+  };
+  const M = {wrongAlign: S.machine.wrongAlign, throwMode: S.machine.throwMode};
+  const D = {stickiness: recipe().stickiness};
+  return {P, M, D};
+}
+
+// §5.2 压溃判据接线：局部接触压力 p = F/(2rL)，对照临界力 F_need
+function crushCheck(){
+  const C = GAME_DATA.constants, K = GAME_DATA.calibration;
+  const res = crushJudge(S.params.F, C.r, C.L, K.sigmaC);
+  res.forceNeed = round1(crushForceNeed(K.sigmaC, C.r, C.L));
+  return res;
+}
+
+// 实时预览（估算，不抽样落库）
+function preview(){
+  const {P, M, D} = deriveInputs();
+  const br = breakByPath(P, M, D);
+  const K = GAME_DATA.calibration;
+  const wMean = stripWidthMean(S.params.pitch, K.deltaSqueeze);
+  const diag = padDiagnosis(S.params.deltaPad, GAME_DATA.constants.parErr,
+    GAME_DATA.constants.flatness, GAME_DATA.constants.thicknessVar);
+  const eq = equipmentByLevel(GAME_DATA.equipment[S.equipIdx].id);
+  const cap = bowlsPerHour(S.params.cps, EID());
+  const capDay = dailyCapacity(S.params.cps, EID());
+  const crush = crushCheck();
+  return {br, wMean, wSd: GAME_DATA.constants.widthSd, diag, cap, capDay, crush,
+          hoursOpen: eq.hoursOpen};
+}
+function EID(){ return GAME_DATA.equipment[S.equipIdx].id; }
+
+/* ── 诊断层：由当前参数 + 最近一批结果算出成因清单，按贡献排序（主因在前）── */
+// 判据按 predKey 映射；文案/旋钮/方向/代价/过头/公式全部在 GAME_DATA.diagnostics 数据行里。
+const DIAG_PRED = {
+  halfUncut: ctx => ctx.diag.verdict === 'HALF_UNCUT',
+  flattened: ctx => ctx.diag.verdict === 'FLATTENED',
+  crushFail: ctx => !ctx.crush.ok,
+  widthNarrow: ctx => ctx.wMean < 2.6,
+  p1: ctx => ctx.br.p1 > 0.02,
+  p2: ctx => ctx.br.p2 > 0.02,
+  p3: ctx => ctx.br.p3 > 0.02,
+  cpsFast: () => false   // 预留：P1 接入抬刀充分性判据后再启用（默认档位不误报）
+};
+function diagWeight(sym, ctx){
+  switch(sym.predKey){
+    case 'p1': return ctx.br.p1;
+    case 'p2': return ctx.br.p2;
+    case 'p3': return ctx.br.p3;
+    case 'halfUncut': return 0.9;
+    case 'flattened': return 0.85;
+    case 'crushFail': return 0.85;
+    case 'widthNarrow': return 0.6;
+    case 'cpsFast': return 0.5;
+    default: return 0.3;
+  }
+}
+function assessDiagnostics(pv){
+  const ctx = { br:pv.br, wMean:pv.wMean, diag:pv.diag, crush:pv.crush, params:S.params };
+  const findings = GAME_DATA.diagnostics.symptoms
+    .filter(s => DIAG_PRED[s.predKey](ctx))
+    .map(s => ({ sym:s, weight:round2(diagWeight(s, ctx)) }))
+    .sort((a,b) => b.weight - a.weight);
+  findings.forEach((f,i) => { f.role = (i===0 && f.weight>=0.5) ? '主要成因' : '次要成因'; });
+  return findings;
+}
+
+// 一批剁面：抽样 N 根，按概率归类缺陷并测条宽
+function cutBatch(){
+  const C = GAME_DATA.constants, K = GAME_DATA.calibration;
+  const {P, M, D} = deriveInputs();
+  const br = breakByPath(P, M, D);
+  const diag = padDiagnosis(S.params.deltaPad, C.parErr, C.flatness, C.thicknessVar);
+  const crush = crushCheck();
+  const widths = [], defects = [];
+  const rng = S.rng;                              // 与动画共用的种子 RNG（可复现）
+  const sdScale = crush.ok ? 1 : 1.6;             // 压不透 → 条宽参差
+  for(let i=0;i<C.sampleN;i++){
+    let defect = 'GOOD';
+    if(diag.verdict === 'HALF_UNCUT'){
+      defect = 'HALF';                            // 路径 0：半边连，单列
+    } else if(!crush.ok && rng() < 0.6){
+      defect = 'UNCUT';                           // 压溃判据不达标：夹生不断
+    } else {
+      const roll = rng();
+      if(roll < br.p1) defect = 'P1';
+      else if(roll < br.p1+br.p2) defect = 'P2';
+      else if(roll < br.p1+br.p2+br.p3) defect = 'P3';
+    }
+    defects.push(defect);
+    widths.push(clamp(round2(stripWidthMean(S.params.pitch, K.deltaSqueeze) + gauss(rng)*C.widthSd*sdScale), 0.5, 6.0));
+  }
+  const w = batchWidth(widths);
+  const uncutRatio = defects.filter(d=>d==='UNCUT').length/C.sampleN;
+  const breakRate = round2(clamp(br.total + uncutRatio, 0, 0.95));
+  let verdict = 'GOOD';
+  if(diag.verdict==='HALF_UNCUT') verdict = 'HALF_UNCUT';
+  else if(!crush.ok) verdict = 'REJECT';
+  else if(diag.verdict==='FLATTENED') verdict = 'FLATTENED';
+  else if(breakRate>0.18 || w.sd>0.5 || Math.abs(w.mean-stripWidthMean(S.params.pitch,K.deltaSqueeze))>0.5) verdict='REJECT';
+  else if(breakRate>0.08 || w.sd>0.4) verdict='PARTIAL';
+
+  S.d.batchSeq++;   // 批次号按批次数递增（不复用出餐序号），保证同一 batchId 只对应一个结果
+  const batch = {
+    batchId: 'B-'+String(S.day).padStart(2,'0')+'-'+String(S.d.batchSeq).padStart(3,'0'),
+    defects, widths, break_:br, width:w, verdict, diag, crush,
+    breakRate, cps: S.params.cps,
+    quality:{breakRate, widthMean:w.mean, widthSd:w.sd}
+  };
+  S.d.batch = batch;
+  S.d.capacity = dailyCapacity(S.params.cps, EID());
+  log('CUT_BATCH', 'batchId='+batch.batchId+' cuts='+Math.round(C.stripPerBowl*S.d.planned)
+    +' strips='+C.sampleN+'(抽样) break{p1='+br.p1+',p2='+br.p2+',p3='+br.p3+',total='+br.total+'}'
+    +' crush{p='+crush.pressure_MPa+'MPa,ok='+crush.ok+',Fneed='+crush.forceNeed+'N}'
+    +' widthMean='+w.mean+' widthSd='+w.sd);
+  log('QC_RESULT', 'batchId='+batch.batchId+' verdict='+verdict+' note="'+diag.note+'"');
+  return batch;
+}
+
+/* =====================================================================
+ * 5. 结算接缝 settleOrder（唯一「出餐 → 进账 + 口碑」入口）
+ * ---------------------------------------------------------------------
+ * 【将来替换为服务端 HTTP 调用的契约（J05 §9）】
+ * 原型内直接改本地 S.cash / S.rep；接 bizflow-server 时只改本函数内部：
+ *  - 申请体携带：biz_flow_id（业务流程标识）；幂等键 orderId+batchId
+ *    （重复提交不重复入账，双层幂等）；状态跃迁事件列表（ORDER_SERVED /
+ *     QC_RESULT / SETTLE）；质检摘要（断条三分量、条宽均值/离散度）；
+ *    事件发生时间戳与申请时间戳。
+ *  - 金额与方向由服务端核定，客户端不自带金额（K03 红线）；原型这里的
+ *    单价折减仅为本地展示口径，不构成真实记账。
+ *  - 失败兜底：未确认结算挂内存待发队列，网络恢复按幂等键重放；对账以
+ *    服务端快照为准，客户端余额仅作展示。顾客全为 NPC，收款是系统产出；
+ *    接真人食客必须改双边原子记账，方向错即印钞。
+ * 日结固定成本（租金/工资/折旧）不在本函数内，集中在 closeDay() 扣除。
+ * =================================================================== */
+function settleOrder(order){
+  const B = GAME_DATA.economy;
+  // 品相对出餐折减（本地展示口径；服务端核定后以此为准的是服务端金额）
+  const factor = order.verdict==='GOOD' ? 1.0
+               : order.verdict==='PARTIAL' ? 0.8
+               : order.verdict==='FLATTENED' ? 0.8
+               : order.verdict==='HALF_UNCUT' ? 0.7 : 0.5;
+  const amount = Math.round(order.bowls * order.pricePerBowl * factor);
+  const rawCost = Math.round(order.bowls * order.rawCostPerBowl);
+
+  S.cash += amount;                 // 收入（系统产出，NPC 单）
+  S.d.revenue += amount;
+  S.cash -= rawCost;                // 原料（随单可变成本，系统销毁出口）
+  S.d.rawCost += rawCost;
+
+  // 口碑按批次（一次质检）计一次，不按每碗重复叠加；仍只经本函数写入
+  let repDelta = 0;
+  if(!S.d._repApplied){
+    if(order.verdict==='FAIL' || order.verdict==='REJECT') repDelta = -4;
+    else if(order.verdict==='PARTIAL' || order.verdict==='HALF_UNCUT' || order.verdict==='FLATTENED') repDelta = -1;
+    else repDelta = repDeltaFromQc(order.quality);
+    S.d._repApplied = true;
+  }
+  S.rep = clamp(S.rep + repDelta, 0, 100);
+
+  const result = {
+    orderId: order.orderId, result: factor===1?'OK':(factor>=0.7?'PARTIAL':'FAIL'),
+    amount, repDelta, costBreakdown:{rawCost}, balance: S.cash, settledAt: nowTs()
+  };
+  log('SETTLE', 'orderId='+order.orderId+' result='+result.result+' amount=+'+amount
+    +' rawCost='+rawCost+' repDelta='+(repDelta>=0?'+':'')+repDelta
+    +' quality{break='+order.quality.breakRate+',w='+order.quality.widthMean+',sd='+order.quality.widthSd+'}');
+  return result;
+}
+
+/* ---------- 出餐 ---------- */
+function serveNext(){
+  if(S.over || S.d.done) return;
+  if(!S.d.batch){ alert('先剁一批再出餐'); return; }
+  const serveLimit = Math.min(S.d.planned, S.d.capacity);   // 产能约束：接不完的单流失
+  if(S.d.served >= serveLimit) return;
+  const b = S.d.batch;
+  const orderId = 'OD-'+String(S.day).padStart(2,'0')+'-'+String(++S.d.orderSeq).padStart(3,'0');
+  const order = {
+    orderId, batchId: b.batchId, bowls:1,
+    quality: b.quality, verdict: b.verdict,
+    pricePerBowl: S.pricePerBowl, rawCostPerBowl: recipe().rawCost,
+    machineLevel: GAME_DATA.equipment[S.equipIdx].id, ts: nowTs()
+  };
+  const r = settleOrder(order);
+  S.d.served++;
+  log('ORDER_SERVED', 'orderId='+orderId+' bowls=1 quality{breakRate='+b.quality.breakRate
+    +',widthMean='+b.quality.widthMean+',widthSd='+b.quality.widthSd+'} waitSec='+Math.round(20+S.rng()*30));
+  S.d.lastResult = r;
+  render();
+}
+
+/* ---------- 日结（固定成本集中在此；J05 §6.1） ---------- */
+function closeDay(){
+  if(S.over) return;
+  const B = GAME_DATA.economy, E = GAME_DATA.equipment[S.equipIdx];
+  // 固定成本（销毁出口）：租金 / 人工 / 折旧，集中在此，不走 settleOrder
+  S.d.rent = B.rent[E.id];
+  S.d.salary = S.staff * B.wage;
+  const age = S.day - S.equipment.purchaseDay;
+  S.d.depreciation = age < B.depreciableDays
+    ? Math.round(S.equipment.price / B.depreciableDays) : 0;
+  const fixed = S.d.rent + S.d.salary + S.d.depreciation;
+  S.cash -= fixed;
+  S.d.net = S.d.revenue - S.d.rawCost - fixed;
+  S.lastNet = S.d.net;
+  S.cumProfit += S.d.net;
+  S.lossStreak = S.d.net < 0 ? S.lossStreak+1 : 0;
+
+  log('CLOSE_DAY', 'day='+S.day+' revenue='+S.d.revenue+' rawCost='+S.d.rawCost
+    +' rent='+S.d.rent+' salary='+S.d.salary+' depreciation='+S.d.depreciation
+    +' net='+S.d.net+' cash='+S.cash+' lossStreak='+S.lossStreak+' rep='+S.rep);
+
+  if(S.cash < 0) return gameOver('insolvency');
+  if(S.lossStreak >= B.lossStreakLimit) return gameOver('lossStreak3');
+
+  // P0：机构错位（wrongAlign）不由随机磨损自动触发；P2 由 drag>8 旋钮演示。
+  // 标志位与检修入口保留，P1 接入整机疲劳状态机后再置位。
+
+  S.day++;
+  S.d = freshDay();
+  openDay();
+  render();
+}
+
+function gameOver(reason){
+  S.over = true;
+  log('GAME_OVER', 'reason='+reason+' cash='+S.cash+' day='+S.day);
+  alert('破产了：'+(reason==='insolvency'?'现金转负':'连续 3 天日净利 < 0')+'。点击「重开一局」再来。');
+}
+
+/* ---------- 开店：预估客流（J05 §10 节奏分档） ---------- */
+// 价格→客流因子：每高于参考价 1 元按 priceElasticity 压客流（由 +10% 价 → −15% 客流推得）
+function priceFactor(){
+  const B = GAME_DATA.economy;
+  return clamp(1 - B.priceElasticity*(S.pricePerBowl - B.priceRef), 0.45, 1.1);
+}
+function priceFactorText(){ return round2(priceFactor()); }
+
+function openDay(){
+  const B = GAME_DATA.economy;
+  const stage = S.day<=5 ? 'early' : S.day<=14 ? 'mid' : 'late';
+  const base = GAME_DATA.orders.baseBowls[stage];
+  // 涨价动作只改单价，需求折减由本公式一次性给出，不叠乘第二道客流系数。
+  let planned = Math.round(base * demandMul(S.rep) * priceFactor() * (0.9+S.rng()*0.2));
+  planned = Math.max(3, planned);
+  S.d.planned = planned;
+  S.d.capacity = dailyCapacity(S.params.cps, EID());
+  S.d.lost = Math.max(0, planned - S.d.capacity);   // 产能流失碗数：接不完的单
+  log('OPEN_DAY', 'day='+S.day+' rep='+S.rep+' cash='+S.cash+' demandPlanned='+planned
+    +' capacity='+S.d.capacity+' lost='+S.d.lost+' machineLevel='+EID());
+  log('DOUGH_READY', 'batchId=pre doughSoftness='+recipe().name+' thicknessMm='+S.params.thickness
+    +' thicknessVarMm='+GAME_DATA.constants.thicknessVar+' flourCost='+recipe().rawCost+'/碗');
+}
+
+/* ---------- 资本动作（设备购置 / 残值 / 雇工；非顾客收入，集中在此） ---------- */
+function upgradeTarget(){
+  if(S.equipIdx >= GAME_DATA.equipment.length-1) return null;
+  return GAME_DATA.equipment[S.equipIdx+1];
+}
+function upgradeMachine(){
+  const next = upgradeTarget();
+  if(!next) return;
+  const B = GAME_DATA.economy;
+  const old = GAME_DATA.equipment[S.equipIdx];
+  const residual = Math.round(S.equipment.price * old.residualRate);
+  const netCost = next.price - residual;
+  // 安全缓冲：购机后还要能覆盖新一代一日固定成本（租金+工资+折旧），另留一笔检修预留，
+  // 兜住「同日先检修再换机」的合法点击序列，任何序列都不把现金压负。
+  const newFixed = B.rent[next.id] + B.wage + Math.round(next.price/B.depreciableDays);
+  const need = netCost + newFixed + B.repairCost;
+  if(S.cash < need){ alert('资金不足：换机需净支出 ' + netCost + ' 元，并留 ' + newFixed + ' 元一日缓冲 + ' + B.repairCost + ' 元检修预留（旧机残值 ' + residual + '）'); return; }
+  S.cash += residual;          // 残值回流（卖旧机，无玩家间交易）
+  S.cash -= next.price;
+  log('UPGRADE', 'fromLevel='+old.id+' toLevel='+next.id+' price='+next.price
+    +' residualTrade='+residual+' staffDelta=0');
+  S.equipIdx++;
+  S.equipment = {price: next.price, purchaseDay: S.day};
+  S.machine.wrongAlign = false; // 新机构复位
+  if(S.staff > next.staffMax) S.staff = next.staffMax;
+  render();
+}
+function repairMachine(){
+  // P0 机构错位不由随机磨损自动置位；无故障时拒绝扣钱，避免凭空烧现金。
+  if(!S.machine.wrongAlign){ alert('当前无机构故障；机构错位待 P1 接入整机疲劳状态机（P0 可用拖刀超程演示 P2）。'); return; }
+  if(S.equipIdx === 0){ alert('V0 桌面台无机构检修项'); return; }
+  const cost = GAME_DATA.economy.repairCost;
+  if(S.cash < cost){ alert('资金不足，检修需 ' + cost + ' 元'); return; }
+  S.cash -= cost;
+  S.machine.wrongAlign = false;
+  log('UPGRADE', 'repair=机构校正 price='+cost+' residualTrade=0 staffDelta=0');
+  render();
+}
+function hireStaff(){
+  const E = GAME_DATA.equipment[S.equipIdx];
+  if(S.staff >= E.staffMax){ alert('当前代际雇工已到上限'); return; }
+  S.staff++;
+  log('UPGRADE', 'staffDelta=+1 wage='+GAME_DATA.economy.wage+'/日');
+  render();
+}
+
+/* ---------- 三种补救 ---------- */
+function leanMode(){
+  S.params.dough = 'hard';
+  const r = GAME_DATA.recipes.find(x=>x.id==='hard');
+  S.params.pitch = r.pitch; S.params.drag = r.drag; S.params.beta = r.beta;
+  S.params.cps = 1.0;
+  syncControls();
+  log('MACHINE_TUNED', 'recipeId=hard remedy=LEAN params{cps=1.0,pitch='+r.pitch+',drag='+r.drag+',beta='+r.beta+'}');
+  render();
+}
+function togglePrice(){
+  const B = GAME_DATA.economy;
+  if(!S.hike){
+    S.pricePerBowl = Math.round(S.pricePerBowl * B.hikePriceMul);
+    S.hike = true;
+  } else {
+    S.pricePerBowl = B.priceDefault;
+    S.hike = false;
+  }
+  $('kPrice').value = S.pricePerBowl;
+  log('MACHINE_TUNED', 'remedy='+(S.hike?'PRICE_UP':'PRICE_BACK')+' price='+S.pricePerBowl+' demandFactor='+priceFactorText());
+  render();
+}
+
+/* =====================================================================
+ * 6. 渲染
+ * =================================================================== */
+function defectColor(d){
+  return {GOOD:'#e8d9a8', P1:'#c98a5e', P2:'#b5654a', P3:'#8a7a5a', HALF:'#d9c48a', UNCUT:'#9c8f7a'}[d];
+}
+function drawStripSvg(batch){
+  const svg = $('stripSvg');
+  let html = '';
+  const cols = 9, w = 52, h = 12, gapX = 8, gapY = 16;
+  const items = batch ? batch.defects : [];
+  if(!items.length){
+    html = '<text x="10" y="80" fill="#7a6547" font-size="12">尚未剁面 — 调机后点「剁这一批」，此处按缺陷类型着色展示抽样条带。</text>';
+  }
+  const cut = Math.round((S.anim.progress||0) * items.length);   // 已剁到第几根（按动画进度）
+  items.forEach((d,i)=>{
+    const x = 10 + (i%cols)*(w+gapX), y = 14 + Math.floor(i/cols)*(h+gapY);
+    const col = defectColor(d);
+    const done = i < cut;
+    const stroke = done ? ' stroke="#5e2a20" stroke-width="1.5"' : '';
+    if(d==='HALF'){
+      html += '<rect x="'+x+'" y="'+y+'" width="'+(w/2)+'" height="'+h+'" fill="#b5654a" rx="2"'+stroke+'/>'
+            + '<rect x="'+(x+w/2)+'" y="'+y+'" width="'+(w/2)+'" height="'+h+'" fill="#d9c48a" rx="2" stroke="#a97c50" stroke-dasharray="3,2"'+stroke+'/>';
+    } else {
+      html += '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+col+'" rx="2"'+stroke+'/>'
+            + (d==='P1'?'<path d="M'+(x+w-6)+' '+y+' l6 6 l-6 6 z" fill="#8c3b2e"/>':'')
+            + (d==='P2'?'<line x1="'+(x+w/2)+'" y1="'+y+'" x2="'+(x+w/2)+'" y2="'+(y+h)+'" stroke="#5e2a20" stroke-width="2"/>':'')
+            + (d==='P3'?'<circle cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" r="3" fill="#5e4a2a"/>':'');
+    }
+  });
+  // 图例
+  const lx = 10, ly = 138;
+  const legend = [['GOOD','完好'],['P1','P1 拖尖'],['P2','P2 折痕'],['P3','P3 撞断'],['HALF','路径0 半边连'],['UNCUT','压不透夹生']];
+  legend.forEach((lg,i)=>{
+    html += '<rect x="'+(lx+i*92)+'" y="'+ly+'" width="10" height="10" fill="'+defectColor(lg[0])+'" rx="2"/>'
+          + '<text x="'+(lx+i*92+14)+'" y="'+(ly+9)+'" fill="#3d2f1d" font-size="10">'+lg[1]+'</text>';
+  });
+  svg.innerHTML = html;
+}
+
+/* ── 动画渲染层：只按 buildCutFrames 的时间线画，不重新抽样、不改任何数值 ── */
+function rafLoop(cb){
+  const w = globalThis.window || globalThis;
+  if(w.requestAnimationFrame) return w.requestAnimationFrame(cb);
+  const t = setTimeout(()=>cb(Date.now()),16);   // 无头/降级兜底：16ms 步进
+  if(t.unref) t.unref();                          // 兜底定时器不挂住无头进程
+  return t;
+}
+// 由当前批次抽样构造动画样本（与右侧数字同一份 defects/width）
+function animationSample(){
+  return S.d.batch ? S.d.batch.defects.map((d,i)=>({type:d, width:S.d.batch.width.mean})) : [];
+}
+function playCut(){
+  if(!S.d.batch){ renderFrame(0); return; }
+  S.anim.frames = buildCutFrames(animationSample());
+  if(S.animSpeed===0){ renderFrame(S.anim.frames.totalMs); return; }   // 关闭：直接跳终态，不排帧
+  if(S.anim.raf){ clearTimeout(S.anim.raf); S.anim.raf=null; }
+  S.anim.startTs = null;
+  const loop = (ts)=>{
+    if(S.anim.startTs===null) S.anim.startTs = ts;
+    const el = (ts - S.anim.startTs) * GAME_DATA.anim.speed[S.animSpeed];
+    renderFrame(el);
+    if(el < S.anim.frames.totalMs){ S.anim.raf = rafLoop(loop); }
+    else { S.anim.raf = null; renderFrame(S.anim.frames.totalMs); }
+  };
+  S.anim.raf = rafLoop(loop);
+}
+// 当前阶段名（随 t 切换，玩家可数出四段）
+function phaseName(t){
+  const P = GAME_DATA.anim.phases;
+  const t1 = P.contact, t2 = t1 + P.drag, t3 = t2 + P.lift;
+  if(t < t1) return '压入';
+  if(t < t2) return '拖刀';
+  if(t < t3) return '抬刀';
+  return '回位';
+}
+// 刀位姿：压入下降贴合条面 / 拖刀横移剖缝 / 抬刀升起 / 回位退出
+// 坐标基准：刃口接触点落在第一条条面 y=stripTop(20)；刃线纵向覆盖整个条块
+function knifePose(t){
+  const A = GAME_DATA.anim, P = A.phases;
+  const t1 = P.contact, t2 = t1 + P.drag, t3 = t2 + P.lift, t4 = t3 + P.return;
+  const top = A.stripTop;
+  let edgeX = A.edgeX0, tipY = top, lift = 0;
+  if(t < t1){ const k = t/t1; tipY = 4 + (top-4)*k; }
+  else if(t < t2){ const k = (t-t1)/(t2-t1); edgeX = A.edgeX0 + (A.edgeX1-A.edgeX0)*k; tipY = top; }
+  else if(t < t3){ const k = (t-t2)/(t3-t2); lift = 18*k; tipY = top - lift; edgeX = A.edgeX1; }
+  else { const k = (t-t3)/(t4-t3); lift = 18 + 10*k; tipY = top - lift; edgeX = A.edgeX1; }  // 回位：继续抬离面块，刃口不贴面横刮
+  return {edgeX, tipY, lift, top};
+}
+function renderFrame(t){
+  const svg = $('animSvg');
+  if(!svg) return;
+  if(!S.anim.frames){
+    svg.innerHTML = '<text x="10" y="80" fill="#7a6547" font-size="12">尚未剁面 — 调机后点「剁这一批」，近景逐条演示切刀结局。</text>';
+    return;
+  }
+  const A = GAME_DATA.anim, fr = S.anim.frames;
+  S.anim.progress = fr.totalMs ? clamp(t/fr.totalMs, 0, 1) : 0;
+  drawStripSvg(S.d && S.d.batch);   // 同步远景「已剁到第几根」推进标记
+  const win = fr.strips.slice(0, A.window);
+  let h = '<text x="10" y="14" fill="#6b4f35" font-size="12" font-weight="600">当前阶段：'+phaseName(t)+'</text>';
+  win.forEach((s, i)=>{
+    const p = poseAt(s.keyframes, t);
+    const y = A.stripTop + i*A.rowPitch;
+    const col = defectColor(s.type);
+    h += '<text x="10" y="'+(y+7)+'" fill="#7a6547" font-size="10">#'+(i+1)+'</text>';
+    if(s.type==='HALF'){
+      // 根段（左 rootLen）固定在板面不动；主体吊起 -8 并轻倾，中间折线相连，吊着不掉
+      const bodyY = y + p.y;
+      h += '<rect x="'+A.edgeX0+'" y="'+y+'" width="'+A.rootLen+'" height="'+A.stripH+'" fill="'+col+'" rx="2"/>';
+      h += '<polyline points="'+(A.edgeX0+A.rootLen)+','+(y+4)+' '+(A.edgeX0+A.rootLen+5)+','+(bodyY+2)+' '+(A.edgeX0+A.rootLen+10)+','+(bodyY+4)+'" stroke="#7a6547" stroke-width="1.2" fill="none"/>';
+      h += '<rect x="'+(A.edgeX0+A.rootLen+10)+'" y="'+bodyY+'" width="'+(120-A.rootLen-10)+'" height="'+A.stripH+'" fill="'+col+'" rx="2"'
+        +' transform="rotate('+round1(p.rot)+' '+(A.edgeX0+A.rootLen+10)+' '+bodyY+')" opacity="'+round2(p.opacity)+'"/>';
+      return;
+    }
+    if(s.type==='P3'){
+      // 落料撞击前完整一截；breakAt 后分两截，第二截沿落点侧逐渐错开
+      if(t < s.breakAt){
+        h += '<rect x="'+A.edgeX0+'" y="'+y+'" width="120" height="'+A.stripH+'" fill="'+col+'" rx="2" opacity="'+round2(p.opacity)+'"/>';
+      } else {
+        const sep = clamp((t-s.breakAt)/(fr.strips[0].phases.return[1]-s.breakAt), 0, 1);
+        h += '<rect x="'+A.edgeX0+'" y="'+y+'" width="56" height="'+A.stripH+'" fill="'+col+'" rx="2" opacity="'+round2(p.opacity)+'"/>';
+        h += '<rect x="118" y="'+(y+1)+'" width="56" height="6" fill="#8a7a5a" rx="2"'
+          +' transform="translate('+round1(sep*3)+','+round1(p.y)+')" opacity="'+round2(p.opacity)+'"/>';
+      }
+      return;
+    }
+    // GOOD / P1 / P2 / UNCUT：单条位姿
+    h += '<rect x="'+A.edgeX0+'" y="'+y+'" width="120" height="'+A.stripH+'" fill="'+col+'" rx="2"'
+      +' transform="translate('+round1(p.x)+','+round1(p.y)+') rotate('+round1(p.rot)+' 60 '+y+')" opacity="'+round2(p.opacity)+'"/>';
+    if(s.type==='P2' && t>=fr.strips[0].phases.drag[1]){
+      // 拖刀段末出现的折痕：条中部一道深色折线，压出折痕但仍连着
+      h += '<line x1="120" y1="'+(y+p.y+1)+'" x2="120" y2="'+(y+p.y+A.stripH-1)+'" stroke="#5e2a20" stroke-width="2" transform="translate('+round1(p.x)+',0)"/>';
+    }
+    if(s.type==='UNCUT'){
+      // 夹生：毛糙锯齿边与描边，与平整的 GOOD 区分
+      h += '<rect x="'+A.edgeX0+'" y="'+y+'" width="120" height="'+A.stripH+'" fill="none" stroke="#7a6a4a" stroke-width="1" rx="2" transform="translate('+round1(p.x)+','+round1(p.y)+')"/>';
+      for(let n=0;n<3;n++){ const nx=150+n*6; h += '<rect x="'+nx+'" y="'+(y+p.y+1)+'" width="3" height="2" fill="#7a6a4a" transform="translate('+round1(p.x)+',0)"/>'; }
+    }
+  });
+  // 刀：横向刀身 + 纵向刃线（覆盖整个条块），已剖过区间画浅色缝迹
+  const k = knifePose(t);
+  h += '<rect x="'+(k.edgeX-30)+'" y="'+(A.knifeTop-8)+'" width="60" height="10" fill="#a97c50" rx="2"/>';
+  if(t>=fr.strips[0].phases.contact[1] && t<fr.strips[0].phases.lift[0]){
+    h += '<rect x="'+A.edgeX0+'" y="'+A.knifeTop+'" width="'+round1(k.edgeX-A.edgeX0)+'" height="'+(A.knifeBottom-A.knifeTop)+'" fill="#e8d9a8" opacity="0.35"/>';
+  }
+  h += '<line x1="'+k.edgeX+'" y1="'+A.knifeTop+'" x2="'+k.edgeX+'" y2="'+A.knifeBottom+'" stroke="#5e2a20" stroke-width="3"/>';
+  h += '<rect x="'+(k.edgeX-3)+'" y="'+(k.tipY-2)+'" width="6" height="4" fill="#3d1f18"/>';
+  svg.innerHTML = h;
+}
+function renderAnimState(){
+  [['btnAnim1',1],['btnAnim4',4],['btnAnimOff',0]].forEach(([id,v])=>{
+    const b = $(id); if(b) b.className = String(S.animSpeed)===String(v) ? 'primary' : '';
+  });
+}
+
+function qcText(b){
+  if(!b) return '<p class="hint">还没有批次。</p>';
+  const P1='被刀面带起悬空扯断、断面有尖角（P1 粘刀：参数问题，调高抬刀/降摩擦）';
+  const P2='成条带横向折痕、下锅就断（P2 推倒：机构方向问题，旋钮救不回，需修机构/开槽）';
+  const P3='落点撞断、条条相缠（P3 冲击：送料方式/速度问题，改送出、限速 0.8 以下）';
+  const H0='一侧切透压出板痕，另一侧仍连着面絮（路径 0：止裂余量不足，几何/装配问题，先查平行度与厚差，不是刀不够重）';
+  let h = '<div class="result '+(b.verdict==='GOOD'?'ok':'bad')+'">'
+        + '判定：<b>'+b.verdict+'</b>　条宽均值 '+b.width.mean+' mm　离散度 '+b.width.sd
+        + '　断条总率 '+Math.round(b.breakRate*100)+'%</div><div class="paths">'
+        + '<div class="path p1"><h3>P1 粘刀</h3><div class="num">'+Math.round(b.break_.p1*100)+'%</div><p>'+(b.break_.p1>0?P1:'—')+'</p></div>'
+        + '<div class="path p2"><h3>P2 推倒</h3><div class="num">'+Math.round(b.break_.p2*100)+'%</div><p>'+(b.break_.p2>0?P2:'—')+'</p></div>'
+        + '<div class="path p3"><h3>P3 冲击</h3><div class="num">'+Math.round(b.break_.p3*100)+'%</div><p>'+(b.break_.p3>0?P3:'—')+'</p></div>'
+        + '</div>';
+  if(b.diag.verdict==='HALF_UNCUT') h += '<div class="result bad">'+H0+'</div>';
+  if(b.diag.verdict==='FLATTENED') h += '<div class="result bad">过切压扁：面条塌软、垫板凹痕加深，当日磨损折旧上升。</div>';
+  if(b.crush && !b.crush.ok) h += '<div class="result bad">下压力不足：局部接触压力 '+b.crush.pressure_MPa
+    +' MPa 低于临界，条宽参差、夹生不断（调参数：把 F 加到临界力 '+b.crush.forceNeed+' N 以上）。</div>';
+  return h;
+}
+
+// 诊断面板渲染：L1 现象/可疑区 → L2 根因/可解性 → L3 旋钮/方向/幅度/代价/过头/公式
+function renderDiagnostics(findings){
+  const body = $('diagBody');
+  $('diagCount').textContent = findings.length ? findings.length+' 项' : '无异常';
+  if(!findings.length){
+    body.innerHTML = '<p class="hint">当前参数下未见明显瑕疵；剁一批后以实测抽样为准。</p>';
+    [1,2,3].forEach(n=>{ const b=$('btnDiagL'+n); if(b) b.className = n===S.diagLevel ? 'primary' : ''; });
+    return;
+  }
+  const L = S.diagLevel;
+  let html = '';
+  findings.forEach(f=>{
+    const s = f.sym;
+    const cls = s.solvable==='需改机构' ? 'machine' : s.solvable==='几何/装配' ? 'geo' : 'param';
+    html += '<div class="diag-item">'
+      + '<div class="diag-head"><span class="diag-sym">'+s.symptom+'</span>'
+      + '<span class="tag role">'+f.role+'</span></div>'
+      + '<div class="diag-line">可疑区域：<b>'+s.category+'</b></div>';
+    if(L>=2) html += '<div class="diag-line">根因：'+s.rootCause+' <span class="tag '+cls+'">'+s.solvable+'</span></div>';
+    if(L>=3){
+      html += '<div class="diag-line">该拧：<b>'+s.knob+'</b>，'+s.direction+'（'+s.amount+'）</div>'
+        + '<div class="diag-line">连带代价：'+s.cost+'</div>'
+        + '<div class="diag-line">过头会怎样：'+s.overshoot+'</div>'
+        + '<div class="diag-why">为什么：'+s.why+'</div>';
+    }
+    html += '</div>';
+  });
+  body.innerHTML = html;
+  [1,2,3].forEach(n=>{ const b=$('btnDiagL'+n); if(b) b.className = n===L ? 'primary' : ''; });
+}
+function renderMatrix(){
+  let h = '<tr><th>旋钮</th><th>断条率</th><th>条宽</th><th>产能</th><th>耦合 / 备注</th></tr>';
+  GAME_DATA.diagnostics.matrix.forEach(r=>{
+    h += '<tr><td><b>'+r.knob+'</b></td><td>'+r.break+'</td><td>'+r.width+'</td><td>'+r.capacity+'</td><td>'+r.note+'</td></tr>';
+  });
+  $('diagMatrixTable').innerHTML = h;
+}
+
+function syncControls(){
+  const p = S.params;
+  $('kPad').value=p.deltaPad; $('kPitch').value=p.pitch; $('kThick').value=p.thickness;
+  $('kBeta').value=p.beta; $('kDrag').value=p.drag; $('kF').value=p.F;
+  $('kCps').value=p.cps; $('kFeed').value=p.feedSpeed; $('kPrice').value=S.pricePerBowl;
+  $('selDough').value=p.dough;
+}
+
+// 按当前代际钳制 cps 上限（V0 手动上料 ≤1.0，J05 §6.1）；初始化即生效，不等首次 render
+function applyCpsCap(){
+  const E = equipmentByLevel(EID());
+  $('kCps').max = E.cpsMax;
+  if(S.params.cps > E.cpsMax) S.params.cps = E.cpsMax;
+  $('kCps').value = S.params.cps;
+}
+function render(){
+  const E = GAME_DATA.equipment[S.equipIdx];
+  applyCpsCap();
+  $('hDay').textContent=S.day; $('hCash').textContent=S.cash; $('hRep').textContent=S.rep;
+  $('hEquip').textContent=E.id; $('hStaff').textContent=S.staff;
+  $('aCash').textContent=S.cash+' 元';
+  $('aCum').textContent=(S.cumProfit>=0?'+':'')+S.cumProfit+' 元';
+  $('aRep').textContent=S.rep;
+  $('aStreak').textContent=S.lossStreak+' / '+GAME_DATA.economy.lossStreakLimit;
+  $('cRaw').textContent=S.d.rawCost+' 元';
+  $('cRent').textContent=S.d.rent+' 元';
+  $('cSalary').textContent=S.d.salary+' 元';
+  $('cDep').textContent=S.d.depreciation+' 元';
+  $('cNet').textContent=(S.d.net>=0?'+':'')+S.d.net+' 元';
+  $('cLost').textContent=S.d.lost+' 碗（≈'+Math.round(S.d.lost*S.pricePerBowl)+' 元）';
+  $('eLevel').textContent=E.name;
+  $('eDep').textContent=S.equipment.price+' / '+Math.round(S.equipment.price/GAME_DATA.economy.depreciableDays)+' 元/日';
+  $('eResid').textContent=Math.round(S.equipment.price*E.residualRate)+' 元';
+
+  // 预览
+  const pv = preview();
+  $('pvP1').textContent=Math.round(pv.br.p1*100)+'%';
+  $('pvP2').textContent=Math.round(pv.br.p2*100)+'%';
+  $('pvP3').textContent=Math.round(pv.br.p3*100)+'%';
+  $('pvWidth').textContent=pv.wMean+' ± '+pv.wSd+' mm';
+  $('pvCap').textContent=pv.cap+' 碗/h · '+pv.capDay+' 碗/日';
+  $('pvCrush').textContent=pv.crush.pressure_MPa+' MPa（临界 '+pv.crush.forceNeed+' N / p≥'+GAME_DATA.calibration.sigmaC+'）'+(pv.crush.ok?' ✓':' ✗ 切不透');
+  $('pvPad').textContent=pv.diag.verdict;
+  $('pvNote').textContent=pv.diag.note;
+  $('vPad').textContent=S.params.deltaPad.toFixed(2)+' mm';
+  $('vPitch').textContent=S.params.pitch.toFixed(1)+' mm';
+  $('vThick').textContent=S.params.thickness+' mm';
+  $('vBeta').textContent=S.params.beta+'°';
+  $('vDrag').textContent=S.params.drag.toFixed(1)+' mm';
+  $('vF').textContent=S.params.F+' N';
+  $('vCps').textContent=S.params.cps.toFixed(1)+' 刀/s';
+  $('vFeed').textContent=S.params.feedSpeed.toFixed(1)+' m/s';
+  $('vPrice').textContent=S.pricePerBowl+' 元';
+
+  drawStripSvg(S.d.batch);
+  $('qcBox').innerHTML = qcText(S.d.batch);
+  // 诊断：有批次用实测抽样，否则用当前参数实时估算；成因按贡献排序。
+  const diagPv = S.d.batch
+    ? { br:S.d.batch.break_, wMean:S.d.batch.width.mean, diag:S.d.batch.diag, crush:S.d.batch.crush }
+    : pv;
+  renderDiagnostics(assessDiagnostics(diagPv));
+  renderMatrix();
+  renderAnimState();
+  $('dayHint').textContent = '计划 '+S.d.planned+' 碗 · 产能 '+S.d.capacity+' 碗 · 已出 '+S.d.served+' 碗'
+    + (S.d.lost>0?' · 流失 '+S.d.lost+' 碗（≈少赚 '+Math.round(S.d.lost*S.pricePerBowl)+' 元）':'')
+    + (S.d.batch?'；批次 '+S.d.batch.batchId:'') + '。';
+
+  const next = upgradeTarget();
+  $('btnUpgrade').disabled = !next || S.over;
+  $('btnUpgrade').textContent = next ? ('升级到 '+next.name+'（净支出 '+(next.price-Math.round(S.equipment.price*E.residualRate))+' 元）') : '已是最高代际';
+  $('btnRepair').disabled = !S.machine.wrongAlign || S.equipIdx===0 || S.over;
+  $('btnHire').disabled = S.staff>=E.staffMax || S.over;
+  $('btnServe').disabled = !S.d.batch || S.d.served>=Math.min(S.d.planned,S.d.capacity) || S.over;
+  $('btnCut').disabled = S.over;
+  $('btnCloseDay').disabled = S.over;
+}
+
+/* ---------- 控件绑定 ---------- */
+function bindKnob(id, key, fmt){
+  $(id).addEventListener('input', e=>{
+    S.params[key] = parseFloat(e.target.value);
+    log('MACHINE_TUNED', 'param='+key+' value='+parseFloat(e.target.value)+' machineLevel='+GAME_DATA.equipment[S.equipIdx].id);
+    render();
+  });
+}
+bindKnob('kPad','deltaPad'); bindKnob('kPitch','pitch'); bindKnob('kThick','thickness');
+bindKnob('kBeta','beta'); bindKnob('kDrag','drag'); bindKnob('kF','F');
+bindKnob('kCps','cps'); bindKnob('kFeed','feedSpeed');
+$('kPrice').addEventListener('input', e=>{ S.pricePerBowl=parseInt(e.target.value,10); render(); });
+$('selDough').addEventListener('change', e=>{
+  S.params.dough = e.target.value;
+  const r = GAME_DATA.recipes.find(x=>x.id===S.params.dough);
+  S.params.pitch=r.pitch; S.params.drag=r.drag; S.params.beta=r.beta;
+  syncControls();
+  log('MACHINE_TUNED', 'recipeId='+r.id+' params{pitch='+r.pitch+',drag='+r.drag+',beta='+r.beta+'}');
+  render();
+});
+
+$('btnCut').onclick = ()=>{ if(S.over) return; cutBatch(); playCut(); render(); };
+$('btnServe').onclick = serveNext;
+$('btnCloseDay').onclick = closeDay;
+$('btnUpgrade').onclick = upgradeMachine;
+$('btnRepair').onclick = repairMachine;
+$('btnHire').onclick = hireStaff;
+$('btnLean').onclick = leanMode;
+$('btnPrice').onclick = togglePrice;
+$('btnDiagL1').onclick = ()=>{ S.diagLevel=1; render(); };
+$('btnDiagL2').onclick = ()=>{ S.diagLevel=2; render(); };
+$('btnDiagL3').onclick = ()=>{ S.diagLevel=3; render(); };
+$('btnAnim1').onclick = ()=>{ S.animSpeed=1; render(); };
+$('btnAnim4').onclick = ()=>{ S.animSpeed=4; render(); };
+$('btnAnimOff').onclick = ()=>{ S.animSpeed=0; playCut(); render(); };
+$('btnHelp').onclick = ()=>$('modal').classList.add('show');
+$('btnClose').onclick = ()=>$('modal').classList.remove('show');
+$('modal').onclick = e=>{ if(e.target.id==='modal') $('modal').classList.remove('show'); };
+
+function reset(){
+  S.day=1; S.cash=GAME_DATA.economy.startCash; S.rep=GAME_DATA.economy.repStart;
+  S.cumProfit=0; S.lossStreak=0; S.equipIdx=0;
+  S.equipment={price:GAME_DATA.equipment[0].price, purchaseDay:1};
+  S.staff=1; S.pricePerBowl=GAME_DATA.economy.priceDefault; S.hike=false;
+  S.machine={wrongAlign:false, throwMode:false};
+  S.params={dough:'std', deltaPad:GAME_DATA.calibration.deltaPad, pitch:3.5, thickness:10, beta:18, drag:5, F:33, cps:GAME_DATA.equipment[0].cpsMax, feedSpeed:0.5};
+  S.d=freshDay(); S.seq=1; S.over=false; S.diagLevel=1;
+  S.rng = mulberry32(S.seed);                 // 重开按当前种子重置 RNG 流
+  S.anim.frames=null; if(S.anim.raf){ clearTimeout(S.anim.raf); S.anim.raf=null; }
+  $('log').innerHTML='';
+  syncControls();
+  applyCpsCap();
+  openDay();
+  render();
+}
+$('btnReset').onclick = ()=>{ if(confirm('确定重开一局？当前进度会丢失。')) reset(); };
+
+/* ---------- 启动 ---------- */
+syncControls();
+openDay();
+render();
+</script>
+</body>
+</html>
