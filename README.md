@@ -1,5 +1,11 @@
 # AICU-SS: 硅基种子与模拟集成理解单元
 
+> **想接入 AICU-SS？**
+> 1. 读协议：`aicu-ss/doc/bus-protocol.md`（三张表）
+> 2. 无硬件调试：`aicu-app-tomato/html`，`node web/serve.js`，选 mock 通道
+> 3. 有硬件烧录：`aicu-app-tomato/fw`，bin 文件 + 三张表
+> 4. 做新业务：写 `core/business-你的业务.js`，固件不改
+
 ## 开篇：从“1+1=3”说起
 
 在纯数学中，1+1=2 是绝对真理。但在物理世界和工程实践中，我们经常遇到“1+1=3”。
