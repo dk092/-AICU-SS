@@ -2,6 +2,7 @@
 
 **学科**：嵌入式系统 / 实时调度 / Flash 性能边界 / 双层缓冲架构
 **仓库/模块**：`aicu-app-tomato-fw` / `shared/EventSeal.h/.cpp`（v2.0.0 物理事件封印层）
+**三层截断位置**：🟠 判决层（快系统就地封印物理事件，供上层对账）
 **项目锚点**：`EventSeal.h` §注释为什么有 RAM+NVS 双层、`EventSeal.cpp` §sealEvent() 与 flushToNVS()、`specs/aicu_bus_protocol.h` §L62-L70 `aicu_evt_record_t`、`c6/config.h` §L55 `DEGRADATION_THRESHOLD_MS`
 **先修**：TM-04-硬件能力三级模型.md（三级硬件差异的权威来源）、D14-快慢系统解耦与钉核纪律.md
 **建议课时**：20–25 分钟
