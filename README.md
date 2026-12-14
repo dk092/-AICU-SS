@@ -63,6 +63,62 @@ AICU-SS 不追求无限精度，而是将截断分为三级，并在前两级完
 
 ***
 
+## 🚦 从这里开始：精度裁剪查询入口（三级链）
+
+> **改任何子仓代码之前，先走完这条链。** 每一级都有明确的"什么是规约、什么是参考"。
+
+```
+  Level 0  本仓 README（你正在看的）
+           ├── specs/*.h  → ⛔ CONTROL（改了 = 改宪法，必须走修宪流程）
+           ├── doc/A*     → 修宪案历史决议 / 待决提案（参考）
+           ├── doc/B*     → 架构标准 / ADR（参考，约束方向但不直接约束代码）
+           ├── doc/C*     → 战略规划（方向提案）
+           ├── doc/D*     → 域内设计注记（参考实现设计）
+           └── knowledge/ → 经验累积（完全参考）
+
+  Level 1  容器根 README §五 规约纪律
+           └── 找到你要改的代码仓 → 它对应的规约 doc 仓是哪个？
+
+  Level 2  代码仓 README → ⚠️ 先改 doc，再动代码 转换表
+           └── 找到你要改的 .c 文件 → 它对应规约仓的哪一章？
+
+  Level 3  规约仓 doc/N 章节 → ⛔ CONTROL
+           └── 改这一章 → 再回到代码仓改对应的 .c/.h 文件
+```
+
+### Level 0 本仓 CONTROL vs REFERENCE 速查
+
+| 路径 | 类型 | 说明 |
+|---|---|---|
+| `specs/aicu_witness_record.h` | ⛔ **CONTROL** | 见证封套 v0.9；**所有子仓必须本地固定副本追踪**；改 = 走修宪流程 |
+| `specs/aicu_neuron_interface.h` | ⛔ **CONTROL** | LIF 神经元接口；约束所有 SS 硬件/固件；印证自 tarski |
+| `specs/aicu_synapse_interface.h` | ⛔ **CONTROL** | 可编程突触接口；待补；约束电流镜突触实现 |
+| `specs/aicu_export.h` / `aicu_hal.h` | ⛔ **CONTROL** | 导出/硬件抽象层；子仓 HAL 对齐基准 |
+| `doc/A*` | 🏷️ REFERENCE | 修宪案历史（已决/待决，不约束代码） |
+| `doc/B*` | 🏷️ REFERENCE | 架构标准/ADR（约束方向但不直接约束代码实现） |
+| `doc/C*` / `doc/D*` | 🏷️ REFERENCE | 战略规划 / 域内设计注记（完全参考） |
+
+### Level 1 全组织规约→代码映射速查（一级对齐，从容器根同步）
+
+| 规约仓 | 被约束的代码仓 | 转换表入口 |
+|---|---|---|
+| **本仓** `specs/*.h` | **所有子仓**（必须持本地固定副本） | 各子仓 README 顶部"宪法基准"行 |
+| `aicu-app-cane-docs`（doc/10/12/14/28） | `aicu-app-cane-fw` | cane-fw README 转换表 ⚠️ 已通 |
+| 无独立 doc 仓（规约在自身代码注释） | `aicu-infra-bizflow` | bizflow README 截断锚点 |
+| `aicu-app-tomato-fw`（云端在册，本地未 clone） | `aicu-app-tomato-wechat` | tomato-wechat README 截断锚点 |
+| `aicu-ref-tarski`（参考实现，**非标准**） | 印证 `specs/aicu_neuron_interface.h` | tarski README 对齐声明 |
+
+### 判断"完善部件 / 实现架构 / 更改架构"的依据
+
+| 你的动作 | 判据 | 应该先改哪里 |
+|---|---|---|
+| 修 bug / 加测试 / 优化参数 | 只改本仓 .c/.h，**不碰规约** | 直接改代码 + 跑测试 ✅ |
+| 加一个新函数 / 新模块 | 实现某个已在规约里定义但未落地的接口 | 先查 Level 2 转换表 → 规约仓有没有定义这个接口？→ 实现 |
+| 改 .h 接口签名 | ⛔ 规约仓 CONTROL 文件里有这个接口 | **先改规约仓对应章节** → 再改代码 → 跑全量测试 |
+| 加/改 specs/*.h | 影响所有子仓 | **必须走主仓修宪流程**（doc/A* 提案 → 三域≥两域同意 → 升 specs） |
+
+***
+
 ## 架构定位：与 RTOS 或宏系统共存的中间层
 
 AICU-SS 是一个位于物理硬件与上层应用之间的独立中间件层。它不依赖特定的操作系统，可以与 RTOS 或宏系统（如 Linux）共存。
