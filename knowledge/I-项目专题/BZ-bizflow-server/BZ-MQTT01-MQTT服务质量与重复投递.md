@@ -3,6 +3,8 @@
 **学科**：网络协议 / 消息中间件与投递语义
 **仓库/模块**：`bizflow-server` / `MQTT`（设备确认的订阅、验签与重复吸收）
 **项目锚点**：`internal/service/mqtt.go:Subscribe`、`internal/service/mqtt.go:onMessage`、`internal/service/cashier.go:alreadyReached`、`internal/mqtt/verify.go:tsWindow`
+**三层截断位置**：🟣 认知层
+
 **先修**：无
 **建议课时**：26–30 分钟
 

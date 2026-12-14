@@ -3,6 +3,8 @@
 **学科**：分布式系统 / 消息语义与对账
 **仓库/模块**：`cane-sdk` / `RECON`（UNKNOWN 终态与设备-云端对账流）
 **项目锚点**：`src/lightapp_fsm.c:45`（`lightapp_fsm_can_transition`）、`src/lightapp_reconcile.c:74`（`cane_reconcile`）、`include/lightapp.h:397`（`cane_recon_report_t`）
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

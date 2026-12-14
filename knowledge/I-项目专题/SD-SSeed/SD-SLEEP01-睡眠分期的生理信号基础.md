@@ -3,6 +3,8 @@
 **学科**：神经科学 / 睡眠生理与生物医学信号
 **仓库/模块**：`SSeed` / `SLEEP`（睡眠分期最小原型，应用层 demo，非宪法）
 **项目锚点**：`tools/ss-sim/ss_sleep.c:SLEEP_W`（12 条突触权重矩阵）、`tools/ss-sim/ss_sleep.c:sleep_decide`（argmax + UNCERTAIN）、`tools/ss-sim/ss_sleep.c:sleep_gen_channel`（泊松脉冲生成）、`tools/ss-sim/tests/test_sleep.c`（6/6 与分类边际）、`firmware/ss-balance-v1/net_engine.h`（同一 `aic_net_*` 契约的固件第二实现）
+**三层截断位置**：全层
+
 **先修**：`B02-电流镜与权重注入.md`、`C02-时间总和与突触整合.md`
 **建议课时**：25–30 分钟
 

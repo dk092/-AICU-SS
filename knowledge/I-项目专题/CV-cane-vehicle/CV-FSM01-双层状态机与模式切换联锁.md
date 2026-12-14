@@ -3,6 +3,8 @@
 **学科**：控制科学与工程 / 离散事件系统（Discrete Event Systems, DES）
 **仓库/模块**：`cane-vehicle` / `FSM`（运营子模式与驱动轮的离散状态设计；可执行实现落在 `cane-vehicle-fw`）
 **项目锚点**：`doc/12-盲道场景双层状态机设计-2026-11-19.md` §2.1、§2.2；`cane-vehicle-fw/src/fsm.c:cv_fsm_switch`、`cane-vehicle-fw/src/fsm.c:cv_fsm_needs_confirm`；`cane-vehicle-fw/src/straight_fsm.c:cv_str_tick`；`cane-vehicle-fw/src/vehicle_supervision.c:WF_TABLE`
+**三层截断位置**：全层
+
 **先修**：`D02-滞回系统稳定性.md`、`D04-混合动态系统.md`
 **建议课时**：25–30 分钟
 

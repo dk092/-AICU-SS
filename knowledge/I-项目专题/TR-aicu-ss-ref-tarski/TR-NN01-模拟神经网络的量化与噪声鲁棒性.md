@@ -3,6 +3,8 @@
 **学科**：机器学习 / 神经形态计算（量化与噪声鲁棒性）
 **仓库/模块**：`aicu-ss-ref-tarski` / `NN`（模拟网络的量化、噪声与精度边界）
 **项目锚点**：上游 Tarski `aicu-ss-ref-tarski/third_party/Gilgamesh/src/network/forward_noisy.rs:Network::forward_noisy`（四类噪声注入）、`aicu-ss-ref-tarski/third_party/Gilgamesh/configs/tarski_pcb.json`（`noise` 与 `quantization` 两组参数）、上游 `aicu-ss-ref-tarski/third_party/Tarski-Emulator/src/bench.rs:cmd_accuracy`（10 次失配试验 × 25 步 argmax）、上游 `aicu-ss-ref-tarski/third_party/Tarski-Emulator/README.md`（"mid-80s" 精度声明）
+**三层截断位置**：全层
+
 **先修**：`A03-蒙特卡洛不确定性量化.md`、`B02-电流镜与权重注入.md`
 **建议课时**：25–30 分钟
 

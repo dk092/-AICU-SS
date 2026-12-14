@@ -3,6 +3,8 @@
 **学科**：电子工程 / 模拟电路（神经形态的积分-发放单元）
 **仓库/模块**：`aicu-ss-ref-tarski` / `NEUR`（模拟 LIF 的电路实现与宪法接口对照）
 **项目锚点**：`aicu-ss/specs/aicu_neuron_interface.h:struct aic_neuron_cfg`（`tau` / `threshold` / `reset_level` / `v_rest`）、`SSeed/tools/ss-sim/ss_neuron.c:aic_ss_neuron_step`（Euler 积分 + 三种停止机制）、上游 Tarski `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/neuron/hardware_sim/components.rs:HardwareNeuron::advance_to_with_rails`（闭式积分 + 减阈复位 + 阈值适应）、上游 `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/neuron/hardware_sim/params.rs`（`C_MEM=10nF`、`R_LEAK=120kΩ`、`TAU_M=1.2ms`、`THETA_0≈0.387V`）
+**三层截断位置**：全层
+
 **先修**：`C01-LIF生物原型.md`、`A01-RC电路与时间常数.md`
 **建议课时**：25–30 分钟
 

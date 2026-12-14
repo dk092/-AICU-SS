@@ -3,6 +3,8 @@
 **学科**：模拟电子技术 / 半导体器件物理（分压、亚阈值指数律、寄生与偏置误差）
 **仓库/模块**：`third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`（`lif_neuron` 子电路的 `Cmem` / `Rleak` / `DADAPT`）
 **项目锚点**：同上 CIR 文件；`knowledge/A-数理基础/A01-RC电路与时间常数.md`、`B02-电流镜与权重注入.md`、`E-案例与实测数据/E03-硬件双比例式免疫性.md`
+**三层截断位置**：🔵 第一级·物理层
+
 **先修**：`A01-RC电路与时间常数.md`、`B02-电流镜与权重注入.md`
 **建议课时**：30 分钟
 

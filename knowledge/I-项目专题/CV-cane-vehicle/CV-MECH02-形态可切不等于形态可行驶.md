@@ -3,6 +3,8 @@
 **学科**：机械工程 / 移动机器人控制（形态切换与静态稳定性）
 **仓库/模块**：`cane-vehicle` / `MECH`（多形态底盘的结构取舍；形态与失效语义落在 `cane-vehicle-fw`）
 **项目锚点**：`cane-vehicle/doc/02-系统设计主文档-终版-2026-11-15.md` §15（简易版四驱多形态与取舍点）、§6（第三轮收放驱动与 fail-safe）；`cane-vehicle-fw/src/vehicle_payload.h:wheel3_state_t`、`:failsafe_reason_t`（`FS_WHEEL3_NOT_DOWN`、`FS_MOVE_LOCKED`）；`cane-vehicle-fw/src/scene_classifier.h:sc_wheel_t`
+**三层截断位置**：全层
+
 **先修**：`CV-MECH01-三轮四轮静力学与侧倾稳定性.md`、`CV-FSM01-双层状态机与模式切换联锁.md`、`D03-一阶低通滤波器.md`
 **建议课时**：25–30 分钟
 

@@ -3,6 +3,8 @@
 **学科**：生理学 / 心血管生理（心率调控与自主神经）
 **仓库/模块**：`watchdog4heart-bt` / `PHYS`（心率与 RR 间期的记录口径）
 **项目锚点**：`firmware/inc/wd_handover.h:wd_traj_point_t`（`rr_ms` 字段与「正常 600~1200」注释）、`esp32c6/rcc14dog/rcc14dog.ino:hrmNotifyCallback`（`g_last_rr_ms`）、`esp32c6/rcc14dog/rcc14dog.ino:witnessFeedSample`
+**三层截断位置**：全层
+
 **先修**：`WD-BLE02-心率测量特征0x2A37帧解析.md`（RR 的线上表示）
 **建议课时**：25–30 分钟
 

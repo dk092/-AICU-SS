@@ -3,6 +3,8 @@
 **学科**：计算机系统 / 存储一致性与崩溃恢复
 **仓库/模块**：`cane-sdk` / `FS`（持久化、双槽锚点与掉电恢复）
 **项目锚点**：`src/lightapp_persist.c:281`（`lightapp_persist_save`）、`src/lightapp_persist.c:103`（`fnv1a32`）、`src/lightapp_ledger.c:66`（`lightapp_ledger_append`）
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

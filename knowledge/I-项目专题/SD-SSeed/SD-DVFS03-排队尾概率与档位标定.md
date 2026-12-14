@@ -3,6 +3,8 @@
 **学科**：运筹学 / 排队论（Queueing Theory）；统计推断（区间估计）
 **仓库/模块**：`SSeed` / `DVFS`（算电协同变频调度仿真核，应用层 demo，非宪法）
 **项目锚点**：`SSeed/tools/ss-sim/ss_dvfs.c:dvfs_tail`、`ss_dvfs.c:dvfs_soft_floor`、`ss_dvfs.c:ss_dvfs_run`（严格稳定性升档 `while`）、`ss_dvfs.c:ss_dvfs_calibrate` / `dvfs_wilson` / `dvfs_n_required`、`ss_dvfs.h:ss_dvfs_result_t`（`actual_g2_miss` 口径注记）
+**三层截断位置**：全层
+
 **先修**：`SD-DVFS02-实时调度与截止时间保证.md`、`A03-蒙特卡洛不确定性量化.md`
 **建议课时**：25–30 分钟
 

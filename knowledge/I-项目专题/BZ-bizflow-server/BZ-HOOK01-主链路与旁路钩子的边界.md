@@ -3,6 +3,8 @@
 **学科**：软件工程 / 事务边界与最终一致性（transaction boundary, eventual consistency）
 **仓库/模块**：`bizflow-server` / `HOOK`（后置钩子链、异步执行与幂等留痕）
 **项目锚点**：`internal/engine/hook.go:HookChain`、`internal/service/hook.go:HookChainImpl.Run`、`internal/service/cashier.go:CashierEngineImpl.Complete`、`internal/service/hook.go:StatHook.AfterComplete`、`docs/T10-代码审查记录.md`（红线 #9）
+**三层截断位置**：全层
+
 **先修**：`BZ-IDEM01-幂等性与双层幂等键.md`、`BZ-TXN01-数据库事务与隔离级别.md`
 **建议课时**：28–30 分钟
 

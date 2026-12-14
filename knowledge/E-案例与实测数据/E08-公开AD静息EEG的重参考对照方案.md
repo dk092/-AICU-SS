@@ -3,6 +3,8 @@
 **学科**：神经科学（静息态脑电）/ 实验方法学（混杂因素分离）
 **仓库/模块**：知识库主线（无本仓源码；锚定 SGF 参考实现与 `sgf-neuro-grounding` 技能）
 **项目锚点**：SGF 仓 `examples/eeg_baseline_drift.py`（`--analyze` 逐段漂移估计 / `--test` 断点显著性检验）；`sgf-neuro-grounding/references/disease-mapping.md`（AD 状态描述与验证方案）
+**三层截断位置**：🔵→🟠 物理层→判决层（硬件实测，跨层）
+
 **先修**：`C04-动态共地与脑电重参考.md`、`A03-蒙特卡洛不确定性量化.md`、`E04-F11噪声实验案例.md`
 **建议课时**：30 分钟
 

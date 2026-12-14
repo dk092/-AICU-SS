@@ -3,6 +3,8 @@
 **学科**：数据库安全 / 访问控制
 **仓库/模块**：`bizflow-server` / `TENANT`（多租户隔离与角色校验）
 **项目锚点**：`internal/middleware/tenant.go:Tenant`、`internal/store/tenant_loader.go:LoadTenantSet`、`internal/service/query.go:ListByTenant`、`internal/auth/jwt.go:GenerateToken`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：27–30 分钟
 

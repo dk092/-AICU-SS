@@ -3,6 +3,8 @@
 **学科**：通信工程 / 计算机网络（数据链路层与应用层契约）
 **仓库/模块**：`TheTomatoLight4Wechat` / `SENSOR`（传感事件源、帧解码契约与离线队列）
 **项目锚点**：`core/ble-source.js:FRAME_MAP`、`core/ble-source.js:defaultDecodeFrame()`、`core/ble-source.js:feedFrame()`、`core/ble-source.js:createChannelSwitch()`、`core/cloud.js:submitLocal()`、`core/cloud.js:reconcile()`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

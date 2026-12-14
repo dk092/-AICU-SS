@@ -3,6 +3,8 @@
 **学科**：统计学 / 测量与抽样（归一化、抽样误差、常模参照）
 **仓库/模块**：`TheTomatoLight4Wechat` / `STAT`（分档的归一化口径与对比池校准）
 **项目锚点**：`core/efficiency.js:anchorStats()`、`core/efficiency.js:assess(stats, band)`、`core/efficiency.js:DEFAULT_LOCAL_BAND`、`core/cloud.js:fetchCompare()`
+**三层截断位置**：全层
+
 **先修**：`A04-高斯分布与Box-Muller.md`、`TM-MEAS01-效率指标的效度与古德哈特定律.md`
 **建议课时**：25–30 分钟
 

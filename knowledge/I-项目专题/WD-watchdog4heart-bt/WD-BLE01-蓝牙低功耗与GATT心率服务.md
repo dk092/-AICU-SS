@@ -3,6 +3,8 @@
 **学科**：通信工程 / 无线个人域网（WPAN，Wireless Personal Area Network）
 **仓库/模块**：`watchdog4heart-bt` / `BLE`（BLE 心率客户端：扫描 → 连接 → 订阅 → 解析）
 **项目锚点**：`esp32c6/rcc14dog/rcc14dog.ino:HeartRateClient::tryConnect`、`esp32c6/rcc14dog/rcc14dog.ino:hrmNotifyCallback`、`firmware/src/ble_parse.c:ble_hrm_parse`
+**三层截断位置**：全层
+
 **先修**：无（本文与 `WD-BLE02-心率测量特征0x2A37帧解析.md` 互为上下文，建议连读）
 **建议课时**：25–30 分钟
 

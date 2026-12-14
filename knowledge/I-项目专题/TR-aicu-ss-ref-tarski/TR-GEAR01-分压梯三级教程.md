@@ -3,6 +3,8 @@
 **学科**：模拟电子技术 / 自动控制原理 / 计算神经科学
 **仓库/模块**：`aicu-ss-ref-tarski` / `GEAR`（分压梯与多阶极点原型；段 3 复用现有 SPICE 网表，段 1–2 为待搭原型，本仓暂无实现）
 **项目锚点**：`third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`（子电路 `lif_neuron` 的 `Cmem`、`Rleak`；适应阈值通路 `DADAPT`、`Dinj`）
+**三层截断位置**：全层
+
 **先修**：`A01-RC电路与时间常数.md`、`B04-多级PN分压减速梯.md`、`TR-DEV01-亚阈值MOSFET与指数电流律.md`
 **建议课时**：25–30 分钟通读 + 三次实验课共 6–9 小时
 

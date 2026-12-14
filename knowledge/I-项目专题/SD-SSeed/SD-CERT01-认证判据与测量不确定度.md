@@ -3,6 +3,8 @@
 **学科**：计量学 / 测试与质量工程
 **仓库/模块**：`SSeed` / `CERT`（AICU-Ready 认证判据体系 v0.9 与年检基准层）
 **项目锚点**：`tools/cert-suite/cert_runner.c:t1_threshold`（≤50 ms 窗口、1.6 V 零 spike）、`tools/cert-suite/cert_runner.c:t2_sine_delay`（极差 ≤2、`[−dt, 5τ]`、±1 步）、`tools/cert-suite/cert_runner.c:t5f_legacy`（11.0±0.5 ms / 25 / 9.0±1.0 ms）、`tools/cert-suite/cert_runner.c:t6_ratiometric`（rail ±10%、`|ΔT| ≤ 1 ms`）、`tools/ss-sim/ss_dvfs.c:dvfs_wilson`（置信区间）
+**三层截断位置**：全层
+
 **先修**：`A03-蒙特卡洛不确定性量化.md`、`F03-cert判据体系设计哲学.md`
 **建议课时**：25–30 分钟
 

@@ -3,6 +3,8 @@
 **学科**：计算架构 / 具身智能 / 标准化方法
 **仓库/模块**：`aicu-ss/specs/aicu_neuron_interface.h`（宪法接口）、`SSeed/firmware/ss-balance-v1/`、`SSeed/tools/ss-sim/`、`SSeed/tools/cert-suite/`；愿景层无专属源码行号
 **项目锚点**：`README.md` 愿景 + `STRATEGIC_ROADMAP.md` §2.1 生态位架构；`knowledge/F-愿景与方法论/F02-aicu-bus协议愿景.md`；`knowledge/H-架构与组织/H01-无OS中间层定位.md`
+**三层截断位置**：🟣 第三级·认知层
+
 **先修**：`A01-RC电路与时间常数.md`、`H01-无OS中间层定位.md`
 **建议课时**：30 分钟
 

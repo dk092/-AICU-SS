@@ -3,6 +3,8 @@
 **学科**：测量学 / 科学哲学（指标批判与评价设计）
 **仓库/模块**：`TheTomatoLight4Wechat` / `MEAS`（效率判定的指标构造与输出规范）
 **项目锚点**：`core/efficiency.js:assess(stats, band)`、`core/efficiency.js:DEFAULT_LOCAL_BAND`、`core/efficiency.js:anchorStats()`、`core/output.js:toOutputMark()`
+**三层截断位置**：全层
+
 **先修**：`TM-COG01-注意力残留与任务切换代价.md`
 **建议课时**：25–30 分钟
 

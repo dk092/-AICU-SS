@@ -3,6 +3,8 @@
 **学科**：计量学 / 电测量与能量计量（Electrical Metrology）
 **仓库/模块**：`SSeed` / `DVFS`（功耗标定；应用锚 `cane-sdk`）
 **项目锚点**：`SSeed/tools/ss-sim/ss_dvfs.h:ss_dvfs_cfg_t`（`alpha`/`p_leak`/`p_sen`/`p_act`/`p_tx` 字段）、`SSeed/tools/ss-sim/ss_dvfs.h` 文件头诚实声明、`SSeed/tools/ss-sim/ss_dvfs.c:ss_dvfs_run`（「5. 功耗记账」段）、`../aicu-ss/doc/D56-算电协同bench功耗测量协议-cane.md`（§2 三相 / §3 探针与对时 / §5 系数回填）
+**三层截断位置**：全层
+
 **先修**：`SD-DVFS01-数字电路能耗与DVFS.md`、`SD-CERT01-认证判据与测量不确定度.md`
 **建议课时**：25–30 分钟
 

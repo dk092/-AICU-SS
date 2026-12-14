@@ -3,6 +3,8 @@
 **学科**：电子工程 / 模拟集成电路（弱反型器件物理）
 **仓库/模块**：`aicu-ss-ref-tarski` / `DEV`（亚阈值电流律与项目电流源模型的对照）
 **项目锚点**：`aicu-ss/doc/B16-SchematicDiagram.md`（元件表 Q1–Q8 2N7000 的开关用法）、上游 Tarski `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/neuron/hardware_sim/synapse.rs:current_per_unit`（BJT 大信号电流律）、`aicu-ss/specs/aicu_synapse_interface.h:aic_synapse_cfg`（`unit_current` 抽象）
+**三层截断位置**：全层
+
 **先修**：`B02-电流镜与权重注入.md`
 **建议课时**：25–30 分钟
 

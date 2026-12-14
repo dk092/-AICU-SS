@@ -3,6 +3,8 @@
 **学科**：分布式系统 / 唯一标识生成
 **仓库/模块**：`bizflow-server` / `ID`（`biz_flow_id` 的生成与唯一性）
 **项目锚点**：`internal/id/snowflake.go:NextID`、`internal/id/snowflake.go:NewSnowflake`、`internal/id/snowflake_test.go:TestSnowflake_NodeIDBounds`、`configs/config.yaml:app.node_id`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–28 分钟
 

@@ -3,6 +3,8 @@
 **学科**：物理学 / 声学 · 计量与误差补偿
 **仓库/模块**：`cane-vehicle-fw` / `SONAR`（HC-SR04 超声波测距驱动，当前 mock 模式）
 **项目锚点**：`src/hc_sr04.h:CV_US_US_PER_CM`、`src/hc_sr04.h:CV_US_SPEED_SOUND`、`src/hc_sr04.c:cv_us_ping_real`、`src/hc_sr04.c:cv_us_is_clear`、`src/straight_fsm.h:CV_STRAIGHT_US_STOP_CM`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

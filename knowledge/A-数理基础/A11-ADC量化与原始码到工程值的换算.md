@@ -3,6 +3,8 @@
 **学科**：应用数学 / 数值方法（量化误差、定点运算）
 **仓库/模块**：`aicu-ss` / 见证记录层（`specs/aicu_witness_record.h` 的快照字段为何必须是物理量）
 **项目锚点**：`specs/aicu_hal.h` 的 `AIC_MEMBRANE_MIN`、`AIC_MEMBRANE_MAX`（0.0–3.3 V 量程约定）；`specs/aicu_witness_record.h` 的 `aic_neuron_state_snapshot.rail_voltage`、`.dt`、`.tau`（快照里存的是物理量而不是码值）；`doc/B14-数学模型拆解.md`（量纲与标度约定）；`knowledge/A-数理基础/A06-货币金额的定点表示.md`（定点思想的另一处落地）
+**三层截断位置**：🔵 第一级·物理层
+
 **先修**：`A01-RC电路与时间常数.md`、`A06-货币金额的定点表示.md`
 **建议课时**：30 分钟
 

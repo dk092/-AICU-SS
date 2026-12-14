@@ -3,6 +3,8 @@
 **学科**：密码学 / 哈希链、承诺与审计日志
 **仓库/模块**：`cane-sdk` / `SEC`（见证链与锚点：链式哈希 + 双槽提交边界）
 **项目锚点**：`src/lightapp_witness.c:195`（`wit_build_input`）、`src/lightapp_persist.c:158`（`anchor_read`）、`src/lightapp_persist.c:373`（`lightapp_persist_recover`）
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

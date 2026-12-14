@@ -3,6 +3,8 @@
 **学科**：电子工程 / 低功耗数字电路（计算机体系结构）
 **仓库/模块**：`SSeed` / `DVFS`（算电协同变频调度仿真核，应用层 demo，非宪法）
 **项目锚点**：`tools/ss-sim/ss_dvfs.c:ss_dvfs_run`（P-state 几何档位与功耗记账）、`tools/ss-sim/ss_dvfs.c:ss_dvfs_calibrate`（多 seed 标定）、`tools/ss-sim/ss_dvfs.h:ss_dvfs_result_t`（能耗/任务统计字段）
+**三层截断位置**：全层
+
 **先修**：`A03-蒙特卡洛不确定性量化.md`
 **建议课时**：25–30 分钟
 

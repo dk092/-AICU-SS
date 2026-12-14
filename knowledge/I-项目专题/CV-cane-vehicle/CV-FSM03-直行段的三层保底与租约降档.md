@@ -3,6 +3,8 @@
 **学科**：功能安全（Functional Safety）/ 可靠性工程（AUTOSAR WdgM 三监督）
 **仓库/模块**：`cane-vehicle` / `FSM`（保底租约与固定状态机；实现在 `cane-vehicle-fw`）
 **项目锚点**：`cane-vehicle-fw/src/vehicle_supervision.h:vs_layer_t`（G0/G1/G2）、`:vs_state_t`（Q0–Q6）、`:vs_event_t`（W01–W15）、`:vs_policy_t`（`hb_window_ticks` / `hb_min` / `hb_max` / `ttl_ticks` / `debounce_ticks`）；`cane-vehicle-fw/src/straight_fsm.h:cv_str_state_t` 与 `CV_STRAIGHT_US_SLOW_CM` / `CV_STRAIGHT_US_STOP_CM` / `CV_STRAIGHT_US_RECOVER_CM`；`cane-vehicle/doc/14-保底租约与固定状态机设计-2026-11-19.md` §1–§4
+**三层截断位置**：全层
+
 **先修**：`CV-FSM01-双层状态机与模式切换联锁.md`、`CV-FSM02-安全层的不可降级性与熔断.md`
 **建议课时**：25–30 分钟
 

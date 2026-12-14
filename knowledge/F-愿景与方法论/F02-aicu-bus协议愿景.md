@@ -3,6 +3,8 @@
 **学科**：计算机体系结构 / 数据通路 / 神经形态接口
 **仓库/模块**：`aicu-ss/specs/`（宪法层，`aicu_bus.h` 规划中）；`SSeed/tools/ss-sim/`（种子期用 SRAM/数组模拟环形缓冲区）；无协议源码行号
 **项目锚点**：`README.md` 核心概念 + `STRATEGIC_ROADMAP.md` §2.1 + `DEVELOPMENT_PLAN.md` §v0.2 + `PROTOTYPE_VALIDATION_PLAN.md`；`knowledge/D-控制理论与系统/D01-环形缓冲区与确定性延迟.md`
+**三层截断位置**：🟣 第三级·认知层
+
 **先修**：`D01-环形缓冲区与确定性延迟.md`、`F01-AI具身愿景与路线.md`
 **建议课时**：30 分钟
 

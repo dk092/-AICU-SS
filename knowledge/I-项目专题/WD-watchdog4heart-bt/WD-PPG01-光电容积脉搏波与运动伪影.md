@@ -3,6 +3,8 @@
 **学科**：生物医学光学 / 生物信号采集（PPG）
 **仓库/模块**：`watchdog4heart-bt` / `PPG`（上游数据源的性质与边界，本项目不处理光信号）
 **项目锚点**：`docs/心率广播数据源核实-2026-10-18.md`（§4 风险提示与 bench 检查单）、`firmware/src/ble_parse.c:ble_hrm_parse`（解析层边界声明）、`firmware/inc/wd_record.h:WD_ATTRIB_BASIS_PPG`
+**三层截断位置**：全层
+
 **先修**：`WD-BLE01-蓝牙低功耗与GATT心率服务.md`、`WD-PHYS01-心率变异性与RR间期生理学.md`
 **建议课时**：25–30 分钟
 

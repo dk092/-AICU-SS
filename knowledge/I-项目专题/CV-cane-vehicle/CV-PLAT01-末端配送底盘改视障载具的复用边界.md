@@ -3,6 +3,8 @@
 **学科**：机器人平台工程 / 移动机器人选型（能力边界与成本复用）
 **仓库/模块**：`cane-vehicle` / `PLAT`（平台选型：底盘能力边界、BOM 与复用率判定；速度域常量落在 `cane-vehicle-fw`）
 **项目锚点**：`cane-vehicle/doc/23-三池测算总表-2026-11-14.xlsx`（成本拆项 / 维护系数）；`cane-vehicle/doc/25-三轮导盲犬-硬件方案与成本调研-2026-11-14.docx`（BOM 与国内报价）；`cane-vehicle/doc/27-商业计划书-2026-11-20.md`（竞品价格锚与 BOM 估算）；`cane-vehicle-fw/src/straight_fsm.h:CV_STRAIGHT_SPEED_DEFAULT`
+**三层截断位置**：全层
+
 **先修**：`CV-MECH01-三轮四轮静力学与侧倾稳定性.md`、`CV-HRI01-软牵引力觉交互与张力控制.md`
 **建议课时**：25–30 分钟
 

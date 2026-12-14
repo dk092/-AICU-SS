@@ -3,6 +3,8 @@
 **学科**：电子工程 / 模拟集成电路（电流模电路与模拟存储）
 **仓库/模块**：`aicu-ss-ref-tarski` / `SYN`（可编程模拟突触的物理模型与宪法接口印证）
 **项目锚点**：`aicu-ss/specs/aicu_synapse_interface.h:struct aic_synapse_cfg`（`weight` / `unit_current`）、`SSeed/tools/ss-sim/ss_synapse.c:aic_ss_syn_inject`（`w × I_unit`）、上游 Tarski `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/neuron/hardware_sim/synapse.rs:HardwareSynapse::from_quantized_weight`（6 位移位寄存器 + ×1/×2/×4 镜）、上游 `aicu-ss-ref-tarski/third_party/Tarski-Schematics/synapse.cir`（47 Ω 发射极退化电阻）
+**三层截断位置**：全层
+
 **先修**：`B02-电流镜与权重注入.md`、`A01-RC电路与时间常数.md`
 **建议课时**：25–30 分钟
 

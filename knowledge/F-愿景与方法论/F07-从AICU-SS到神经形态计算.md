@@ -3,6 +3,8 @@
 **学科**：计算架构 / 硬件神经形态 / 具身智能
 **仓库/模块**：`aicu-ss/specs/aicu_neuron_interface.h`（宪法 HAL 五函数）、`SSeed/firmware/ss-balance-v1/`、`SSeed/tools/ss-sim/`、`SSeed/tools/ss-sim/ss_net.c`；无新增源码行号
 **项目锚点**：`knowledge/F-愿景与方法论/F01-AI具身愿景与路线.md`、`knowledge/F-愿景与方法论/F08-AI具身的三条物理红线.md`、`knowledge/C-神经科学/C01-LIF生物原型.md`
+**三层截断位置**：🟣 第三级·认知层
+
 **先修**：`A01-RC电路与时间常数.md`、`C01-LIF生物原型.md`
 **建议课时**：30 分钟
 

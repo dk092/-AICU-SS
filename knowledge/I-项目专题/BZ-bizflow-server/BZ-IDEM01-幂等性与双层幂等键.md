@@ -3,6 +3,8 @@
 **学科**：分布式系统 / 可靠交付与幂等设计
 **仓库/模块**：`bizflow-server` / `IDEM`（收银请求的幂等判定与去重）
 **项目锚点**：`internal/service/cashier.go:InitFlow`、`internal/service/repo.go:UpdateStep`、`deploy/init.sql:idx_biz_flow_map_client`、`internal/service/hook.go:StatHook.AfterComplete`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

@@ -3,6 +3,8 @@
 **学科**：通信协议 / 二进制帧解析（含生理量纲换算）
 **仓库/模块**：`watchdog4heart-bt` / `BLE`（心率测量特征 0x2A37 的值解析）
 **项目锚点**：`firmware/src/ble_parse.c:ble_hrm_parse_impl`、`firmware/src/ble_parse.c:BLE_HRM_FLAG_HR_16BIT`（及同族 5 个宏）、`firmware/inc/ble_heart_data.h:ble_hrm_t`
+**三层截断位置**：全层
+
 **先修**：`WD-BLE01-蓝牙低功耗与GATT心率服务.md`（先知道字节从哪来）
 **建议课时**：25–30 分钟
 

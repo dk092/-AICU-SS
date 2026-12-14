@@ -3,6 +3,8 @@
 **学科**：模拟电子技术 / 信号检测
 **仓库/模块**：`cane-vehicle-fw` / `ECHO`（回波检测与阈值判定；包络检波在固件中尚未实现）
 **项目锚点**：`src/hc_sr04.c:cv_us_is_clear`、`src/diff_schedule.h:cv_diff_is_stable`、`src/diff_schedule.h:CV_HYSTERESIS_RATIO`、`src/diff_schedule.h:CV_HYSTERESIS_COUNT`、`src/envelope.c:compute_hash`
+**三层截断位置**：全层
+
 **先修**：`B01-施密特滞回.md`、`D03-一阶低通滤波器.md`、`A01-RC电路与时间常数.md`
 **建议课时**：30 分钟
 

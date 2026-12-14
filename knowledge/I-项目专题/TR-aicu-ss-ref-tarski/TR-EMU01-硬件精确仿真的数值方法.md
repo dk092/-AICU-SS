@@ -3,6 +3,8 @@
 **学科**：应用数学 / 数值分析（常微分方程数值解）
 **仓库/模块**：`aicu-ss-ref-tarski` / `EMU`（硬件精确仿真的时间推进策略）
 **项目锚点**：上游 Tarski `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/engine/sim.rs:SimulationEngine::step`（ns 级事件队列）、`run_until`（`MAX_EVENTS_PER_CALL` 安全阀）、`SSeed/tools/ss-sim/ss_neuron.c:aic_ss_neuron_step`（显式 Euler 一行）、上游 `aicu-ss-ref-tarski/third_party/Gilgamesh/src/neurons/lif/forward.rs:compute_membrane_with_dt`（闭式指数更新）、上游 `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/neuron/hardware_sim/network.rs:step`（步内两相 `t_on`/`t_off`）
+**三层截断位置**：全层
+
 **先修**：`A02-前向Euler数值积分.md`、`D05-事件驱动仿真与Spike.md`
 **建议课时**：25–30 分钟
 

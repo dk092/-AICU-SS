@@ -3,6 +3,8 @@
 **学科**：电子工程 / 集成电路制造（器件匹配与统计设计）
 **仓库/模块**：`aicu-ss-ref-tarski` / `MIS`（器件失配建模与蒙特卡洛评估）
 **项目锚点**：`SSeed/tools/ss-sim/ss_neuron.c:apply_mismatch`（τ/θ/reset 三类抖动）、`SSeed/tools/ss-sim/ss_noise.c:noise_run_trial`（B 组制造公差、AB 组组合场景）、上游 Tarski `aicu-ss-ref-tarski/third_party/Tarski-Emulator/crates/tarski-core/src/neuron/component_specs.rs`（`VBE_BETWEEN_PAIRS_SIGMA=10mV` 等真实公差）、上游 `aicu-ss-ref-tarski/third_party/Tarski-Emulator/src/bench.rs:cmd_accuracy`（`mismatch` 时 10 次独立试验）
+**三层截断位置**：全层
+
 **先修**：`A03-蒙特卡洛不确定性量化.md`、`A04-高斯分布与Box-Muller.md`
 **建议课时**：25–30 分钟
 

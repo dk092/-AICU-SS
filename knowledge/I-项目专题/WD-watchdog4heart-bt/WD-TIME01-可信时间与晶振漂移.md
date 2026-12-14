@@ -3,6 +3,8 @@
 **学科**：计量学 / 时频与嵌入式时间管理
 **仓库/模块**：`watchdog4heart-bt` / `TIME`（可信时间三态与夜间窗口）
 **项目锚点**：`firmware/src/wd_time.c:wd_time_cfg_default`（`extrapolate_limit_ms = 12h`）、`firmware/src/wd_time.c:wd_time_sec_of_day`、`firmware/inc/wd_session.h:wd_session_clock_trust`
+**三层截断位置**：全层
+
 **先修**：`A01-RC电路与时间常数.md`（本文加深其中「时间标尺」那一层）
 **建议课时**：25–30 分钟
 

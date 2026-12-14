@@ -3,6 +3,8 @@
 **学科**：数据库 / 事务处理与并发控制
 **仓库/模块**：`bizflow-server` / `TXN`（事务边界、隔离级别与并发推进）
 **项目锚点**：`internal/service/ledger_repo.go:IngestAtomic`、`internal/service/cashier.go:InitFlow`、`internal/service/repo.go:UpdateStep`、`internal/service/hook.go:statStore.InTx`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：28–30 分钟
 

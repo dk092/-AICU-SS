@@ -3,6 +3,8 @@
 **学科**：心理学 / 认知心理学（注意与执行控制）
 **仓库/模块**：`TheTomatoLight4Wechat` / `COG`（打断行为痕迹的记录口径与归因聚合）
 **项目锚点**：`core/attribution.js:sourceStat()`、`core/attribution.js:buildArchive()`、`core/session-model.js:recordBreak()`、`core/session-model.js:recover()`、`core/schema.js:TOUCH_COOLDOWN_MS`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

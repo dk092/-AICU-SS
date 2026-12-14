@@ -3,6 +3,8 @@
 **学科**：时间生物学 / 人因工程（工作节律与休息安排）
 **仓库/模块**：`TheTomatoLight4Wechat` / `COG`（专注/休整阶段的时长常量与切换）
 **项目锚点**：`core/schema.js:FOCUS_MS`、`core/schema.js:BREAK_MS`、`core/session-model.js:onTick()`、`core/session-model.js:enterBreak()`、`core/session-model.js:enterIdle()`
+**三层截断位置**：全层
+
 **先修**：`TM-COG01-注意力残留与任务切换代价.md`
 **建议课时**：25–30 分钟
 

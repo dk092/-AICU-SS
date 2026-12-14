@@ -3,6 +3,8 @@
 **学科**：计算机系统 / 时钟、时标与漂移
 **仓库/模块**：`cane-sdk` / `CLOCK`（双时钟与时间可信度）
 **项目锚点**：`src/lightapp_clock.c:56`（`monotonic_ms`）、`src/lightapp_clock.c:100`（`lightapp_clock_trust`）、`src/lightapp_witness.c:44`（`WIT_IN_PREFIX` 里含 trust）
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：25–30 分钟
 

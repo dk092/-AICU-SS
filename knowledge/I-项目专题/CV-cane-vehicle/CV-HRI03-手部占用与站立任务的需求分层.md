@@ -3,6 +3,8 @@
 **学科**：人因工程（Human Factors）/ 需求工程
 **仓库/模块**：`cane-vehicle` / `HRI`（手部占用与站立态的需求轴；模式语义落在 `cane-vehicle-fw` 的 `op_submode_t`）
 **项目锚点**：`cane-vehicle/doc/02-系统设计主文档-终版-2026-11-15.md` §12（伴随模式）、§13（任务链 T1–T4 与三方案对比）；`cane-vehicle/doc/06-手部占用与14项新问题清单-2026-11-15.md` §1（手部占用与站立态对比表）；`cane-vehicle/doc/03-导盲犬替代性分析-2026-11-14.md` §8；`cane-vehicle/scenarios/mode/伴随.md`（阶段3 才开放）；`cane-vehicle-fw/src/vehicle_payload.h:op_submode_t`
+**三层截断位置**：全层
+
 **先修**：`CV-HRI01-软牵引力觉交互与张力控制.md`、`CV-FSM02-安全层的不可降级性与熔断.md`
 **建议课时**：25–30 分钟
 

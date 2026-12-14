@@ -3,6 +3,8 @@
 **学科**：安全工程 / 功能安全（Functional Safety）
 **仓库/模块**：`cane-vehicle` / `FSM`（安全层级仲裁与模式权限；可执行实现落在 `cane-vehicle-fw/src/scene_classifier.c`）
 **项目锚点**：`cane-vehicle/scenarios/analysis/场景并集-子任务处理输出.md`（优先级铁律：R7 ＞ R6 ＞ R1/R3 ＞ R2/R4 ＞ R5）；`cane-vehicle-fw/src/scene_classifier.h:cv_classify_scene`（头注释「仲裁优先级 A1–A10，不可逾越」与 `hard_blind` 字段）；`cane-vehicle-fw/src/vehicle_payload.h:failsafe_reason_t`、`:disengage_type_t`；`cane-vehicle/doc/02-系统设计主文档-终版-2026-11-15.md` §12（伴随模式）
+**三层截断位置**：全层
+
 **先修**：`CV-FSM01-双层状态机与模式切换联锁.md`、`D02-滞回系统稳定性.md`
 **建议课时**：25–30 分钟
 

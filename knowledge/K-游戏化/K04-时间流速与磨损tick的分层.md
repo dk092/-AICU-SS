@@ -3,6 +3,8 @@
 **学科**：游戏设计 / 模拟系统时序（simulation timing）
 **仓库/模块**：`knowledge` / `K-游戏化`（游戏化设计推演与可运行原型）
 **项目锚点**：`knowledge/K-游戏化/prototype/garage-tycoon.html:endDay`、`knowledge/K-游戏化/prototype/garage-tycoon.html:S.day`、`knowledge/K-游戏化/prototype/garage-tycoon.html:ECON`
+**三层截断位置**：🟠→🟣 判决层→认知层（动线可视化，跨层）  **教学区**：[game] 游戏区 / [tool] 实践区
+
 **先修**：`K03-玩家车主的经济学：存量转移与通胀.md`
 **建议课时**：25–30 分钟
 

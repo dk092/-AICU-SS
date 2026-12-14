@@ -3,6 +3,8 @@
 **学科**：计算机体系结构 / 总线与 I/O 子系统
 **仓库/模块**：`SSeed` / `DMA`（aicu-bus 虚拟 DMA 直写模拟，协议层验证，非宪法）
 **项目锚点**：`tools/ss-sim/ss_bus_dma.c:ss_bus_dma_run`（锁存→提交延迟测量）、`tools/ss-sim/ss_bus_dma.c:bus_dma_compute_stats`（分位数）、`tools/ss-sim/tests/test_bus_dma.c`（四条不变量）、`tools/ss-sim/ss_ringbuf.h:ss_ringbuf` / `ss_ringbuf_push`
+**三层截断位置**：全层
+
 **先修**：`D01-环形缓冲区与确定性延迟.md`
 **建议课时**：25–30 分钟
 

@@ -3,6 +3,8 @@
 **学科**：计算机科学与工程 / 实时系统（Real-Time Systems）
 **仓库/模块**：`SSeed` / `DVFS`（算电协同变频调度仿真核，应用层 demo，非宪法）
 **项目锚点**：`SSeed/tools/ss-sim/ss_dvfs.h:ss_dvfs_grade_t`、`SSeed/tools/ss-sim/ss_dvfs.c:ss_dvfs_run`（频率决策段 / 服务段抢占 / 拉取段 G1 优先）、`SSeed/tools/ss-sim/tests/test_dvfs.c:test_dvfs_g1_hard_deadline`
+**三层截断位置**：全层
+
 **先修**：`SD-DVFS01-数字电路能耗与DVFS.md`、`D04-混合动态系统.md`
 **建议课时**：25–30 分钟
 

@@ -3,6 +3,8 @@
 **学科**：密码学 / 哈希函数与完整性证明
 **仓库/模块**：`watchdog4heart-bt` / `HASH`（SHA-256 自包含实现 + 链式哈希）
 **项目锚点**：`firmware/src/wd_sha256.c:sha256_block`（及 `k_init[8]` / `k[64]`）、`firmware/src/wd_chain.c:chain_step`、`firmware/src/wd_chain.c:wd_chain_replay`、`x86-emu/kat/sha256-v1.txt`
+**三层截断位置**：全层
+
 **先修**：无（建议先读 `E03-硬件双比例式免疫性.md` 的方法论部分）
 **建议课时**：25–30 分钟
 

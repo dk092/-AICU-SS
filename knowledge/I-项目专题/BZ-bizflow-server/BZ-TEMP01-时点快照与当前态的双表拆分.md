@@ -3,6 +3,8 @@
 **学科**：数据库设计 / 时态数据（temporal data）
 **仓库/模块**：`bizflow-server` / `TEMP`（时点快照与设备归属时间线）
 **项目锚点**：`internal/model/tenant.go:BizFlowMap`、`DeviceTenantBind`、`DeviceTenantBindLog`、`internal/service/repo.go:DeviceBindRepo.UpdateBind`、`internal/service/router.go:TenantRouterImpl.CurrentTenantByDevice`、`internal/service/query.go:ListByTenant`、`internal/service/trace.go:TraceService.DeviceLifecycle`
+**三层截断位置**：🟠 判决层
+
 **先修**：`BZ-TENANT01-多租户隔离与RBAC.md`、`BZ-TXN01-数据库事务与隔离级别.md`
 **建议课时**：28–30 分钟
 

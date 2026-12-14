@@ -3,6 +3,8 @@
 **学科**：自动控制原理 / 运动学与反馈控制
 **仓库/模块**：`cane-vehicle-fw` / `CTRL`（直线引路状态机的速度与转向输出）
 **项目锚点**：`src/straight_fsm.c:cv_str_get_motor_pwm`、`src/straight_fsm.c:cv_str_get_servo_pwm`、`src/diff_schedule.h:cv_diff_schedule`、`src/straight_fsm.h:CV_STRAIGHT_SPEED_DEFAULT`、`src/diff_schedule.h:CV_LOW_E_ALLOW_MM`
+**三层截断位置**：全层
+
 **先修**：`D03-一阶低通滤波器.md`、`CF-ECHO01-回波包络与阈值检测.md`
 **建议课时**：30 分钟
 

@@ -3,6 +3,8 @@
 **学科**：分布式系统 / 信息安全（数据完整性与信任边界）
 **仓库/模块**：`TheTomatoLight4Wechat` / `WIT`（归因事件的本地封印与重载）
 **项目锚点**：`core/witness-store.js:seal()`、`core/witness-store.js:verify()`、`core/witness-store.js:updateTail()`、`core/witness-store.js:canonicalize()`、`core/witness-store.js:fnv1a32()`、`core/session-runtime.js:finish()`、`core/session-runtime.js:attachStorage()`
+**三层截断位置**：全层
+
 **先修**：`D01-环形缓冲区与确定性延迟.md`
 **建议课时**：25–30 分钟
 

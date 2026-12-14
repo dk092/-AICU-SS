@@ -3,6 +3,8 @@
 **学科**：密码学 / 消息认证与协议安全
 **仓库/模块**：`bizflow-server` / `SEC`（设备报文验签、防重放与密钥边界）
 **项目锚点**：`internal/mqtt/verify.go:Verify`、`internal/mqtt/verify.go:signPayload`、`internal/handler/reconcile.go:checkNonce`、`internal/ledger/verify.go:VerifySignature`
+**三层截断位置**：全层
+
 **先修**：无
 **建议课时**：28–30 分钟
 
