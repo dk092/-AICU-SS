@@ -162,6 +162,51 @@ EventSeal 已拆**存储后端抽象层**（`IEventStorage.h`），三个硬件�
 > 完整模型 → `aicu-app-tomato/fw/README.md · 🧬 公版 vs 专属：蜕皮模型`
 > 硬约束 → `CONSTRAINTS.md §三 · 固件仓的跨平台抽象纪律`
 
+### 依赖注入模式（已验证，全绿）
+
+所有 shared/ 层核心类用**依赖注入**——构造函数接受抽象接口指针，main.ino 创建平台实现并注入：
+
+| shared/ 核心类 | 依赖抽象接口 | c6/ 平台实现 | full 平台实现 |
+|---|---|---|---|
+| EventSeal | `IEventStorage*` | NVSStorage（Preferences）| FileStorage（ext4 fwrite）|
+| ConfigManager | `IConfigStorage*` | NVSConfigStorage（Preferences）| FileConfigStorage |
+| DeviceClock | `ITimeProvider*` | ArduinoTimeProvider（micros()）| LinuxTimeProvider（clock_gettime）|
+| RCIntegrator | `ISensor*[]` 数组 | 各传感器实现（PirSensor/ButtonSensor/...）| Linux 各驱动实现 |
+| HttpEventsApi | （无依赖，纯 handler）| WebServer 路由在 main.ino 注册 | Linux socket handler |
+
+**shared/ 层现在包含零平台专属 include**——2026-12-14 自检命令从 17 处真违规 → **零匹配全绿**。
+
+### 3 条自检命令（固件仓写完必须跑）
+
+```bash
+# 1. shared/ 里有没有平台专属 include？（零匹配）
+grep -r "Preferences\|Arduino\|WebServer\|esp32" shared/
+
+# 2. shared/ include 平台 config.h？（零匹配）
+grep -r "config\.h" shared/
+
+# 3. 硬件模块有没有登记分级编号？
+# 对比 c6/*.cpp 实现文件 vs ISensor.h kSourceTable[]
+```
+
+> 完整自检说明 + PowerShell 脚本 → `aicu-app-tomato/fw/doc/00-自检清单.md`（编号 00 = 入口文件）
+
+### 硬件分级编号（通用化，按材质/功耗）
+
+格式：`{前缀}-{大类}-{材质接口}-{序号}`，完整索引表在 `shared/ISensor.h` 的 `kSourceTable[]`：
+
+| 编号 | 名称 | 材质/接口 | 功耗 | 协议 source |
+|---|---|---|---|---|
+| **S-PIR-D-01** | 人体红外 | DIGITAL_GPIO | LOW | PIR=0x03 |
+| **S-BTN-D-01** | 按键 | DIGITAL_GPIO | NANOWATT | BUTTON=0x04 |
+| **S-TOUCH-C-01** | 电容触摸 | CAPACITIVE | LOW | TOUCH=0x01 |
+| **S-MIC-A-01** | 模拟麦克风 | ANALOG_ADC | MEDIUM | MIC=0x02 |
+| **A-LED-W-01** | WS2812B RGB | WS2812 串行 | MEDIUM | — |
+| **A-BZR-D-01** | PWM 蜂鸣器 | PWM | LOW | — |
+| D-OLED-I-01 | OLED 显示屏 | I²C | LOW | — |
+
+> 完整分级编号表（12 个）+ 可组合 IO 方案 → `aicu-app-tomato/fw/doc/pinout.md`
+
 ***
 
 ## 架构蓝图：从种子到场景
