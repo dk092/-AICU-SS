@@ -30,11 +30,11 @@
 
 - [进行中] Doubao（本会话） · 2026-10-20 · `doc/D62-新工作法-效率评价与ABC分档.md`（新建）、`doc/D59-番茄灯归因前端与ESP32任务模型设计.md`（新建 + 增补 §8 目标架构）、`doc/D61-小程序全新构架改造计划.md`（新建）、`README.md`（回灌） · 「新工作法」效率策略 + 「归因前端与 ESP32 任务模型 + 目标架构（云边端四角色 / 认知分级 / 中间层双模式 / C6 选型）」设计 + 「小程序全新构架改造计划」，并回灌 README
 
-- [进行中] WorkBuddy（cane-vehicle 上下文） · 2026-11-15 · `specs/aicu_witness_record.h`（增补 AIC_IMPL_VEHICLE=4）、`doc/A07-vehicle-impl-id升specs修宪案.md`（新建）、`TASKS.md`（本登记） · 载具域归因键升 specs（域中立极简 diff：impl_id 保留位 4 填 vehicle）；EVT_MODE_SWITCH 等 payload 不进 specs，归 cane-vehicle-fw 代码仓。⚠️ 主动避开 README.md（Doubao 陈旧条目仍列 README 回灌，防 §0 同文件撞车）
+- [进行中] WorkBuddy（aicu-app-cane-docs 上下文） · 2026-11-15 · `specs/aicu_witness_record.h`（增补 AIC_IMPL_VEHICLE=4）、`doc/A07-vehicle-impl-id升specs修宪案.md`（新建）、`TASKS.md`（本登记） · 载具域归因键升 specs（域中立极简 diff：impl_id 保留位 4 填 vehicle）；EVT_MODE_SWITCH 等 payload 不进 specs，归 cane-vehicle-fw 代码仓。⚠️ 主动避开 README.md（Doubao 陈旧条目仍列 README 回灌，防 §0 同文件撞车）
 
 - [进行中] Doubao（知识库补录） · 2026-12-01 · `knowledge/B-电子工程/B04-多级PN分压减速梯.md`（新建）、`knowledge/I-项目专题/TR-aicu-ss-ref-tarski/TR-GEAR01-分压梯三级教程.md`（新建） · 把「多级 PN 分压减速梯 + 三级搭建教程」落成知识库文章（原理篇 + 教案篇），锚定 `third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`
 
-- [进行中] Doubao（载具域知识补录 + 索引回灌） · 2026-12-01 · `knowledge/I-项目专题/CV-cane-vehicle/CV-FSM02-安全层的不可降级性与熔断.md`（新建）、`CV-HRI03-手部占用与站立任务的需求分层.md`（新建）、`CV-MECH02-形态可切不等于形态可行驶.md`（新建）、`knowledge/_2026-12-01-本对话知识归档-盲人跟随载具三线矩阵与安全红线.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（I 表 CV 行 + 总篇数）、`knowledge/I-项目专题/README.md`（CV 段表格 + 阅读路径）、`knowledge/reader.html`（`build_reader.py` 重建）；跨仓：`../cane-vehicle/doc/02-系统设计主文档-终版-2026-11-15.md`（§15 可切换清单补全 + 新增 §16 临替定位与安全红线） · 把盲人跟随载具的「安全层不可降级 / 手部占用需求分层 / 形态可切≠可行驶」落成三篇教案，并把对话终版的红线写回设计主文档
+- [进行中] Doubao（载具域知识补录 + 索引回灌） · 2026-12-01 · `knowledge/I-项目专题/CV-cane-vehicle/CV-FSM02-安全层的不可降级性与熔断.md`（新建）、`CV-HRI03-手部占用与站立任务的需求分层.md`（新建）、`CV-MECH02-形态可切不等于形态可行驶.md`（新建）、`knowledge/_2026-12-01-本对话知识归档-盲人跟随载具三线矩阵与安全红线.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（I 表 CV 行 + 总篇数）、`knowledge/I-项目专题/README.md`（CV 段表格 + 阅读路径）、`knowledge/reader.html`（`build_reader.py` 重建）；跨仓：`../aicu-app-cane-docs/doc/_reference/02-系统设计主文档-终版-2026-11-15.md`（§15 可切换清单补全 + 新增 §16 临替定位与安全红线） · 把盲人跟随载具的「安全层不可降级 / 手部占用需求分层 / 形态可切≠可行驶」落成三篇教案，并把对话终版的红线写回设计主文档
 
 - [进行中] Doubao（交通流知识补录） · 2026-12-01 · `knowledge/D-控制理论与系统/D06-保护基线通道要付多少代价.md`（新建）、`D07-扰动积分与扰动离散度.md`（新建）、`D08-公交优先通道的可执行判据.md`（新建）、`knowledge/D-控制理论与系统/traffic_lane_model.py`（新建，可运行锚点）、`knowledge/_2026-12-01-本对话知识归档-高架车道分区与公交优先通道.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（D 段三行 + 一条使用说明，**只增量编辑、不提交该文件**：其内已有他人未提交的 B05/H08 回灌）、`knowledge/reader.html`（`build_reader.py` 重建） · 把「高架车道分区 / 扰动积分与离散度 / 公交优先通道的可执行判据」落成三篇教案 + 零依赖模型脚本
 

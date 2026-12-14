@@ -2,7 +2,7 @@
 
 > 状态：**已合入 master（先合后签，签核补办中）**——2026-11-19 审评后更正抬头，如实记录流程倒置，不倒填日期、不伪造签名。
 > 原抬头（保留作历史记录）：PROPOSAL（分支 `feat/specs-vehicle-impl-id` 已就绪，待三域≥两域签核后合 `master`）。
-> 提案域：盲杖×三轮车载具域（文档仓 `cane-vehicle` + 代码仓 `cane-vehicle-fw`）
+> 提案域：盲杖×三轮车载具域（文档仓 `aicu-app-cane-docs` + 代码仓 `aicu-app-cane-fw`）
 > 日期：2026-11-15。流程依据：`../CONSTRAINTS.md` §六「宪法升格流程」；本仓 `TASKS.md` §4 第 3 条（改 specs 等同修宪）。
 
 > ⚠️ **流程倒置事实（2026-11-19 审评确认）**：commit `a4c6d18`（2026-11-15 13:04 +0800，**已合入 origin/master**）实际修改了 `specs/aicu_witness_record.h`（新增 `AIC_IMPL_VEHICLE=4`）与本修宪案，但本文件抬头当时仍写 PROPOSAL/待签核；tag `v0.9.1`（2026-11-18）正指向该提交，其 tag message 却称"无内容变更"，与 specs 实际改动不符。签核表（§5）至今仅载具域一域，未达"三域≥两域"。**更正见 §5「实际时间线」与「补办动作」；任何旧文档称"待签核合入"的口径均以本节为准。**
@@ -72,7 +72,7 @@
 
 | 域 | 代表仓 | 签核状态（实际，2026-11-19 更正） | 备注 |
 |---|---|---|---|
-| 载具域（提案方） | `cane-vehicle` / `cane-vehicle-fw` | ✅ 已提名（本提案即其立场） | 模式切换见证需求发起方 |
+| 载具域（提案方） | `aicu-app-cane-docs` / `aicu-app-cane-fw` | ✅ 已提名（本提案即其立场） | 模式切换见证需求发起方 |
 | 支付域 | `cane-sdk` | ⬜ **待补签核**（合入时尚未取得） | 同基准 v0.9，payload 不冲突 |
 | 健康域 | `watchdog4heart-bt` | ⬜ **待补签核**（合入时尚未取得） | 同基准 v0.9，归因键扩展无影响 |
 
@@ -91,12 +91,12 @@
 1. **补签核**：由 `cane-sdk`（支付域）或 `watchdog4heart-bt`（健康域）任一域维护者对 `impl_id=4` 出具明确同意（域中立枚举键、无 payload 语义冲突），签核日期用实际签署日，回填上表并保留原 ⬜ 状态作历史。
 2. **tag 说明更正**：`v0.9.1` 保留（不 rewrite 历史），但在主仓 README 与组织开发计划中把"无内容变更"改为"补丁位标记，所指提交含 `impl_id=4` 枚举补遗（2026-11-19 更正）"。
 3. **纪律固化**：后续任何 specs 改动，合入前须在修宪案签核表凑齐 ≥两域；主仓维护者仅在签核齐全后执行合入。本次属流程倒置案例，纳入 `CONSTRAINTS.md` 的经验记录（由用户决定是否入根文档）。
-4. **子仓口径统一**：`cane-vehicle` / `cane-vehicle-fw` 中"待签核合入"的表述改为"已合入 master（先合后签，签核补办中）"，指向本文件 §5。
+4. **子仓口径统一**：`aicu-app-cane-docs` / `aicu-app-cane-fw` 中"待签核合入"的表述改为"已合入 master（先合后签，签核补办中）"，指向本文件 §5。
 
 ---
 
 ## 6. 关联文档
 
-- 载具域 payload schema 草案：`cane-vehicle/specs-v0.9-模式切换事件-草案-2026-11-14.md`（**已更正定位**：vehicle 域 payload schema，不进 specs）。
-- AI 入口/导航：`cane-vehicle/AI工作指引-cane-vehicle导航与协作纪律-2026-11-15.md` §3。
+- 载具域 payload schema 草案：`cane-vehicle/specs-v0.9-模式切换事件-草案-2026-11-14.md`（**已更正定位**：vehicle 域 payload schema，不进 specs）→ （草案文件已丢失；payload 语义现以 `aicu-app-cane-fw` 代码为权威实现）。
+- AI 入口/导航：`aicu-app-cane-docs/doc/00-AI入口与协作纪律-2026-11-15.md` §3（AI 指引旧文件已丢失，新版入口）。
 - 既有修宪案范式：`doc/A06-记录格式规范方向A升specs修宪案.md`（方向 A 升 specs 参考）。
