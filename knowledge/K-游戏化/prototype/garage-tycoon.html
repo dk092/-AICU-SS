@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>修理厂经营 · 核心循环试玩原型 v0.1</title>
+<style>
+  :root{
+    --bg:#0f1216; --panel:#171c22; --panel2:#1d242c; --line:#2a333d;
+    --txt:#d7dee6; --dim:#8b98a5; --acc:#e8a33d; --ok:#4fbf8b; --bad:#e0605c; --blue:#5aa9e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+         padding:10px 16px;background:#12171d;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.5px}
+  .kv{font-size:13px;color:var(--dim)}
+  .kv b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+  .spacer{flex:1}
+  button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;
+         padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+  button:hover:not(:disabled){border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  button.primary{background:#2b3a2c;border-color:#3f5c41}
+  button.primary:hover:not(:disabled){border-color:var(--ok)}
+  button.warn{background:#3a2626;border-color:#5c3a3a}
+  main{display:grid;grid-template-columns:290px minmax(360px,1fr) 330px;gap:12px;padding:12px;align-items:start}
+  @media(max-width:1080px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+  .card h2{font-size:12px;margin:0 0 10px;color:var(--dim);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+  .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
+  .row span:last-child{font-variant-numeric:tabular-nums}
+  .bar{height:6px;background:#0b0f13;border-radius:3px;overflow:hidden;margin:4px 0 8px}
+  .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+  .bar.stress i{background:var(--bad)}
+  .door{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+  .door p{margin:2px 0 0;font-size:11.5px;color:var(--dim)}
+  .doorbtns{display:flex;gap:6px;flex:0 0 auto}
+  .doorbtns button{padding:6px 10px;font-size:12px}
+  .checks{display:grid;gap:8px;margin:10px 0}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);
+         border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13px}
+  .check:hover{border-color:var(--blue)}
+  .check.done{cursor:default;border-color:#33404d}
+  .check b{display:block;font-weight:600;font-size:13px}
+  .check p{margin:2px 0 0;color:var(--dim);font-size:12px}
+  .check .mark{color:var(--blue);font-size:12px;min-width:38px}
+  .check .mark.bad{color:var(--acc)}
+  .opt{display:block;width:100%;text-align:left;margin-bottom:6px;padding:9px 12px;line-height:1.45}
+  .opt small{display:block;color:var(--dim);font-size:12px}
+  .opt.sel{border-color:var(--acc);background:#2a2416}
+  #log{font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;height:430px;overflow:auto;
+       background:#0b0f13;border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+  #log .t{color:#5f6b78}
+  #log .ok{color:var(--ok)}
+  #log .bad{color:var(--bad)}
+  #log .acc{color:var(--acc)}
+  #log .blue{color:var(--blue)}
+  .hint{font-size:12px;color:var(--dim);margin:6px 0 0}
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;
+         border:1px solid var(--line);color:var(--dim);margin-left:6px}
+  .result{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13px}
+  .result.ok{background:#16281f;border:1px solid #2f5942}
+  .result.bad{background:#2a1a19;border:1px solid #5c3735}
+  .modal{position:fixed;inset:0;background:rgba(4,6,9,.82);display:none;z-index:50;
+         padding:40px 16px;overflow:auto}
+  .modal.show{display:block}
+  .modal .box{max-width:720px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
+              border-radius:12px;padding:22px 26px}
+  .modal h3{margin:18px 0 8px;font-size:14px;color:var(--acc)}
+  .modal h3:first-of-type{margin-top:6px}
+  .modal ol,.modal ul{padding-left:20px;margin:6px 0}
+  .modal li{margin:4px 0}
+  .modal code{background:#0b0f13;padding:1px 5px;border-radius:4px;font-size:12px;color:#9fd0a8}
+  .modal table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}
+  .modal th,.modal td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+  .modal th{color:var(--dim);font-weight:600}
+
+  /* ===== 店面剖面视窗（v0.5） ===== */
+  .shop{background:radial-gradient(130% 160% at 50% 0%,#1a232c 0%,#0c1015 72%);
+        border-bottom:1px solid var(--line);padding:8px 16px 12px}
+  .shopHead{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+  .shopHead .name{color:var(--txt);font-weight:600;letter-spacing:.5px}
+  .legend{display:flex;gap:10px;align-items:center;font-size:11.5px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .adScreen{margin-left:auto;min-width:210px;max-width:340px;height:26px;border-radius:5px;border:1px solid var(--line);
+            background:#0b0f13;display:flex;align-items:center;overflow:hidden;font-size:11.5px;padding:0 8px;
+            color:#57626e;transition:border-color .3s,color .3s,box-shadow .3s}
+  .adScreen.on{border-color:#3f5c41;color:#9fd0a8;box-shadow:0 0 14px rgba(79,191,139,.16)}
+  .adScreen.cheap{border-color:#5c3a3a;color:#e0a0a0;box-shadow:0 0 14px rgba(224,96,92,.14)}
+  .adScreen .roll{white-space:nowrap;animation:roll 10s linear infinite}
+  @keyframes roll{from{transform:translateX(4%)}to{transform:translateX(-100%)}}
+  .floor{position:relative;height:156px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+         background:linear-gradient(#12181e,#090d11)}
+  .lane{position:absolute;top:0;bottom:0;border-right:1px dashed #1e272f}
+  .lane span{position:absolute;top:6px;left:8px;font-size:10.5px;color:#55616d;letter-spacing:1px;white-space:nowrap}
+  .road{position:absolute;left:0;right:0;bottom:0;height:36px;background:#0a0e12;border-top:1px solid #182028}
+  .road i{position:absolute;top:17px;width:24px;height:2px;background:#222b33;border-radius:2px}
+  .cars{position:absolute;inset:0}
+  .car{position:absolute;width:72px;height:42px;
+        transition:left .55s cubic-bezier(.4,0,.2,1),
+        bottom .55s cubic-bezier(.4,0,.2,1),opacity .45s,transform .45s}
+  .car.out{opacity:0;transform:translateX(80px)}
+  .car .cabin{position:absolute;left:17px;right:21px;bottom:20px;height:12px;
+              background:linear-gradient(#aab4c0,#7c8896);border-radius:7px 7px 0 0;transition:background .3s}
+  .car .body{position:absolute;left:0;right:0;bottom:7px;height:16px;
+             background:linear-gradient(#9aa5b1,#6a7683);border-radius:7px 9px 3px 3px;transition:background .3s}
+  .car .wheel{position:absolute;bottom:1px;width:13px;height:13px;border-radius:50%;
+              background:#151b21;border:2px solid #39424c}
+  .car .wheel.w1{left:11px}
+  .car .wheel.w2{right:11px}
+  .car .plate{position:absolute;left:50%;transform:translateX(-50%);top:-12px;
+              font-size:9px;color:#8d99a6;white-space:nowrap;letter-spacing:.2px;
+              background:rgba(9,13,17,.85);padding:0 3px;border-radius:3px}
+  .car .pat{position:absolute;left:4px;right:4px;bottom:4px;height:2px;background:rgba(255,255,255,.10);
+            border-radius:2px;overflow:hidden}
+  .car .pat i{display:block;height:100%;width:100%;background:#4fbf8b;transition:width .16s linear,background .3s}
+  .car.wash .body{background:linear-gradient(#8fb6d4,#5c86a6)}
+  .car.wash .cabin{background:linear-gradient(#bcd4e6,#8fb0c8)}
+  .car.done .body{background:linear-gradient(#7fd6a6,#3f9a70)}
+  .car.done .cabin{background:linear-gradient(#c6ecd8,#7fd6a6)}
+  .bubbles{position:absolute;left:2px;right:2px;bottom:16px;height:28px;opacity:0;transition:opacity .3s;pointer-events:none}
+  .bubbles i{position:absolute;bottom:0;width:7px;height:7px;border-radius:50%;
+             background:rgba(214,238,255,.55);animation:bub 1.7s infinite ease-in}
+  .bubbles i:nth-child(1){left:7px;animation-delay:0s}
+  .bubbles i:nth-child(2){left:23px;animation-delay:.45s}
+  .bubbles i:nth-child(3){left:39px;animation-delay:.9s}
+  .bubbles i:nth-child(4){left:55px;animation-delay:1.3s}
+  @keyframes bub{0%{transform:translateY(0) scale(.5);opacity:0}30%{opacity:.9}100%{transform:translateY(-28px) scale(1.15);opacity:0}}
+  .spray{position:absolute;left:36px;bottom:31px;width:2px;height:16px;opacity:0;
+         background:linear-gradient(#9fd6ff,rgba(159,214,255,0));transition:opacity .3s;border-radius:2px}
+  .car.washing .bubbles{opacity:1}
+  .car.washing .spray{opacity:1;animation:spray .45s infinite alternate}
+  @keyframes spray{from{height:14px;opacity:.55}to{height:24px;opacity:.95}}
+  .car.washing .body{animation:shine 1.1s infinite}
+  @keyframes shine{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+
+  /* ===== 服务端对接（试点切片） ===== */
+  .srvRow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
+  .srvRow b{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;font-weight:600}
+  .srvOn{color:var(--ok)} .srvOff{color:var(--bad)}
+  .srvMono{font:11.5px/1.6 ui-monospace,Consolas,monospace;color:var(--dim);word-break:break-all;margin-top:6px}
+  .adScreen{cursor:pointer}
+  .wsAd{margin-top:8px;border:1px solid #33506b;border-radius:8px;background:linear-gradient(90deg,#101a24,#16222e);
+        padding:10px 12px;font-size:12.5px;color:#a9c9e6;cursor:pointer;overflow:hidden;white-space:nowrap;
+        display:flex;align-items:center;gap:8px;transition:border-color .25s,box-shadow .25s}
+  .wsAd:hover{border-color:var(--blue);box-shadow:0 0 14px rgba(90,169,230,.18)}
+  .wsAd span.roll{animation:roll 14s linear infinite}
+  .wsTag{flex:0 0 auto;font-size:10.5px;color:#6d8aa6;border:1px solid #2c435a;border-radius:4px;padding:0 5px}
+  .wsAd.hit{border-color:var(--ok);color:#9fd0a8}
+</style>
+</head>
+<body>
+<header>
+  <h1>修理厂经营 · 核心循环原型</h1>
+  <div class="kv">第 <b id="hDay">1</b> 天</div>
+  <div class="kv">资金 <b id="hMoney">0</b> 元</div>
+  <div class="kv">口碑 <b id="hRep">0</b></div>
+  <div class="kv">工时 <b id="hSlots">0/4</b></div>
+  <div class="spacer"></div>
+  <button id="btnHelp">教程 / 实现说明</button>
+  <button id="btnReset" class="warn">重开一局</button>
+</header>
+
+<!-- 店面剖面：车从街道驶入，经过 门口 → 叫号 → 工位 → 交车 -->
+<div class="shop">
+  <div class="shopHead">
+    <span class="name">店面 · <span id="shopMode">综合维修</span></span>
+    <span class="legend">
+      <span><i style="background:#9aa5b1"></i>维修车</span>
+      <span><i style="background:#8fb6d4"></i>洗车</span>
+      <span><i style="background:#7fd6a6"></i>已交车</span>
+    </span>
+    <span id="shopStat" style="font-size:11.5px"></span>
+    <div class="adScreen" id="adScreen"><span>门面招租 · 暂无广告</span></div>
+  </div>
+  <div class="floor">
+    <div class="lane" style="left:0;width:25%"><span>门口 · 等接待</span></div>
+    <div class="lane" style="left:25%;width:25%"><span>叫号 · 等工位</span></div>
+    <div class="lane" style="left:50%;width:29%"><span>工位 · 作业中</span></div>
+    <div class="lane" style="left:79%;right:0"><span>交车</span></div>
+    <div class="road">
+      <i style="left:4%"></i><i style="left:16%"></i><i style="left:28%"></i><i style="left:40%"></i>
+      <i style="left:52%"></i><i style="left:64%"></i><i style="left:76%"></i><i style="left:88%"></i>
+    </div>
+    <div class="cars" id="carLayer"></div>
+  </div>
+</div>
+
+<main>
+  <!-- 左：店铺 -->
+  <section>
+    <div class="card">
+      <h2>店铺</h2>
+      <div class="row"><span>等级</span><span id="sStage">维保小店</span></div>
+      <div class="row"><span>工位</span><span id="sBays">1</span></div>
+      <div class="row"><span>日固定支出</span><span id="sCost">200 元</span></div>
+      <p class="hint">日结时扣除房租与工资，这笔钱直接离开经济循环（销毁点）。</p>
+    </div>
+
+    <div class="card">
+      <h2>经营模式</h2>
+      <button id="btnBizFull" style="width:100%;margin-bottom:6px">综合维修（保养 + 维修 + 洗车引流）</button>
+      <button id="btnBizWash" style="width:100%">只洗车（不保养不维修）</button>
+      <p class="hint" id="bizHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>员工（<span id="staffCount">2</span>/<span id="staffCap">2</span>）</h2>
+      <div id="staffBody"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button id="btnTrain">培训（技能最低者 +8，600 元）</button>
+        <button id="btnRest">排休（压力最高者 −30，耗 1 工时）</button>
+      </div>
+      <button id="btnHire" style="width:100%;margin-top:6px">招聘一名技师（600 元）</button>
+      <p class="hint">一人一天撑 2 工时，一个工位最多站 2 人。压力记给当班的（压力最低的）那一位。</p>
+    </div>
+
+    <div class="card">
+      <h2>管理风格</h2>
+      <button id="btnStrict" style="width:100%;margin-bottom:6px">严格盯人（每单压力 +15，成功率 +0.03）</button>
+      <button id="btnLoose" style="width:100%">宽松放养（每单压力 +12，允许摸鱼）</button>
+      <p class="hint" id="styleHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>门头广告屏</h2>
+      <button id="btnAdIdle" style="width:100%;margin-bottom:6px">空置（每天 0 元，口碑不变）</button>
+      <button id="btnAdCheap" style="width:100%;margin-bottom:6px">接低价广告（每天 +90 元，口碑 −1）</button>
+      <button id="btnAdPrem" style="width:100%">接优质广告（每天 +45 元，口碑 +1）</button>
+      <p class="hint" id="adHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>扩张</h2>
+      <button id="btnBay" style="width:100%;margin-bottom:8px">扩一个工位（1200 元，+1 工位并配一名技师，日支出 +60）</button>
+      <button id="btnMemberCard" style="width:100%;margin-bottom:8px">办配件行会员卡（300 元，平台账户扣款，采购 −5%）</button>
+      <button id="btnStage" class="primary" style="width:100%">升级门店（见下方条件）</button>
+      <p class="hint" id="upgradeHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>日程</h2>
+      <button id="btnEndDay" class="primary" style="width:100%">结束这一天（日结）</button>
+      <p class="hint">日结：扣房租工资 → 压力 -25 → 天数 +1 → 工时重置。</p>
+    </div>
+  </section>
+
+  <!-- 中：门口 → 事件 → 工单 -->
+  <section>
+    <div class="card" id="gateCard">
+      <h2>门口 · 营业时钟</h2>
+      <div id="gateBody"></div>
+    </div>
+    <div class="card" id="eventCard" style="display:none">
+      <h2 style="color:var(--acc)">突发事件 · 待调解</h2>
+      <div id="eventBody"></div>
+    </div>
+    <div class="card" id="orderCard">
+      <h2>工单</h2>
+      <div id="orderBody"></div>
+    </div>
+
+    <div class="card" id="wsCard">
+      <h2>车间等候区屏 · 广告位 2（CPC）</h2>
+      <div class="wsAd" id="wsAd" title="车间等候区广告位（slot-shop-inter）· 点击按 CPC 50 分/次计费">
+        <span class="wsTag">广告</span>
+        <span class="roll" id="wsAdText">隔壁配件行 · 原厂件直供 · 质保 12 个月 · 本周到店送四轮定位</span>
+      </div>
+      <p class="hint" id="wsAdHint">客户在等候区会看到这块屏。曝光走 CPC 位（曝光不计费、点击计费 50 分/次）；
+      同会话同屏 60 秒内重复点击只计 1 次、单会话最多计 3 次，超了由服务端返回 SESSION_CAP_REACHED。</p>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>存证日志（BizFlow 投影）</h2>
+      <div id="log"></div>
+      <p class="hint">游戏层只展示，不裁决。真实系统里这些事件对应订单状态机与计量记录。</p>
+    </div>
+
+    <div class="card" id="srvCard">
+      <h2>对账面板 · 本地账 vs 平台账</h2>
+      <div class="srvRow"><span>链路</span><b id="srvState">检测中…</b></div>
+      <div class="srvRow"><span>本地资金（玩法账）</span><b id="srvLocal">—</b></div>
+      <div class="srvRow"><span>平台账户余额（真账）</span><b id="srvBalance">—</b></div>
+      <div class="srvRow"><span>差额 = 本地 − 平台</span><b id="srvDiff">—</b></div>
+      <div class="srvRow"><span>账本链尾</span><b id="srvChain">—</b></div>
+      <div class="srvRow"><span>最近订单</span><b id="srvOrderId">—</b></div>
+      <div class="srvMono" id="srvIdentity"></div>
+      <div class="srvRow" style="margin-top:8px"><span>服务端今日（全站曝光/点击）</span><b id="srvAd">—</b></div>
+      <div class="srvRow"><span>本会话 门头屏（计/撞/点）</span><b id="srvWin">—</b></div>
+      <div class="srvRow"><span>本会话 车间屏（计/撞/点）</span><b id="srvWs">—</b></div>
+      <div class="srvMono" id="srvSettle"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button id="btnSettleLocal" class="primary">结算营业款到平台账户</button>
+        <button id="btnSrvRefresh">刷新</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <button id="btnSrvBread">补耗材 8 元</button>
+        <button id="btnSrvCoffee">耗材+饮品 12 元</button>
+        <button id="btnSrvSettle">结算门头 CPM</button>
+        <button id="btnSrvSettleShop">结算车间 CPC</button>
+      </div>
+      <p class="hint" id="srvHint">口径：平台账户只承接<b>外部收支</b>（配件/耗材采购 − ，广告结算 + ，营业款结转 +）；修车收款留在本地。所以
+      <b>差额 = 本地已赚但还没上缴的净营业</b>，点上方按钮把它 1:1 结转过去，平台余额才够继续买配件。两账不合并，差额就是解释。</p>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h2 style="margin:0;font-size:16px;color:var(--txt)">试玩说明与实现边界</h2>
+    <p class="hint" style="margin-top:6px">这是一个「核心循环能不能跑通」的原型，不是产品。它只验证一件事：接车→诊断→换件→试车→结算这条链，玩家能不能靠判断力赚到钱。</p>
+
+    <h3>一局怎么玩（约 5 分钟）</h3>
+    <ol>
+      <li>门口会随机来车（真实秒计时）。每台车在门口只等 25–45 秒，<b>没人接待就直接走</b>。点「接待」= 登记，不占工位。</li>
+      <li>接待有反应速度判定：你点得越快，权重越高（3 秒内 1.00，超过 60 秒 0.20）。权重决定他留不留、报价砍不砍。</li>
+      <li>接待后车进「叫号等工位」。点「开工」占 1 工位 + 30 分钟，之后才生成工单。</li>
+      <li>逐项检测，读证据。无关检测项有 15% 概率报「轻微异常」，这是刻意留的噪声。</li>
+      <li>在 3 个候选故障里选一个「确诊」，再选配件（原厂/品牌/副厂）。</li>
+      <li>试车。成功率要乘「时间权重」——越接近收工、技师越累，手越不稳。</li>
+      <li>一单耗 2 工时，同时吃掉约 225 营业分钟。一天 480 分钟 = 8 小时，装得下 2 单。</li>
+      <li>结束一天 → 扣房租工资、压力恢复、工时与时钟重置；接了却没修完的车按失信扣口碑。</li>
+    </ol>
+
+    <h3>v0.2 新增的三条博弈</h3>
+    <ul>
+      <li><b>摸鱼与打断</b>：压力越低越容易摸鱼（15%–60%）。宽松模式且工位有余，可以「等他抬头」——多耗 1 工时、不罚成功率；否则「一把叫醒」——成功率 −0.05、压力 +4。严格模式不给摸鱼机会，但每单压力 +15（宽松 +12）。</li>
+      <li><b>门头广告位</b>：低价广告 +90 元/天但口碑 −1；优质广告 +45 元/天但口碑 +1。口碑同时影响报价，所以便宜的钱是从未来的单子里借的。</li>
+      <li><b>经营纠纷</b>：每天 35% 概率弹一件（洗车投诉 / 劳资 / 广告违约），三选一，有确定代价，也有五五开赌注。处理结果既改口碑也改压力。</li>
+    </ul>
+
+    <h3>公式（全部硬编码，可改）</h3>
+    <p style="margin:4px 0"><code>p = (0.45 + 0.30·正确 + 0.25·品质 + 0.15·(熟练度/100) − 0.25·(压力/100) + 风格加成 − 被叫醒惩罚) × 时间权重 + 0.04·读数齐</code></p>
+    <p style="margin:4px 0"><code>时间权重 = 1.14 − 0.18·(当前分钟/480) − 0.14·(压力/100)</code>，截断到 [0.70, 1.14]，均值≈1</p>
+    <p style="margin:4px 0"><code>反应权重</code>：≤3 s → 1.00；≤8 s → 0.90；≤15 s → 0.75；≤30 s → 0.55；≤60 s → 0.35；更慢 → 0.20</p>
+    <p style="margin:4px 0"><code>收款 = 报价 × (0.9 + 0.2·品质)</code>，报价随口碑浮动 <code>(0.8 + 口碑/100 × 0.4)</code></p>
+
+    <h3>v0.3 新增：人类判断 + 时间权重 + 硬件通道</h3>
+    <ul>
+      <li><b>门口</b>：车按真实秒随机到店，每台只等 25–45 秒。不接待就走（只丢生意，不扣口碑）；主动「劝退」每 2 台扣 1 口碑。</li>
+      <li><b>反应速度</b>：从车进店到你点「接待」的真实毫秒，按分段表折算权重 1.00 → 0.20。权重决定客户留不留（<code>p_stay = 0.75 + 0.25·w</code>）与报价是否被砍（<code>0.95 + 0.05·w</code>）。</li>
+      <li><b>叫号</b>：接待只登记不占工位；开工才占 1 工位 + 30 分钟。产能不够时敢不敢多接待，是玩家的判断。</li>
+      <li><b>时间权重</b>：成功率、摸鱼概率、纠纷观感共用同一个 0.70–1.14 的系数，均值≈1。</li>
+      <li><b>硬件通道</b>：试车成功率有 +0.04 来自「关键读数通过严格校验」。样本只认服务端签名（<code>sig='server'</code>），越界或伪签名整条丢弃；严格模式下拿不到样本就不给加成，<b>绝不猜测</b>。</li>
+    </ul>
+
+    <h3>v0.4 新增：经营模式切换 + 员工编制</h3>
+    <ul>
+      <li><b>只洗车</b>：切到洗车模式，门口来车 100% 是洗车单——无检测、无诊断、无配件，1 工时一单、45 分钟，成功率 <code>p = (0.90 + 0.10·熟练 − 0.10·压力) × 时间权重</code>。失败只赔 20 元重洗一遍。已在修的车照旧按维修流程做完，模式只管门口。</li>
+      <li><b>员工编制</b>：初始 2 人。产能口径是「<code>工时 = min(工位×4, 人数×2)</code>」——工位给上限，人给实际产能。一人一天撑 1 张维修单或 2 张洗车单。</li>
+      <li><b>招聘</b>：600 元/人，上限每工位 2 人；扩工位（1500 元）会自动配一名师傅。</li>
+      <li><b>压力分摊</b>：每单压力记给「压力最低」的那位（自然轮班）；培训落在技能最低者，排休落在压力最高者。压力满 100 当天离职，扣 800 元补位，全员离职即游戏结束。</li>
+    </ul>
+
+    <h3>什么是真的，什么是过渡实现</h3>
+    <table>
+      <tr><th>环节</th><th>本原型</th><th>真实版本</th></tr>
+      <tr><td>到店</td><td>真实秒随机 + 惰性结算</td><td>服务端事件队列推送</td></tr>
+      <tr><td>接待反应</td><td>真实毫秒分段权重</td><td>同（客户端上报，服务端校验时基）</td></tr>
+      <tr><td>硬件读数</td><td>接口 + 校验是真的，数据是桩</td><td>采集设备上送，签名与量程校验</td></tr>
+      <tr><td>时间权重</td><td>一元线性，两个因子</td><td>多因子（班次/连续工时/温度/照明）</td></tr>
+      <tr><td>诊断</td><td>4 选 2 证据 + 15% 误报</td><td>检测项与故障树、读数区间</td></tr>
+      <tr><td>配件</td><td>三档品质系数</td><td>适配表 + 品牌库 + 库存与到货</td></tr>
+      <tr><td>结算</td><td>本地直接加钱（NPC 单）</td><td>服务端双边记账，验收闭环才转移</td></tr>
+      <tr><td>时间</td><td>业务时钟 480 分钟 + 真实秒耐心，双时钟并行</td><td>服务端业务 tick，客户端只做展示</td></tr>
+      <tr><td>员工</td><td>单人 + 压力条</td><td>多人 + 排班 + 劳务契约</td></tr>
+      <tr><td>顾客</td><td>NPC 到店，真人式的耐心与反应判定</td><td>NPC 保底 + 真人车主增量（≤30%）</td></tr>
+    </table>
+
+    <h3>刻意没做的部分</h3>
+    <ul>
+      <li>没有真人车主、没有二手车、没有驾驶地图——这些都建立在「修车本身好玩」之上，先验证地基。</li>
+      <li>广告屏只做了收益/口碑的数值取舍，没有分屏、没有外部 App 唤起。</li>
+      <li>纠纷只有三张固定模板，不是动态生成的事件系统。</li>
+      <li>没有存档。刷新即重开。</li>
+      <li>没有防作弊。本地原型天然不可信，权威必须在服务端。</li>
+      <li>右栏「服务端账本」那一栏是真的（真 HTTP、真扣款、真账本、真广告计数），但<b>本地资金与那个钱包仍是两本账</b>，还没有合并进玩法经济——合并要先拍板，见对接方案。</li>
+    </ul>
+
+    <p style="margin-top:18px"><button id="btnClose" class="primary">开始玩</button></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============ 1. 参数区（要调平衡就只改这里） ============ */
+
+const ECON = {
+  penalty: 60,            // 试车失败赔偿（元）
+  hire: 800,              // 技师离职后的补位成本
+  hireStaff: 600,         // 主动招聘一名技师
+  train: 600, trainGain: 8,
+  bayCost: 1200, bayRent: 60,     // 扩工位：+1 工位并配一名技师
+  upgrade: {2: 3000, 3: 6000},
+  salary: 60,             // 每人日工资（2 人 = 120，与原单人版持平）
+  perStaffSlots: 2,       // 一名技师一天能撑 2 工时（1 张维修单）
+  staffCapPerBay: 2,      // 一个工位最多站 2 人
+  rent: {1: 80, 2: 150, 3: 260},
+  goal: 9000,
+  ad: {                    // 广告位三态：空置 / 低价 / 优质
+    cheap:   {name:'低价广告', income: 90, rep: -1},
+    premium: {name:'优质广告', income: 45, rep:  1}
+  },
+  disputeChance: 0.35,     // 每天触发一次纠纷的概率
+  vipFee: 300,             // 配件行会员卡（月卡）：抵平台账户 300 元，此后配件采购 −5%
+  vipDiscount: 0.95,
+
+  /* —— v0.3 到店、接待、时间权重 —— */
+  dayMinutes: 480,         // 营业时长（业务分钟）= 8 小时，09:00–17:00
+  washMin: 45,             // 洗车作业墙钟
+  washFailPenalty: 20,     // 洗车返工赔偿
+  washFeeMin: 55, washFeeMax: 75,   // 洗车单价区间：单工时净利必须低于维修，否则洗车成最优解
+  repairShare: 0.85,       // 综合维修模式下门口车的维修占比（其余为洗车引流单）
+  receiveMin: 10,          // 接待登记（不占工位）
+  workMin: 30,             // 开工准备（占工位）
+  diagMin: 20,             // 每检测一项
+  partMin: 40,             // 选件与换件
+  driveMin: 45,            // 试车
+  waitIdleMin: 20,         // 摸鱼时"等他抬头"的额外墙钟（不占工位）
+  restMin: 60, trainMin: 60, idleMin: 20,
+  patienceSecMin: 25, patienceSecMax: 45,   // 门口耐心（真实秒）：人的注意力窗口
+  arrivalGapMs: 12000,     // 真实秒通道：每 12 秒真实时间判定一次是否来车
+  arrivalClockMin: 160,    // 业务时钟通道：每推进 160 业务分钟补一次判定（综合维修）
+  washArrivalClockMin: 45, // 洗车店周转快、客流密：每 45 业务分钟一次
+  arrivalP: 0.45,          // 单次检查来车概率 → 平均约 27 秒一台
+  walkRep: 0,              // 门口没接待就走：只损失生意（机会成本），不罚口碑
+  noShowRep: 1,            // 接了单却修不完/打烊还挂着：按失信扣口碑
+  declineEvery: 2,         // 每劝退 N 台扣 1 口碑
+  hwStrict: true           // 硬件样本严格执行：缺样本就降级，不猜
+};
+
+const PARTS = {
+  oem:   {id:'oem',   name:'原厂件', cost:120, q:1.00},
+  brand: {id:'brand', name:'品牌件', cost:70,  q:0.78},
+  knock: {id:'knock', name:'副厂件', cost:32,  q:0.45}
+};
+
+const FAULTS = [
+  {id:'brake', stage:1, name:'刹车片磨损', fee:280, pf:1.0,
+   checks:[['刹车片厚度','剩余 2.1 mm（下限 4 mm）'],['制动异响','轻踩有金属摩擦声']]},
+  {id:'battery', stage:1, name:'电瓶亏电', fee:200, pf:0.6,
+   checks:[['静态电压','11.6 V（正常 ≥12.4 V）'],['启动电流','冷启动拖沓，峰值偏低']]},
+  {id:'oil', stage:1, name:'机油老化', fee:240, pf:0.7,
+   checks:[['机油色泽','深黑粘稠，含金属屑'],['保养里程','超期 3 800 km']]},
+  {id:'pump', stage:2, name:'水泵漏水', fee:380, pf:1.4,
+   checks:[['冷却液液位','低于 MIN，且有渗漏痕'],['水温','怠速 5 分钟后偏高 12 ℃']]},
+  {id:'plug', stage:2, name:'火花塞积碳', fee:320, pf:1.1,
+   checks:[['怠速抖动','方向盘可感规律抖动'],['缸压','第 3 缸偏低 18%']]},
+  {id:'trans', stage:3, name:'变速箱异响', fee:980, pf:2.6,
+   checks:[['升降挡','2→3 挡明显顿挫'],['油底壳','有金属碎屑沉积']]},
+  {id:'turbo', stage:3, name:'涡轮增压故障', fee:1180, pf:3.0,
+   checks:[['增压值','峰值仅 0.4 bar（标称 1.0）'],['中冷管路','接口有油渍']]},
+  /* —— 本轮新增（stage 1，开局就能出现；和旧故障共用同一套检测/确诊/选件流程） —— */
+  {id:'radiator', stage:1, name:'散热器堵塞', fee:260, pf:0.9,
+   checks:[['出水温度','上水管 96 ℃、回水管仅 61 ℃'],['风扇运转','怠速 10 分钟风扇未启动']]},
+  {id:'suspension', stage:1, name:'减震器失效', fee:300, pf:1.2,
+   checks:[['四轮定位','左前外倾角超差 0.8°'],['路试颠簸','过减速带余震 3 次以上']]}
+];
+
+const DECOYS = [
+  ['轮胎气压','四轮 2.4 bar，正常'],
+  ['灯光系统','远近光/转向/刹车灯全正常'],
+  ['雨刮与玻璃水','喷淋正常，刮片无老化'],
+  ['底盘护板','无变形、无托底痕迹'],
+  ['空调滤芯','略脏，不影响运行'],
+  ['蓄电池桩头','无氧化，接触良好']
+];
+
+const STAGE_NAME = {1:'维保小店', 2:'综合维修厂', 3:'专修中心'};
+
+/* ============ 2. 全局状态（唯一权威源，原型版） ============ */
+
+const S = {
+  money: 1200, rep: 50, day: 1, stage: 1, bays: 1,
+  slots: 4, maxSlots: 4,
+  biz: 'full',             // 经营模式：full 综合维修 / wash 只洗车
+  staff: [],               // 员工编制（v0.4）：每单压力记给当班技师
+  tech: {name:'老周', skill:45, stress:20},   // 当班技师（引用 staff 中的一人）
+  style: 'loose',          // 管理风格：loose 允许摸鱼 / strict 盯得紧
+  screen: 'idle',          // 广告位：idle / cheap / premium
+  dispute: null,           // 待处理的经营纠纷
+  vip: false,              // 配件行会员卡（真扣过款才置 true）
+  push: null,              // 本轮接车时对客户的报价建议：null 未干预 / 'oem' 推原厂 / 'knock' 推副厂
+  now: 0,                  // 营业时钟（业务分钟，0..480）
+  queue: [],               // 门口：未接待（真实秒倒计时）
+  waiting: [],             // 已接待、等工位（叫号）
+  carSeq: 1, lastArriveAt: 0, lastArriveClock: 0,
+  served: 0, walked: 0, declined: 0, leftAtDesk: 0,
+  reactN: 0, reactSumMs: 0, lastW: 1, avgW: 0.75,   // avgW = 接待手感的滑动平均
+  order: null, seq: 1, orderNo: 1, over: false
+};
+
+/* 硬件读数通道：只接受服务端签名样本，越界整条丢弃（不猜、不插值） */
+const HW = {
+  channels: {
+    oilTemp:  {unit:'°C',   min:-40, max:160},
+    brakeThk: {unit:'mm',   min:0,   max:20},
+    battV:    {unit:'V',    min:8,   max:16},
+    boost:    {unit:'bar',  min:-0.5, max:2.5}
+  },
+  validate(s){
+    const c = HW.channels[s && s.ch];
+    if(!c) return false;
+    if(typeof s.value !== 'number' || !isFinite(s.value)) return false;
+    if(s.value < c.min || s.value > c.max) return false;   // 越界丢弃
+    if(s.sig !== 'server') return false;                   // 只认服务端样本
+    return true;
+  },
+  read(ch, src){
+    if(!src || !src.hw) return null;
+    if(src.hwSig !== 'server') return null;      // 没有显式服务端签名，一律不认
+    const v = src.hw[ch];
+    if(v == null) return null;
+    const s = {ch, value: v, unit: HW.channels[ch].unit, t_mono: S.now, sig: src.hwSig};
+    if(!HW.validate(s)){ log('REJECT', 'HW_DROP ch='+ch+' value='+v+' reason=invalid_sample'); return null; }
+    return s;
+  }
+};
+
+/* 每个故障对应的关键硬件通道（教学映射，非工业定义）
+ * 新增两条：radiator 借 oilTemp（水温近似通道）；suspension 故意不映射 ——
+ * 没有对应通道时 hwConfidence=0，严格模式不猜，正好演示「不同故障吃不同证据」 */
+const HW_KEY = {brake:'brakeThk', battery:'battV', oil:'oilTemp',
+                pump:'oilTemp', plug:'battV', trans:'oilTemp', turbo:'boost',
+                radiator:'oilTemp'};
+
+/* 反应速度 → 权重（硬编码分段，改这里就是改"人的权重"） */
+const REACT_BANDS = [
+  {ms: 3000,  w: 1.00}, {ms: 8000,  w: 0.90}, {ms: 15000, w: 0.75},
+  {ms: 30000, w: 0.55}, {ms: 60000, w: 0.35}
+];
+
+const TIME = { now: () => Date.now() };   // 唯一时间入口，测试可替换
+
+/* ============ 3. 人员编制（v0.4） ============ */
+
+const TECH_NAMES = ['老周','小陈','阿伟','小杨','老赵','大刘','小徐','阿凯'];
+
+function makeTech(name, skill){
+  return {id: 'T' + String(Date.now()).slice(-4) + String(rnd(1000)).padStart(3,'0'),
+          name, skill, stress: 15 + rnd(15)};
+}
+
+/* 产能口径：工位给上限，人给实际产能。一人一天撑 2 工时，一个工位最多站 2 人 */
+function staffCap(){ return S.bays * ECON.staffCapPerBay; }
+
+function recalcSlots(){
+  // 只做"上限收窄"：营业中扩编不会凭空给工时，跨天由 endDay 重置
+  S.maxSlots = Math.min(S.bays * 4, S.staff.length * ECON.perStaffSlots);
+  S.slots = Math.min(S.slots, S.maxSlots);
+}
+
+/* 当班技师：压力最低者（轮班天然发生）；S.tech 始终是 staff 里的一个引用 */
+function leadTech(){
+  if(!S.staff.length) return null;
+  let best = S.staff[0];
+  S.staff.forEach(t => { if(t.stress < best.stress) best = t; });
+  S.tech = best;
+  return best;
+}
+
+function mostStressed(){
+  let worst = S.staff[0];
+  S.staff.forEach(t => { if(t.stress > worst.stress) worst = t; });
+  return worst;
+}
+
+function weakest(){
+  let w = S.staff[0];
+  S.staff.forEach(t => { if(t.skill < w.skill) w = t; });
+  return w;
+}
+
+function hireStaff(){
+  if(S.money < ECON.hireStaff){ alert('资金不足，招人需要 ' + ECON.hireStaff + ' 元'); return; }
+  if(S.staff.length >= staffCap()){
+    alert('工位站不下了（每工位最多 ' + ECON.staffCapPerBay + ' 人）。先扩工位。'); return;
+  }
+  const used = [].concat(...[S.staff.map(t => t.name)]);
+  const name = TECH_NAMES.find(n => used.indexOf(n) < 0) || ('技师' + (S.staff.length + 1));
+  S.money -= ECON.hireStaff;
+  const t = makeTech(name, 25 + rnd(15));
+  S.staff.push(t);
+  log('STAFF_HIRE', 'name='+t.name+' skill='+t.skill+' staff='+S.staff.length+
+      ' cap='+staffCap()+' amount=-'+ECON.hireStaff);
+  recalcSlots();
+  leadTech();
+  render();
+}
+
+/* 经营模式切换：只影响"门口来什么车"，已在修的单照旧做完 */
+function setBiz(mode){
+  if(S.biz === mode) return;
+  S.biz = mode;
+  log('POLICY', 'biz='+mode+(mode === 'wash'
+    ? ' note=只接洗车，单均价 '+ECON.washFeeMin+'–'+ECON.washFeeMax+' 元，无配件、返工仅赔 '+ECON.washFailPenalty
+    : ' note=维修占门口车 '+(ECON.repairShare*100)+'%，其余为洗车引流单'));
+  render();
+}
+
+const DISPUTES = [
+  {id:'wash', title:'客户投诉：车没洗干净',
+   desc:'车主指着门缝说还有灰，要求给个说法。',
+   opts:[
+     {label:'当场道歉，赔 50 元', money:-50, rep:-1, tag:'APOLOGY'},
+     {label:'免费返工（耗 1 工时）', slot:-1, rep:1, tag:'REWORK'},
+     {label:'坚持交付时是干净的', rep:-4, tag:'DENY'}
+   ]},
+  {id:'wage', title:'学徒说加班没算钱',
+   desc:'他拿着一张手写工时单站在工位旁边，另外两个员工在看。',
+   opts:[
+     {label:'补发 80 元，当场结清', money:-80, rep:1, stress:-5, tag:'PAY'},
+     {label:'讲道理，让他举证（五五开）', gamble:{p:0.5, win:{rep:1}, lose:{rep:-2, stress:8}}, tag:'ARGUE'},
+     {label:'不予理会', rep:-3, stress:10, tag:'IGNORE'}
+   ]},
+  {id:'ad', title:'广告主说投放没达标',
+   desc:'对方拿出后台截图，说轮播次数不到约定的一半。',
+   opts:[
+     {label:'撤下并退款 60 元', money:-60, rep:2, tag:'REFUND'},
+     {label:'继续投，抵扣下期', money:60, rep:-3, tag:'OFFSET'},
+     {label:'对簿公堂（五五开）', gamble:{p:0.5, win:{money:60}, lose:{money:-120, rep:-1}}, tag:'SUE'}
+   ]}
+];
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rnd = (n) => Math.floor(Math.random()*n);
+const pick = (arr) => arr[rnd(arr.length)];
+
+/* ============ 3. 存证日志 ============ */
+
+function log(kind, text){
+  const box = $('log');
+  const id = 'BIZ-' + String(S.seq++).padStart(4,'0');
+  const cls = kind === 'SETTLE' ? (text.includes('SUCCESS') ? 'ok' : 'bad')
+            : kind === 'REJECT' ? 'bad'
+            : kind === 'DAY' ? 'acc' : 'blue';
+  const line = document.createElement('div');
+  line.innerHTML = '<span class="t">['+id+']</span> <span class="'+cls+'">'+kind+'</span> ' +
+                   text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ============ 4. 到店 / 接待 / 开工 ============ */
+
+/* 时间权重：所有判定共享。均值≈1（不系统性改变难度），早班满血偏高、收工+高压偏低 */
+function timeWeight(){
+  const prog = clamp(S.now / ECON.dayMinutes, 0, 1);
+  const fatigue = S.tech.stress / 100;
+  return clamp(1.14 - 0.18*prog - 0.14*fatigue, 0.70, 1.14);
+}
+
+/* 反应速度权重：真实毫秒 → 硬编码分段权重 */
+function reactionWeight(ms){
+  for(let i = 0; i < REACT_BANDS.length; i++){
+    if(ms <= REACT_BANDS[i].ms) return REACT_BANDS[i].w;
+  }
+  return 0.20;
+}
+
+function clockText(min){
+  const t = 9 * 60 + Math.round(min);     // 09:00 开门
+  return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0');
+}
+
+/* 按故障类型生成一份"从车上读到的"样本（真实版来自服务端采集） */
+function hwFor(f){
+  const map = {
+    brake:  {brakeThk: 2.1},
+    battery:{battV: 11.6},
+    oil:    {oilTemp: 96},
+    pump:   {oilTemp: 108},
+    plug:   {battV: 12.1},
+    trans:  {oilTemp: 102},
+    turbo:  {boost: 0.4}
+  };
+  return map[f.id] || {};
+}
+
+function maybeArrive(){
+  if(S.over) return;
+  if(S.now >= ECON.dayMinutes) return;          // 打烊后不再进车
+  const t = TIME.now();
+  // 首次初始化；若系统时钟回拨（NTP 校时/用户改时间），t 会小于上次，必须重置，否则永远等不到车
+  if(!S.lastArriveAt || t < S.lastArriveAt || S.lastArriveClock > S.now){
+    S.lastArriveAt = t; S.lastArriveClock = S.now; return;
+  }
+
+  // 两条通道，谁先到期谁触发；触发后两条同时重置，避免双倍刷车
+  // 真实通道 = 玩家在店里的真实等待；时钟通道 = 玩家用「等 20 分钟」推进掉的营业时间
+  // 只留真实通道会出现"店里空等 8 小时、街上没车"——因为点按钮不产生真实秒
+  const gapMin = S.biz === 'wash' ? ECON.washArrivalClockMin : ECON.arrivalClockMin;
+  const realDue = t - S.lastArriveAt >= ECON.arrivalGapMs;
+  const clockDue = S.now - S.lastArriveClock >= gapMin;
+  if(!realDue && !clockDue) return;
+
+  S.lastArriveAt = t;
+  S.lastArriveClock = S.now;
+  // 到店率也吃时间权重（晚班车少），并吃"接待手感"的复利：反应快→转介绍多
+  const pArr = clamp(ECON.arrivalP * (2 - timeWeight()) * (0.85 + 0.30 * S.avgW), 0, 0.95);
+  if(Math.random() < pArr) spawnCar();
+}
+
+function spawnCar(){
+  const plate = '京' + 'ABCDEFGH'[rnd(8)] + '·' + String(10000 + rnd(89999));
+  const pat = ECON.patienceSecMin + rnd(ECON.patienceSecMax - ECON.patienceSecMin + 1);
+  const feeMul = 0.8 + S.rep/100 * 0.4;                    // 报价只受口碑影响
+
+  // 门口来什么车，由经营模式决定：只洗车 = 100% 洗车；综合维修 = 维修为主 + 洗车引流
+  const isWash = S.biz === 'wash' || Math.random() >= ECON.repairShare;
+
+  let car;
+  if(isWash){
+    const raw = ECON.washFeeMin + rnd(ECON.washFeeMax - ECON.washFeeMin + 1);
+    car = {
+      id: 'CAR-' + String(S.carSeq++).padStart(3,'0'),
+      plate, kind: 'wash',
+      fee: Math.round(raw * feeMul / 5) * 5,
+      pf: 1, faultId: null, faultName: '洗车美容',
+      tIn: S.now, tReal: TIME.now(), patienceMs: pat * 1000,
+      hw: null
+    };
+  } else {
+    const pool = FAULTS.filter(f => f.stage <= S.stage);
+    const f = pick(pool);
+    car = {
+      id: 'CAR-' + String(S.carSeq++).padStart(3,'0'),
+      plate, kind: 'repair',
+      fee: Math.round(f.fee * feeMul / 5) * 5,
+      pf: f.pf, faultId: f.id, faultName: f.name,
+      tIn: S.now, tReal: TIME.now(), patienceMs: pat * 1000,
+      hw: hwFor(f)
+    };
+  }
+  S.queue.push(car);
+  log('CAR_ARRIVED', 'car='+car.id+' plate='+plate+' kind='+car.kind+' quote='+car.fee+
+      ' at='+clockText(S.now)+' patience='+pat+'s waiters='+S.queue.length);
+}
+
+/* 真实秒倒计时结算：门口的车等不住会自己走 */
+function expireByReal(){
+  if(S.over || !S.queue.length) return;
+  const t = TIME.now();
+  const gone = [];
+  S.queue = S.queue.filter(c => {
+    if(t - c.tReal >= c.patienceMs){ gone.push(c); return false; }
+    return true;
+  });
+  gone.forEach(c => {
+    S.walked++;
+    if(ECON.walkRep) S.rep = clamp(S.rep - ECON.walkRep, 0, 100);
+    log('WALK_AWAY', 'car='+c.id+' plate='+c.plate+' waited_ms='+(t-c.tReal)+
+        ' patience_ms='+c.patienceMs+' quote='+c.fee+
+        ' lost=opportunity'+(ECON.walkRep ? ' rep=-'+ECON.walkRep : ' rep=0'));
+  });
+}
+
+/* 惰性时钟：每次交互推进业务时间，并结算到店与超时 */
+function tick(){
+  expireByReal();
+  maybeArrive();
+}
+
+/* 推进业务时钟。多工位并行：墙钟按工位数摊薄，否则扩工位后一天装不下更多单 */
+function advanceClock(min){
+  if(S.over) return;
+  const wall = S.bays > 1 ? min / S.bays : min;
+  S.now = Math.min(ECON.dayMinutes, S.now + wall);
+}
+
+/* 接待登记：不占工位，但吃 10 业务分钟；反应速度决定他留不留 */
+function receiveCar(carId){
+  if(S.over) return;
+  expireByReal();
+  const idx = S.queue.findIndex(c => c.id === carId);
+  if(idx < 0){ render(); return; }
+  if(S.now >= ECON.dayMinutes){ alert('已经打烊了，街上没车会进来了'); return; }
+
+  const car = S.queue[idx];
+  const reactMs = Math.max(0, TIME.now() - car.tReal);
+  const w = reactionWeight(reactMs);
+  const pStay = 0.75 + 0.25 * w;
+  const stay = Math.random() < pStay;
+
+  S.reactN++; S.reactSumMs += reactMs; S.lastW = w;
+  S.avgW = S.avgW * 0.8 + w * 0.2;      // 手感是复利的：反应快的人，门口车越来越多
+  log('RECEIVED', 'car='+car.id+' react_ms='+reactMs+' w='+w.toFixed(2)+
+      ' avg_w='+S.avgW.toFixed(2)+' p_stay='+pStay.toFixed(2)+
+      ' verdict='+(stay ? 'STAY' : 'LEFT'));
+
+  S.queue.splice(idx, 1);
+  advanceClock(ECON.receiveMin);
+
+  // 让他等久了，他就要砍价：报价按权重下浮，最低 95%
+  const oldFee = car.fee;
+  car.fee = Math.round(car.fee * (0.95 + 0.05 * w) / 5) * 5;
+
+  if(!stay){
+    S.leftAtDesk++;
+    log('LEFT_AT_DESK', 'car='+car.id+' reason=slow_reception quote_lost='+car.fee+' rep=0');
+    render(); return;
+  }
+  S.waiting.push(car);
+  log('QUEUED', 'car='+car.id+' plate='+car.plate+' waiting='+S.waiting.length+
+      ' quote='+(car.fee === oldFee ? car.fee : oldFee+'→'+car.fee)+
+      ' clock='+clockText(S.now));
+  render();
+}
+
+/* 劝退：主动不接，代价比让它干等小，但不是零 */
+function declineCar(carId){
+  if(S.over) return;
+  const idx = S.queue.findIndex(c => c.id === carId);
+  if(idx < 0) return;
+  const car = S.queue.splice(idx, 1)[0];
+  S.declined++;
+  let rep = 0;
+  if(S.declined % ECON.declineEvery === 0){ rep = -1; S.rep = clamp(S.rep - 1, 0, 100); }
+  log('DECLINED', 'car='+car.id+' plate='+car.plate+' total='+S.declined+
+      (rep ? ' rep=-1' : ' rep=0'));
+  render();
+}
+
+/* 开工：占 1 工位 + 30 业务分钟，之后才是检测诊断 */
+function startWork(carId){
+  if(S.over || S.order) return;
+  if(!S.staff.length){ alert('没有技师了，先去招人'); return; }
+  const idx = S.waiting.findIndex(c => c.id === carId);
+  if(idx < 0) return;
+  const car = S.waiting[idx];
+  // 开工只扣 1 工时；维修单的第二个工时在"试车"环节扣。need 只用于判断"今天还开不开得起来"
+  const need = car.kind === 'wash' ? 1 : 2;
+  if(S.slots < need){ alert('工时不够开这一单（需要 ' + need + ' 工时）'); return; }
+  if(S.now >= ECON.dayMinutes){ alert('已经打烊了，明天再开工'); return; }
+  S.waiting.splice(idx, 1)[0];
+
+  leadTech();                                   // 谁当班：压力最低的那位
+  S.slots -= 1;
+  advanceClock(ECON.workMin);
+  openOrderFromCar(car);
+  /* 开工 → 客户被请到车间等候区，看见那块屏 = 广告位 2 的一次曝光（判重在网关+库里） */
+  if(car.kind !== 'wash') srvAdEvent(AD_WORKSHOP, 'impression', 'work-start-' + car.id);
+  render();
+}
+
+function openOrderFromCar(car){
+  // —— 洗车单：没有检测/诊断/选件，只有「洗」与「交车」——
+  if(car.kind === 'wash'){
+    S.order = {
+      id: 'WO-' + String(S.day).padStart(2,'0') + String(S.orderNo++).padStart(3,'0'),
+      kind: 'wash', carId: car.id, plate: car.plate, fee: car.fee,
+      pf: 1, faultId: null, faultName: '洗车美容', techId: S.tech.id,
+      hw: null, hwSig: 'server', items: [], cands: [],
+      diagnosed: null, part: null, revealed: 0, delay: false, woke: false
+    };
+    S.served++;
+    log('ORDER_ACCEPTED', 'order='+S.order.id+' car='+car.id+' plate='+car.plate+
+        ' kind=wash quote='+car.fee+' tech='+S.tech.name+' clock='+clockText(S.now));
+    return;
+  }
+
+  const pool = FAULTS.filter(f => f.stage <= S.stage);
+  const f = FAULTS.find(x => x.id === car.faultId);
+
+  const items = f.checks.map(c => ({label:c[0], text:c[1], hit:true, done:false}));
+  const ds = DECOYS.slice().sort(()=>Math.random()-0.5).slice(0,2);
+  ds.forEach(d => items.push({label:d[0], text:d[1], hit:false, done:false}));
+  items.sort(()=>Math.random()-0.5);
+
+  const others = pool.filter(x => x.id !== f.id).sort(()=>Math.random()-0.5).slice(0,2);
+  const cands = [f, ...others].sort(()=>Math.random()-0.5);
+
+  S.order = {
+    id: 'WO-' + String(S.day).padStart(2,'0') + String(S.orderNo++).padStart(3,'0'),
+    kind: 'repair',
+    carId: car.id, plate: car.plate, fee: car.fee, pf: f.pf, faultId: f.id,
+    techId: S.tech.id,
+    hw: car.hw, hwSig: 'server',
+    items, cands, diagnosed: null, part: null, revealed: 0,
+    delay: false, woke: false
+  };
+  S.served++;
+  log('ORDER_ACCEPTED', 'order='+S.order.id+' car='+car.id+' plate='+car.plate+
+      ' quote='+car.fee+' clock='+clockText(S.now));
+
+  // 摸鱼判定：压力越低、时间越晚，越容易摸鱼
+  const idleChance = clamp((0.15 + (100 - S.tech.stress) / 100 * 0.45) * (2 - timeWeight()), 0, 0.95);
+  const idle = Math.random() < idleChance;
+  if(!idle){ log('IDLE_CHECK','tech='+S.tech.name+' idle=0 p='+idleChance.toFixed(2)); return; }
+  if(S.style === 'loose' && S.slots >= 3){
+    // 等他放下手机：工位没被占，代价是墙钟（挤占当天剩余作业窗口）
+    S.order.delay = true;
+    advanceClock(ECON.waitIdleMin);
+    log('INTERRUPT','order='+S.order.id+' idle=1 action=wait delay=1 clock_cost='+
+        ECON.waitIdleMin+'min slot_used=0 clock='+clockText(S.now));
+  } else {
+    S.order.woke = true;                             // 一把叫起来，手忙脚乱
+    log('INTERRUPT','order='+S.order.id+' idle=1 action=wake woke=1 p_penalty=0.05 stress=+4');
+  }
+}
+
+/* ============ 5. 玩家动作 ============ */
+
+function runCheck(idx){
+  const o = S.order;
+  if(!o || S.over) return;
+  const it = o.items[idx];
+  if(it.done) return;
+  it.done = true;
+  it.suspect = !it.hit && Math.random() < 0.15;   // 15% 误报：无关项也会轻微异常
+  it.revealedText = it.suspect ? '轻微异常（参考值波动，需结合其它项）' : it.text;
+  o.revealed++;
+  advanceClock(ECON.diagMin);
+  log('CHECK_RUN', 'order='+o.id+' item="'+it.label+'" result='+
+      (it.hit ? 'ABNORMAL' : (it.revealedText.indexOf('轻微') === 0 ? 'SUSPECT' : 'NORMAL')));
+  render();
+}
+
+function diagnose(faultId){
+  if(!S.order || S.over) return;
+  S.order.diagnosed = faultId;
+  log('DIAGNOSED', 'order='+S.order.id+' guess='+faultId);
+  render();
+}
+
+/* ===== 选件：先真扣款，扣成功才落地（拍板决定 2） =====
+ * 顺序很重要：平台账户不够 → 直接拒单，玩法状态一点不动（不扣本地钱、不推进时钟、不发货）。
+ * 反过来的顺序（先扣本地再补服务端）在断网时会产生「玩具备货但平台没付款」的假账。 */
+async function pickPart(key){
+  const o = S.order;
+  if(!o || !o.diagnosed || o.part || S.over || o.partBusy) return;
+  const p = PARTS[key];
+  const base = Math.round(p.cost * o.pf);
+  const cost = S.vip ? Math.round(base * ECON.vipDiscount) : base;
+  if(S.money < cost){
+    o.partErr = '门店资金不足（' + S.money + ' 元 < ' + cost + ' 元），先接单攒钱再选这档件';
+    log('PART', 'order='+o.id+' sku='+key+' reject=LOCAL_POOR money='+S.money+' need='+cost, 'bad');
+    render();
+    return;
+  }
+  o.partBusy = true; o.partErr = null; render();
+  const pay = await srvBuyPart(key, cost);
+  o.partBusy = false;
+  if(!pay.ok){
+    o.partErr = (pay.code === 'INSUFFICIENT_BALANCE')
+      ? '平台账户余额不足，先结算营业款或接单收入再来'
+      : '采购未完成（' + (pay.code || 'ERROR') + '），未发货。';
+    render();
+    return;
+  }
+  S.money -= cost;
+  o.part = {key, q:p.q, name:p.name, cost, vip:S.vip, offline:!!pay.offline};
+  advanceClock(ECON.partMin);
+  log('PART_ISSUED', 'order='+o.id+' sku='+key+' qty=1 amount=-'+cost+
+      (S.vip ? ' vip=-5%' : '') + (pay.offline ? ' offline=1' : ' platform=paid'));
+  render();
+}
+
+/* ===== ②.5 客户报价决策：广告曝光 → 客户对原厂件的接受度 → 玩家怎么推 =====
+ * A = 0.55 基础 + 0.25（本会话看过车间屏广告） + 口碑 ≤0.10；大修单客户更谨慎 −0.05。
+ * 推原厂件：A ≥ 0.60 被接受 → 报价 +8% 口碑 +1；否则被嫌贵 → 报价 −3%（口碑不动，客户只是没买账）。
+ * 推副厂件：报价 −5%、口碑 −1（便宜但砸牌子）。
+ * 最终选的档和推的一致 → 口碑 +1，不一致 → −1（在 settleOrder 里结算）。 */
+function clientAcceptance(o){
+  let a = 0.55;
+  if(SRV.expo[AD_WORKSHOP.slot]) a += 0.25;             // 客户在等候区看过配件行广告
+  a += clamp((S.rep / 100) * 0.10, 0, 0.10);            // 口碑外溢
+  if(o && o.pf >= 2.5) a -= 0.05;                       // 大修单客户更谨慎
+  return clamp(a, 0, 0.95);
+}
+
+function pushOffer(mode){
+  const o = S.order;
+  if(!o || o.kind !== 'repair' || !o.diagnosed || o.part || S.over || o.push) return;
+  const A = clientAcceptance(o);
+  const choice = mode || 'none';
+  o.push = choice; o.pushA = A;
+  if(choice === 'none'){
+    log('PUSH', 'order='+o.id+' push=none（不干预） A='+A.toFixed(2)+' quote不变('+o.fee+')');
+    render();
+    return;
+  }
+  if(choice === 'oem'){
+    if(A >= 0.6){
+      o.fee = Math.round(o.fee * 1.08);
+      S.rep = clamp(S.rep + 1, 0, 100);
+      log('PUSH', 'order='+o.id+' push=oem A='+A.toFixed(2)+' accept=1 quote=+8%('+o.fee+') rep=+1');
+    } else {
+      o.fee = Math.round(o.fee * 0.97);
+      log('PUSH', 'order='+o.id+' push=oem A='+A.toFixed(2)+' accept=0（嫌贵） quote=-3%('+o.fee+')');
+    }
+  } else if(choice === 'knock'){
+    o.fee = Math.round(o.fee * 0.95);
+    S.rep = clamp(S.rep - 1, 0, 100);
+    log('PUSH', 'order='+o.id+' push=knock A='+A.toFixed(2)+' quote=-5%('+o.fee+') rep=-1');
+  }
+  render();
+}
+
+function chanceOfSuccess(correct, q, skill, stress, mods){
+  const m = mods || {};
+  const bonus = m.bonus || 0, penalty = m.penalty || 0;
+  const tw = (m.timeWeight != null) ? m.timeWeight : timeWeight();
+  const hwConf = m.hwConfidence || 0;      // 0/1：关键读数通过严格校验才有加成
+  const base = 0.45 + 0.30*(correct?1:0) + 0.25*q + 0.15*(skill/100)
+             - 0.25*(stress/100) + bonus - penalty;
+  return clamp(base * tw + 0.04 * hwConf, 0.05, 0.98);
+}
+
+/* 关键读数能不能用：严格模式下拿不到就"不给加成"，绝不猜 */
+function hwConfidence(o, quiet){
+  const ch = HW_KEY[o.faultId];
+  if(!ch) return 0;
+  const s = HW.read(ch, o);
+  if(!s){
+    if(!quiet && ECON.hwStrict) log('HW_MISS', 'order='+o.id+' ch='+ch+' action=no_bonus（严格模式不估算）');
+    return 0;
+  }
+  if(!quiet) log('HW_SAMPLE', 'order='+o.id+' ch='+ch+' value='+s.value+' '+s.unit+' src=server');
+  return 1;
+}
+
+function testDrive(){
+  const o = S.order;
+  if(!o || !o.part || S.over) return;
+  if(S.slots <= 0){ alert('今天工时用完了，先结束这一天'); return; }
+
+  const correct = o.diagnosed === o.faultId;
+  const tw = timeWeight();
+  const hw = hwConfidence(o);
+  const mods = {
+    bonus: S.style === 'strict' ? 0.03 : 0,   // 盯得紧，手艺发挥更稳
+    penalty: o.woke ? 0.05 : 0,               // 被一把叫起来，手忙脚乱
+    timeWeight: tw,
+    hwConfidence: hw
+  };
+  const p = chanceOfSuccess(correct, o.part.q, S.tech.skill, S.tech.stress, mods);
+  const roll = Math.random();
+  const success = roll < p;
+
+  S.slots--;
+  advanceClock(ECON.driveMin);
+  S.tech.stress = clamp(S.tech.stress + (S.style === 'strict' ? 15 : 12) + (o.woke ? 4 : 0), 0, 100);
+  log('TEST_DRIVE', 'order='+o.id+' p='+p.toFixed(2)+' roll='+roll.toFixed(2)+
+      ' tw='+tw.toFixed(2)+' hw='+hw+
+      ' style='+S.style+' bonus='+mods.bonus+' penalty='+mods.penalty+
+      ' verdict='+(success ? 'PASS' : 'FAIL'));
+
+  const gain = settleOrder(success);
+  o.result = {success, p, gain, correct};
+
+  render();
+}
+
+/* 洗车：无检测无选件，一次判定。压力 +8（比维修轻），失败只返工不赔大钱 */
+function finishWash(){
+  const o = S.order;
+  if(!o || o.kind !== 'wash' || o.result || S.over) return;
+  if(!S.staff.length){ alert('没有技师了'); return; }
+  if(S.now >= ECON.dayMinutes){ alert('已经打烊了'); return; }
+
+  leadTech();
+  const tw = timeWeight();
+  const p = clamp((0.90 + 0.10 * (S.tech.skill/100) - 0.10 * (S.tech.stress/100)) * tw, 0.70, 0.99);
+  const roll = Math.random();
+  const ok = roll < p;
+
+  advanceClock(ECON.washMin);
+  S.tech.stress = clamp(S.tech.stress + 8, 0, 100);
+
+  if(ok){
+    S.money += o.fee;
+    const repGain = S.rep < 90 ? 1 : 0;
+    S.rep = clamp(S.rep + repGain, 0, 100);
+    log('WASH_DONE', 'order='+o.id+' plate='+o.plate+' p='+p.toFixed(2)+' roll='+roll.toFixed(2)+
+        ' tw='+tw.toFixed(2)+' result=OK amount=+'+o.fee+' rep=+'+repGain);
+    o.result = {success:true, p, gain:o.fee, correct:true, wash:true};
+  } else {
+    S.money -= ECON.washFailPenalty;
+    S.rep = clamp(S.rep - 1, 0, 100);
+    log('WASH_DONE', 'order='+o.id+' plate='+o.plate+' p='+p.toFixed(2)+' roll='+roll.toFixed(2)+
+        ' tw='+tw.toFixed(2)+' result=REWORK amount=-'+ECON.washFailPenalty+' rep=-1');
+    o.result = {success:false, p, gain:-ECON.washFailPenalty, correct:true, wash:true};
+  }
+  render();
+}
+
+function settleOrder(success){
+  const o = S.order;
+  if(success){
+    const income = Math.round(o.fee * (0.9 + 0.2*o.part.q));
+    S.money += income;
+    // 口碑边际递减：90 分以上，单笔好评不再加分（要靠广告或纠纷处理得好才涨）
+    const baseGain = S.rep < 90 ? (o.part.q >= 0.78 ? 2 : 1) : 0;
+    // 报价建议是否兑现：玩家最终选的档和推的一致 +1，不一致 -1（广告影响决策的落点）
+    const pushGain = (o.push && o.push !== 'none' && o.part) ? (o.push === o.part.key ? 1 : -1) : 0;
+    const repGain = baseGain + pushGain;
+    S.rep = clamp(S.rep + repGain, 0, 100);
+    log('SETTLE', 'order='+o.id+' result=SUCCESS amount=+'+income+' rep=' + (repGain>=0?'+':'') + repGain +
+        (pushGain ? ' push=' + o.push + ' final=' + o.part.key + ' match=' + (pushGain>0?1:0) : ''));
+    return income;
+  }
+  S.money -= ECON.penalty;
+  S.rep = clamp(S.rep - 4, 0, 100);
+  log('SETTLE', 'order='+o.id+' result=FAIL amount=-'+ECON.penalty+' rework=1 rep=-4');
+  return -ECON.penalty;
+}
+
+function closeOrder(){
+  S.order = null;
+  checkWin();
+  render();
+}
+
+function endDay(){
+  if(S.over) return;
+
+  // 打烊清算：门口还在等的（只丢生意），已接待却修不完的（算失信）
+  expireByReal();
+  const noShow = S.waiting.length;
+  if(noShow){
+    S.rep = clamp(S.rep - noShow * ECON.noShowRep, 0, 100);
+    log('CLOSED_WITH_WAITING', 'queue='+S.queue.length+' waiting='+noShow+
+        ' rep=-'+(noShow * ECON.noShowRep));
+  }
+  log('DAY_CLOSE_CLOCK', 'now='+clockText(S.now)+' served='+S.served+
+      ' walked='+S.walked+' declined='+S.declined+' left_at_desk='+S.leftAtDesk);
+
+  const rent = ECON.rent[S.stage] + (S.bays - 1) * ECON.bayRent;
+  const payroll = ECON.salary * S.staff.length;
+  const total = rent + payroll;
+  S.money -= total;
+  log('DAY', 'day='+S.day+' close rent='+rent+' salary='+payroll+
+      ' staff='+S.staff.length+' amount=-'+total+' balance='+S.money);
+
+  // 广告位结算：便宜的钱多口碑差，优质的钱少口碑好
+  if(S.screen !== 'idle'){
+    const a = ECON.ad[S.screen];
+    S.money += a.income;
+    S.rep = clamp(S.rep + a.rep, 0, 100);
+    log('AD_SETTLE', 'screen='+S.screen+' amount=+'+a.income+' rep='+(a.rep > 0 ? '+' : '')+a.rep);
+  } else {
+    log('AD_SETTLE', 'screen=idle amount=0');
+  }
+
+  // 离职判定必须在减压之前（压力满 100 的人当天就撂挑子）
+  const quitters = S.staff.filter(t => t.stress >= 100);
+  quitters.forEach(t => {
+    S.staff.splice(S.staff.indexOf(t), 1);
+    S.money -= ECON.hire;
+    log('REJECT', 'TECH_QUIT name='+t.name+' stress=100 penalty=-'+ECON.hire+
+        ' staff='+S.staff.length);
+  });
+  if(!S.staff.length){
+    S.over = true;
+    log('REJECT', 'GAME_OVER reason= no_staff');
+    alert('没人干活了：所有技师都已离职。点击「重开一局」再来。');
+  }
+  S.staff.forEach(t => { t.stress = clamp(t.stress - 25, 0, 100); });
+  recalcSlots();
+  leadTech();
+
+  S.day++;
+  S.slots = S.maxSlots;
+  S.order = null;
+  S.now = 0; S.queue = []; S.waiting = []; S.lastArriveAt = 0; S.lastArriveClock = 0; S.orderNo = 1;
+  S.served = 0; S.walked = 0; S.declined = 0; S.leftAtDesk = 0;
+
+  // 纠纷也吃时间权重：越接近收工、越疲惫，越容易起冲突
+  const pDispute = clamp(ECON.disputeChance * (2 - timeWeight()), 0, 0.95);
+  if(!S.dispute && Math.random() < pDispute) spawnDispute();
+
+  if(S.money < 0){
+    S.over = true;
+    log('REJECT', 'GAME_OVER reason= insolvency balance='+S.money);
+    alert('破产了：资金转负。点击「重开一局」再来。');
+  }
+  checkWin();
+  render();
+}
+
+function setStyle(style){
+  if(S.style === style) return;
+  S.style = style;
+  log('POLICY', 'style='+style+(style === 'strict'
+    ? ' note=每单压力+15、成功率+0.03' : ' note=每单压力+12、允许摸鱼'));
+  render();
+}
+
+function setScreen(kind){
+  const prev = S.screen;
+  if(prev === kind) return;
+  S.screen = kind;
+  log('AD_CONTRACT', 'from='+prev+' to='+kind+
+    (kind === 'idle' ? ' amount=0' : ' daily=+'+ECON.ad[kind].income+' rep='+ECON.ad[kind].rep));
+  if(kind !== 'idle') srvAdEvent(AD_BANNER, 'impression', 'screen-' + kind);   // 换一条广告 = 一次新曝光
+  render();
+}
+
+function spawnDispute(){
+  S.dispute = pick(DISPUTES);
+  log('DISPUTE_OPEN', 'id='+S.dispute.id+' title="'+S.dispute.title+'"');
+}
+
+function resolveDispute(idx){
+  const d = S.dispute;
+  if(!d) return;
+  const opt = d.opts[idx];
+  if(!opt) return;
+  if(opt.slot && S.slots + opt.slot < 0){ alert('今天没有工时可以返工了'); return; }
+
+  let money = opt.money || 0, rep = opt.rep || 0, stress = opt.stress || 0;
+  if(opt.gamble){
+    const win = Math.random() < opt.gamble.p;
+    const eff = win ? opt.gamble.win : opt.gamble.lose;
+    money += eff.money || 0; rep += eff.rep || 0; stress += eff.stress || 0;
+    log('DISPUTE_ROLL', 'id='+d.id+' p='+opt.gamble.p+' verdict='+(win ? 'WIN' : 'LOSE'));
+  }
+  S.money += money;
+  S.rep = clamp(S.rep + rep, 0, 100);
+  S.tech.stress = clamp(S.tech.stress + stress, 0, 100);
+  if(opt.slot) S.slots += opt.slot;
+
+  log('DISPUTE_RESOLVE', 'id='+d.id+' choice='+opt.tag+' amount='+(money >= 0 ? '+' : '')+money+
+      ' rep='+(rep >= 0 ? '+' : '')+rep+(stress ? ' stress='+(stress > 0 ? '+' : '')+stress : ''));
+  S.dispute = null;
+  if(S.money < 0){ S.over = true; log('REJECT','GAME_OVER reason= dispute_settlement balance='+S.money); }
+  render();
+}
+
+function techQuit(){
+  log('REJECT', 'TECH_QUIT name='+S.tech.name+' stress=100 penalty=-'+ECON.hire);
+  S.money -= ECON.hire;
+  S.tech = {name:'新来的学徒', skill:25, stress:10};
+}
+
+function train(){
+  if(!S.staff.length) return;
+  if(S.money < ECON.train) { alert('资金不足'); return; }
+  const t = weakest();                       // 培训落在这个人身上，玩家看得见
+  S.money -= ECON.train;
+  t.skill = clamp(t.skill + ECON.trainGain, 0, 100);
+  S.tech = t;
+  advanceClock(ECON.trainMin);
+  log('EXPENSE', 'kind=TRAINING tech='+t.name+' amount=-'+ECON.train+' skill='+t.skill);
+  tick();
+  render();
+}
+
+function rest(){
+  if(!S.staff.length) return;
+  if(S.slots <= 0){ alert('今天已经没有工时了'); return; }
+  const t = mostStressed();
+  S.slots--;
+  t.stress = clamp(t.stress - 30, 0, 100);
+  S.tech = t;
+  advanceClock(ECON.restMin);
+  log('REST', 'tech='+t.name+' stress='+t.stress+' slot_used=1 clock='+clockText(S.now));
+  tick();
+  render();
+}
+
+function addBay(){
+  if(S.money < ECON.bayCost){ alert('资金不足'); return; }
+  S.money -= ECON.bayCost;
+  S.bays++;
+  // 新工位配一个师傅，否则空着也没产能（一人一天只撑 2 工时）
+  const used = S.staff.map(t => t.name);
+  const name = TECH_NAMES.find(n => used.indexOf(n) < 0) || ('技师' + (S.staff.length + 1));
+  const t = makeTech(name, 30 + rnd(15));
+  S.staff.push(t);
+  recalcSlots();
+  S.slots = S.maxSlots;
+  leadTech();
+  log('EXPENSE', 'kind=BAY amount=-'+ECON.bayCost+' bays='+S.bays+' daily_rent=+'+ECON.bayRent+
+      ' new_tech='+t.name+' staff='+S.staff.length+' cap='+staffCap()+' maxSlots='+S.maxSlots);
+  render();
+}
+
+function upgradeStage(){
+  if(S.stage >= 3) return;
+  const cost = ECON.upgrade[S.stage + 1];
+  if(S.money < cost){ alert('资金不足，需要 ' + cost + ' 元'); return; }
+  S.money -= cost;
+  S.stage++;
+  log('EXPENSE', 'kind=UPGRADE stage='+S.stage+' amount=-'+cost);
+  render();
+}
+
+function checkWin(){
+  if(!S.over && S.stage === 3 && S.money >= ECON.goal){
+    S.over = true;
+    log('DAY', 'GOAL_REACHED money='+S.money+' — 达成「专修中心 + '+ECON.goal+' 元」');
+    setTimeout(()=>alert('通关：专修中心已成，资金 ' + S.money + ' 元。\n这是原型的终点，不是游戏的终点。'), 60);
+  }
+}
+
+function techQuit(){ /* v0.4：离职统一由 endDay 的员工列表处理 */ }
+
+function reset(){
+  S.money = 1200; S.rep = 50; S.day = 1; S.stage = 1; S.bays = 1;
+  S.biz = 'full';
+  S.staff = [makeTech('老周', 45), makeTech('小陈', 30)];
+  S.tech = S.staff[0];
+  S.maxSlots = 4;
+  S.slots = 4;
+  S.style = 'loose'; S.screen = 'idle'; S.dispute = null;
+  S.now = 0; S.queue = []; S.waiting = []; S.carSeq = 1; S.lastArriveAt = 0; S.lastArriveClock = 0; S.orderNo = 1;
+  S.served = 0; S.walked = 0; S.declined = 0; S.leftAtDesk = 0;
+  S.reactN = 0; S.reactSumMs = 0; S.lastW = 1; S.avgW = 0.75;
+  S.order = null; S.seq = 1; S.over = false;
+  $('log').innerHTML = '';
+  const cl = $('carLayer');
+  if(cl && cl.innerHTML !== undefined) cl.innerHTML = '';
+  log('DAY', 'NEW_GAME balance=1200 stage=1');
+  render();
+}
+
+/* ============ 6. 店面剖面（纯视图，不参与任何判定） ============ */
+
+function carEl(car){
+  const layer = $('carLayer');
+  let el = document.getElementById('cv-' + car.id);
+  if(el) return el;
+  el = document.createElement('div');
+  el.id = 'cv-' + car.id;
+  el.className = 'car';
+  el.innerHTML = '<div class="cabin"></div><div class="body"></div>'
+    + '<div class="wheel w1"></div><div class="wheel w2"></div>'
+    + '<div class="spray"></div>'
+    + '<div class="bubbles"><i></i><i></i><i></i><i></i></div>'
+    + '<div class="pat"><i></i></div>'
+    + '<div class="plate"></div>';
+  el.style.left = '-8%';
+  el.style.bottom = '18px';
+  el.style.opacity = '1';                    // 直接可见，位次变化由 left 过渡表现
+  layer.appendChild(el);
+  return el;
+}
+
+/* 车的四个位次：门口 1–24%，叫号 26–49%，工位 52%，交车 79% */
+function renderShop(){
+  const layer = $('carLayer');
+  if(!layer || !layer.querySelector) return;          // 测试沙箱无真实 DOM
+
+  const seen = {};
+  const put = (car, leftPct, opt) => {
+    const el = carEl(car);
+    el.style.left = leftPct + '%';
+    el.style.bottom = '18px';
+    el.style.opacity = '1';
+    el.classList.remove('out');
+    el.classList.toggle('wash', car.kind === 'wash');
+    el.classList.toggle('repair', car.kind !== 'wash');
+    el.classList.toggle('washing', !!opt.washing);
+    el.classList.toggle('done', !!opt.done);
+    const p = el.querySelector('.plate');
+    if(p) p.textContent = car.plate || '';
+    const bar = el.querySelector('.pat');
+    if(bar){
+      bar.style.display = opt.patience ? '' : 'none';
+      if(opt.patience){
+        const fill = bar.querySelector('i');
+        const total = car.patienceMs || 1;
+        const left = Math.max(0, Math.min(1, (car.tReal + total - Date.now()) / total));
+        if(fill){
+          fill.style.width = (left * 100).toFixed(1) + '%';
+          fill.style.background = left > 0.6 ? '#4fbf8b' : (left > 0.3 ? '#d8a44a' : '#e0605c');
+        }
+      }
+    }
+    seen[car.id] = 1;
+  };
+
+  S.queue.forEach((c, i) => { if(i < 3) put(c, 1 + i * 7.2, {patience: true}); });
+  S.waiting.forEach((c, i) => { if(i < 3) put(c, 26 + i * 7.2, {patience: false}); });
+  if(S.order){
+    const done = !!S.order.result;
+    put({id: S.order.carId, plate: S.order.plate, kind: S.order.kind},
+        done ? 79 : 52,
+        {washing: S.order.kind === 'wash' && !done, done, patience: false});
+  }
+
+  // 离开的车淡出
+  const all = layer.querySelectorAll('.car');
+  for(let i = 0; i < all.length; i++){
+    const el = all[i];
+    const id = (el.id || '').replace('cv-', '');
+    if(!seen[id] && !el.classList.contains('out')){
+      el.classList.add('out');
+      setTimeout(() => { if(el.parentNode) el.parentNode.removeChild(el); }, 460);
+    }
+  }
+
+  // 门头广告屏
+  const ad = $('adScreen');
+  if(ad){
+    ad.className = 'adScreen' + (S.screen === 'idle' ? '' : (S.screen === 'cheap' ? ' cheap' : ' on'));
+    ad.innerHTML = S.screen === 'idle'
+      ? '<span>门面招租 · 暂无广告</span>'
+      : S.screen === 'cheap'
+        ? '<span class="roll">超值保养 199 元起　·　换季轮胎买三送一　·　洗车 9.9</span>'
+        : '<span>品牌认证 · 原厂配件 · 质保 12 个月　+45 元/天</span>';
+  }
+  if($('shopMode')) $('shopMode').textContent = S.biz === 'wash' ? '只洗车' : '综合维修';
+  if($('shopStat')) $('shopStat').textContent =
+    '今日开工 ' + S.served + ' · 等走 ' + S.walked +
+    (S.queue.length ? ' · 门口 ' + S.queue.length : '') +
+    (S.waiting.length ? ' · 叫号 ' + S.waiting.length : '');
+}
+
+/* 实时刷新：只推进到店/超时与耐心条，不改业务时钟 */
+if(typeof setInterval === 'function'){
+  setInterval(() => {
+    if(!document.getElementById('carLayer')) return;
+    const sig = S.queue.length + '/' + S.waiting.length + '/' + (S.order ? S.order.id : '-');
+    tick();
+    renderShop();
+    if(sig !== S.queue.length + '/' + S.waiting.length + '/' + (S.order ? S.order.id : '-')) render();
+  }, 160);
+}
+
+/* ============ 7. 渲染 ============ */
+
+function render(){
+  if(!S.over) tick();          // 惰性时钟：每次交互结算到店与超时
+
+  $('hDay').textContent = S.day;
+  $('hMoney').textContent = S.money;
+  $('hRep').textContent = S.rep;
+  $('hSlots').textContent = S.slots + '/' + S.maxSlots;
+  $('sStage').textContent = STAGE_NAME[S.stage];
+  $('sBays').textContent = S.bays;
+  $('sCost').textContent = (ECON.rent[S.stage] + (S.bays-1)*ECON.bayRent + ECON.salary * S.staff.length) + ' 元';
+
+  // 员工列表
+  $('staffCount').textContent = S.staff.length;
+  $('staffCap').textContent = staffCap();
+  let sh = '';
+  S.staff.forEach(t => {
+    const on = S.tech === t ? ' · 当班' : '';
+    sh += '<div class="row"><span>' + t.name + '<span class="hint">' + on + '</span></span>'
+        + '<span>熟练 <b>' + t.skill + '</b></span></div>'
+        + '<div class="hint" style="margin:0 0 2px">压力 <b>' + t.stress + '%</b></div>'
+        + '<div class="bar stress" style="margin-bottom:8px"><i style="width:' + t.stress + '%"></i></div>';
+  });
+  if(!S.staff.length) sh = '<p class="hint" style="color:var(--bad)">没有技师了。</p>';
+  $('staffBody').innerHTML = sh;
+
+  // 经营模式
+  $('bizHint').textContent = S.biz === 'wash'
+    ? '当前：只洗车。门口 100% 洗车单，均价 ' + ECON.washFeeMin + '–' + ECON.washFeeMax +
+      ' 元，1 工时一单、无配件成本。客流更密：每 ' + ECON.washArrivalClockMin +
+      ' 营业分钟必判一次到店（综合维修是 ' + ECON.arrivalClockMin + ' 分钟）。'
+    : '当前：综合维修。门口车 ' + Math.round(ECON.repairShare*100) + '% 是维修单，其余为洗车引流单；每 ' +
+      ECON.arrivalClockMin + ' 营业分钟判一次到店。';
+  $('btnBizFull').disabled = S.biz === 'full';
+  $('btnBizWash').disabled = S.biz === 'wash';
+  $('btnBizFull').style.borderColor = S.biz === 'full' ? 'var(--acc)' : '';
+  $('btnBizWash').style.borderColor = S.biz === 'wash' ? 'var(--acc)' : '';
+  $('btnHire').disabled = S.money < ECON.hireStaff || S.staff.length >= staffCap();
+  $('btnHire').textContent = S.staff.length >= staffCap()
+    ? '工位已满（' + S.staff.length + '/' + staffCap() + '），先扩工位'
+    : '招聘一名技师（' + ECON.hireStaff + ' 元）';
+
+  $('upgradeHint').textContent = S.stage >= 3
+    ? '已是最高等级。目标：资金 ≥ ' + ECON.goal + ' 元。'
+    : '升级到' + STAGE_NAME[S.stage+1] + '需 ' + ECON.upgrade[S.stage+1] + ' 元，解锁更高单价故障池。';
+  $('btnStage').textContent = S.stage >= 3 ? '已达最高等级' : '升级门店（' + ECON.upgrade[S.stage+1] + ' 元）';
+  $('btnStage').disabled = S.stage >= 3 || S.money < ECON.upgrade[S.stage+1];
+  $('btnBay').disabled = S.money < ECON.bayCost;
+  $('btnTrain').disabled = S.money < ECON.train;
+  $('btnRest').disabled = S.slots <= 0;
+
+  // 管理风格
+  $('styleHint').textContent = S.style === 'strict'
+    ? '当前：严格。员工不敢摸鱼，但每单压力多 3 点。'
+    : '当前：宽松。压力涨得慢，但接车可能碰上摸鱼：等他自己抬头（多耗 1 工时）或被一把叫醒（成功率 −0.05）。';
+  $('btnStrict').disabled = S.style === 'strict';
+  $('btnLoose').disabled = S.style === 'loose';
+  $('btnStrict').style.borderColor = S.style === 'strict' ? 'var(--acc)' : '';
+  $('btnLoose').style.borderColor = S.style === 'loose' ? 'var(--acc)' : '';
+
+  // 广告位
+  $('adHint').textContent = S.screen === 'idle'
+    ? '当前：空置。广告是可选模块，一块屏不接也能玩下去。'
+    : '当前：' + ECON.ad[S.screen].name + '，每天 +' + ECON.ad[S.screen].income +
+      ' 元，口碑 ' + ECON.ad[S.screen].rep + '/天。';
+  $('btnAdIdle').disabled = S.screen === 'idle';
+  $('btnAdCheap').disabled = S.screen === 'cheap';
+  $('btnAdPrem').disabled = S.screen === 'premium';
+  $('btnAdIdle').style.borderColor = S.screen === 'idle' ? 'var(--acc)' : '';
+  $('btnAdCheap').style.borderColor = S.screen === 'cheap' ? 'var(--acc)' : '';
+  $('btnAdPrem').style.borderColor = S.screen === 'premium' ? 'var(--acc)' : '';
+
+  renderEvent();
+  renderGate();
+  renderOrder();
+  renderShop();
+  /* 对账面板跟着玩法数字走：本地资金变了必须立刻反映，否则面板会显示过期数字 */
+  try { srvRender(); } catch (_) { }
+}
+
+function renderGate(){
+  const box = $('gateBody');
+  const tw = timeWeight();
+  let html = '<div class="row"><span>营业时钟</span><span><b>' + clockText(S.now) +
+             '</b> &nbsp;/&nbsp; 17:00</span></div>'
+           + '<div class="bar"><i style="width:' + (S.now / ECON.dayMinutes * 100).toFixed(1) + '%"></i></div>'
+           + '<p class="hint">时间权重 <b>' + tw.toFixed(2) + '</b>（早班 1.06，收工 + 高压最低 0.70）　'
+           + '接待手感：' + (S.reactN ? (S.reactSumMs / S.reactN / 1000).toFixed(1) + ' 秒 / 权重 ' + S.lastW.toFixed(2) : '—')
+           + '　手感均权 <b>' + S.avgW.toFixed(2) + '</b>（越高门口车越多）'
+           + '　今日：开工 ' + S.served + ' · 等走 ' + S.walked + ' · 劝退 ' + S.declined
+           + (S.leftAtDesk ? ' · 嫌慢走了 ' + S.leftAtDesk : '') + '</p>';
+
+  if(S.queue.length){
+    html += '<h2 style="margin-top:12px">门口（没人接待就会走）</h2>';
+    S.queue.forEach(c => {
+      const left = Math.max(0, c.patienceMs - (TIME.now() - c.tReal));
+      html += '<div class="door"><div><b>' + c.plate + '</b> · ' + c.faultName +
+              '<p>' + (left/1000).toFixed(0) + ' 秒内接待 · 报价 ' + c.fee + ' 元</p></div>' +
+              '<div class="doorbtns"><button class="primary btn-recv" data-recv="' + c.id + '">接待</button>' +
+              '<button class="btn-decl" data-decl="' + c.id + '">劝退</button></div></div>';
+    });
+  } else {
+    html += '<p class="hint" style="margin-top:10px">门口暂时没车。干等也会来车——用下面的按钮推进时间。</p>';
+  }
+
+  if(S.waiting.length){
+    html += '<h2 style="margin-top:12px">已接待 · 叫号等工位（' + S.waiting.length + '）</h2>';
+    S.waiting.forEach(c => {
+      const need = c.kind === 'wash' ? 1 : 2;
+      let reason = '';
+      if(S.order) reason = '先完成手上这单';
+      else if(S.slots < need) reason = '工时不足 ' + need;
+      else if(S.now >= ECON.dayMinutes) reason = '已打烊';
+      const dis = reason ? 'disabled' : '';
+      html += '<div class="door"><div><b>' + c.plate + '</b> · ' + c.faultName +
+              ' <span class="hint">[' + (c.kind === 'wash' ? '洗车' : '维修') + ']</span>' +
+              '<p>报价 ' + c.fee + ' 元 · 进店已 ' + Math.max(0, Math.round(S.now - c.tIn)) + ' 分钟</p></div>' +
+              '<div class="doorbtns"><button class="primary btn-work" data-work="' + c.id + '" ' + dis +
+              '>' + (reason || '开工（' + need + ' 工时）') + '</button></div></div>';
+    });
+  }
+
+  html += '<div style="margin-top:10px"><button id="btnIdle" style="width:100%" ' +
+          (S.now >= ECON.dayMinutes ? 'disabled' : '') +
+          '>在门口等 20 分钟（' + ECON.idleMin + ' 分钟）</button></div>';
+  box.innerHTML = html;
+
+  const recv = box.querySelectorAll('.btn-recv');
+  for(let i = 0; i < recv.length; i++) recv[i].onclick = () => receiveCar(recv[i].dataset.recv);
+  const decl = box.querySelectorAll('.btn-decl');
+  for(let i = 0; i < decl.length; i++) decl[i].onclick = () => declineCar(decl[i].dataset.decl);
+  const work = box.querySelectorAll('.btn-work');
+  for(let i = 0; i < work.length; i++) work[i].onclick = () => startWork(work[i].dataset.work);
+  if($('btnIdle')) $('btnIdle').onclick = waitIdle;
+}
+
+function waitIdle(){
+  if(S.now >= ECON.dayMinutes){ alert('已经打烊了'); return; }
+  advanceClock(ECON.idleMin);
+  log('IDLE_WAIT', 'clock='+clockText(S.now)+' queue='+S.queue.length);
+  tick();
+  render();
+}
+
+function renderEvent(){
+  const card = $('eventCard');
+  if(!S.dispute){ card.style.display = 'none'; return; }
+  card.style.display = '';
+  const d = S.dispute;
+  let html = '<p style="margin:0 0 10px;font-size:13px">' + d.title + '：' +
+             '<span class="hint" style="font-size:12.5px">' + d.desc + '</span></p>';
+  d.opts.forEach((o, i) => {
+    const sub = [];
+    if(o.money) sub.push((o.money > 0 ? '+' : '') + o.money + ' 元');
+    if(o.rep) sub.push('口碑 ' + (o.rep > 0 ? '+' : '') + o.rep);
+    if(o.stress) sub.push('压力 ' + (o.stress > 0 ? '+' : '') + o.stress);
+    if(o.slot) sub.push('工时 ' + o.slot);
+    if(o.gamble) sub.push('五五开，赌一把');
+    const dis = (o.slot && S.slots + o.slot < 0) ? 'disabled' : '';
+    html += '<button class="opt" data-dispute="' + i + '" ' + dis + '>' + o.label +
+            '<small>' + (sub.join('　') || '无直接影响') + '</small></button>';
+  });
+  $('eventBody').innerHTML = html;
+  const btns = $('eventBody').querySelectorAll('[data-dispute]');
+  for(let i = 0; i < btns.length; i++){
+    btns[i].onclick = () => resolveDispute(+btns[i].dataset.dispute);
+  }
+}
+
+function renderOrder(){
+  const box = $('orderBody');
+  const o = S.order;
+
+  if(!o){
+    box.innerHTML = '<p class="hint">工位空着。先去上面的「门口」接待一台车，登记后在「叫号等工位」里点开工——'
+      + '开工消耗 1 工位 + ' + ECON.workMin + ' 分钟，之后才是检测 → 诊断 → 选件 → 试车。</p>';
+    return;
+  }
+
+  let html = '';
+  html += '<div class="row"><span>工单 ' + o.id + '</span><span>' + o.plate + '</span></div>';
+  html += '<div class="row"><span>报价</span><span><b>' + o.fee + ' 元</b></span></div>';
+
+  // —— 洗车单的 UI：一步判定，没有检测诊断选件 ——
+  if(o.kind === 'wash'){
+    html += '<p class="hint">洗车美容：冲水 → 泡沫 → 擦干 → 内饰吸尘。当班技师 ' + S.tech.name +
+            '（熟练 ' + S.tech.skill + ' / 压力 ' + S.tech.stress + '%）。</p>';
+    if(o.result){
+      const r = o.result;
+      html += '<div class="result ' + (r.success?'ok':'bad') + '">'
+           +  '洗车' + (r.success?'完成，客户验收通过':'返工（有水痕没擦净）') + '：p = ' + r.p.toFixed(2)
+           +  '，本次掷出 ' + (r.success?'成功':'失败') + '。<br>'
+           +  (r.success ? '收款 +' + r.gain + ' 元' : '补偿 ' + (-r.gain) + ' 元并重洗一遍')
+           +  '　·　口碑 ' + S.rep + '</div>'
+           +  '<button id="btnNext" class="primary" style="width:100%">交车，接下一单</button>';
+    } else {
+      html += '<p class="hint">预估成功率：<b>' + Math.round(clamp((0.90 + 0.10*(S.tech.skill/100) - 0.10*(S.tech.stress/100)) * timeWeight(), 0.70, 0.99)*100) + '%</b>'
+           +  '（约 ' + ECON.washMin + ' 分钟，不占额外工时）</p>'
+           +  '<button id="btnWash" class="primary" style="width:100%">开始洗车（' + ECON.washMin + ' 分钟）</button>';
+    }
+    box.innerHTML = html;
+    if($('btnWash')) $('btnWash').onclick = finishWash;
+    if($('btnNext')) $('btnNext').onclick = closeOrder;
+    return;
+  }
+
+  html += '<p class="hint">车主要求：' + (o.faultId==='brake'?'刹车有异响，帮我看看':
+          o.faultId==='battery'?'最近打火费劲':o.faultId==='oil'?'该保养了':
+          o.faultId==='pump'?'水温有点高':o.faultId==='plug'?'怠速抖得厉害':
+          o.faultId==='trans'?'换挡顿挫':o.faultId==='turbo'?'加速没劲':
+          o.faultId==='radiator'?'水温高、风扇不转':o.faultId==='suspension'?'过坎像坐船':
+          '说不上来，您帮我看看') + '。</p>';
+  if(o.delay) html += '<p class="hint" style="color:var(--acc)">接车时他在刷手机，你等到他自己抬头——这一单多花了 1 工时。</p>';
+  if(o.woke)  html += '<p class="hint" style="color:var(--acc)">你一把把他叫了起来：这一单手忙脚乱（成功率 −0.05，压力 +4）。</p>';
+
+  html += '<h2 style="margin-top:12px">① 检测（点开看证据）</h2><div class="checks">';
+  o.items.forEach((it, i) => {
+    const verdict = !it.done ? '待检' : (it.hit || it.suspect ? '异常' : '正常');
+    const markCls = it.done && (it.hit || it.suspect) ? 'mark bad' : 'mark';
+    html += '<div class="check' + (it.done?' done':'') + '" data-i="' + i + '">'
+         +  '<div class="' + markCls + '">' + verdict + '</div>'
+         +  '<div><b>' + it.label + '</b>'
+         +  (it.done ? '<p>' + it.revealedText + '</p>' : '<p>点开读取读数</p>')
+         +  '</div></div>';
+  });
+  html += '</div>';
+
+  html += '<h2 style="margin-top:12px">② 确诊（选一个）</h2>';
+  const disabled = (o.part || o.push) ? 'disabled' : '';
+  o.cands.forEach(f => {
+    const sel = o.diagnosed === f.id ? ' sel' : '';
+    html += '<button class="opt' + sel + '" data-fault="' + f.id + '" ' + disabled + '>'
+         +  f.name + '<small>' + f.checks[0][0] + ' / ' + f.checks[1][0] + '</small></button>';
+  });
+
+  /* ②.5 客户报价决策：确诊之后、选件之前 —— 这一屏是「广告位 2 影响玩法」的落点 */
+  if(o.diagnosed && !o.part){
+    const A = clientAcceptance(o);
+    const adSeen = !!SRV.expo[AD_WORKSHOP.slot];
+    html += '<h2 style="margin-top:14px">②.5 客户报价决策</h2>'
+         +  '<p class="hint">客户对原厂件的接受度 <b>' + A.toFixed(2) + '</b>'
+         +  '（基础 0.55' + (adSeen ? ' + 0.25 看过车间屏广告' : ' + 0 未看到配件行广告')
+         +  ' + 口碑 ' + clamp((S.rep/100)*0.10, 0, 0.10).toFixed(2)
+         +  (o.pf >= 2.5 ? ' − 0.05 大修单谨慎' : '') + '）。'
+         +  '接受度 ≥ 0.60 时推原厂件才买账。</p>';
+    if(!o.push){
+      html += '<button class="opt" data-push="oem">推原厂件<small>接受 → 报价 +8% / 口碑 +1；不接受 → 报价 −3%</small></button>'
+           +  '<button class="opt" data-push="knock">推副厂件<small>报价 −5% / 口碑 −1（便宜但砸牌子）</small></button>'
+           +  '<button class="opt" data-push="none">不干预，让客户自己挑<small>报价不变，无口碑变化</small></button>';
+    } else {
+      html += '<p class="hint">已表态：<b>' + (o.push === 'oem' ? '推原厂件' : o.push === 'knock' ? '推副厂件' : '不干预')
+           +  '</b>（当前报价 ' + o.fee + ' 元）。最终选的档与推荐一致 → 口碑 +1，不一致 → 口碑 −1。</p>';
+    }
+  }
+
+  html += '<h2 style="margin-top:14px">③ 选件</h2>';
+  if(o.partErr) html += '<div class="result bad">' + o.partErr + '</div>';
+  ['oem','brand','knock'].forEach(k => {
+    const p = PARTS[k];
+    const base = Math.round(p.cost * o.pf);
+    const cost = S.vip ? Math.round(base * ECON.vipDiscount) : base;
+    const sel = o.part && o.part.key === k ? ' sel' : '';
+    const dis = (o.part || o.partBusy ? ' disabled' : '') + (S.money < cost ? ' disabled' : '');
+    html += '<button class="opt' + sel + '" data-part="' + k + '" ' + dis + '>'
+         +  p.name + ' · ' + cost + ' 元' + (S.vip && cost < base ? '（会员 −5%）' : '')
+         +  '<small>品质系数 ' + p.q.toFixed(2)
+         +  '　预估成功率影响 ' + (0.25*p.q*100).toFixed(1) + ' 个百分点'
+         +  '　平台扣款（真账）</small></button>';
+  });
+  if(o.partBusy) html += '<p class="hint">正在向平台账户下单…</p>';
+
+  html += '<h2 style="margin-top:14px">④ 试车</h2>';
+  if(o.result){
+    const r = o.result;
+    html += '<div class="result ' + (r.success?'ok':'bad') + '">'
+         +  '试车' + (r.success?'通过':'失败') + '：p = ' + r.p.toFixed(2)
+         +  '，本次掷出 ' + (r.success?'成功':'失败') + '。<br>'
+         +  (r.success ? '收款 +' + r.gain + ' 元' : '赔偿 ' + (-r.gain) + ' 元，记一次返修')
+         +  '　·　口碑 ' + S.rep + '<br>'
+         +  '诊断' + (r.correct ? '正确' : '错误') + '（真实故障：'
+         +  FAULTS.find(f=>f.id===o.faultId).name + '）'
+         +  '</div>'
+         +  '<button id="btnNext" class="primary" style="width:100%">交车，接下一单</button>';
+  } else {
+    const ready = o.diagnosed && o.part && S.slots > 0;
+    let pTxt = '—';
+    if(o.diagnosed && o.part){
+      const twNow = timeWeight();
+      const hwNow = hwConfidence(o, true);
+      pTxt = (chanceOfSuccess(o.diagnosed===o.faultId, o.part.q, S.tech.skill, S.tech.stress,
+              {timeWeight: twNow, hwConfidence: hwNow})*100).toFixed(0) + '%'
+           + '（时间权重 ' + twNow.toFixed(2) + (hwNow ? '，读数齐' : '，读数缺') + '）';
+    }
+    html += '<p class="hint">诊断 + 选件后才能试车。预估成功率：<b>' + pTxt + '</b>'
+         +  '（这是系统给出的估算，掷骰才算数）</p>'
+         +  '<button id="btnDrive" class="primary" style="width:100%" ' + (ready?'':'disabled') + '>试车（占 1 工时）</button>';
+  }
+
+  box.innerHTML = html;
+
+  box.querySelectorAll('.check').forEach(el => {
+    el.onclick = () => runCheck(+el.dataset.i);
+  });
+  box.querySelectorAll('[data-fault]').forEach(el => {
+    el.onclick = () => diagnose(el.dataset.fault);
+  });
+  box.querySelectorAll('[data-part]').forEach(el => {
+    el.onclick = () => pickPart(el.dataset.part);
+  });
+  box.querySelectorAll('[data-push]').forEach(el => {
+    el.onclick = () => pushOffer(el.dataset.push === 'none' ? null : el.dataset.push);
+  });
+  if($('btnDrive')) $('btnDrive').onclick = testDrive;
+  if($('btnNext')) $('btnNext').onclick = closeOrder;
+}
+
+/* ============ 7. 绑定 ============ */
+
+$('btnEndDay').onclick = endDay;
+$('btnBay').onclick = addBay;
+$('btnStage').onclick = upgradeStage;
+$('btnTrain').onclick = train;
+$('btnRest').onclick = rest;
+$('btnBizFull').onclick = () => setBiz('full');
+$('btnBizWash').onclick = () => setBiz('wash');
+$('btnHire').onclick = hireStaff;
+$('btnStrict').onclick = () => setStyle('strict');
+$('btnLoose').onclick = () => setStyle('loose');
+$('btnAdIdle').onclick = () => setScreen('idle');
+$('btnAdCheap').onclick = () => setScreen('cheap');
+$('btnAdPrem').onclick = () => setScreen('premium');
+$('btnReset').onclick = () => { if(confirm('确定重开一局？当前进度会丢失。')) reset(); };
+$('btnHelp').onclick = () => $('modal').classList.add('show');
+$('btnClose').onclick = () => $('modal').classList.remove('show');
+$('modal').onclick = (e) => { if(e.target.id === 'modal') $('modal').classList.remove('show'); };
+
+/* ============ 12. 服务端对接（试点切片：真下单 / 真扣款 / 真账本 / 真广告计数） ============ */
+/*
+ * 链路：garage-tycoon.html --fetch /api/v1/*--> mvp-bridge.js(8790) --HMAC 代签--> mvp(8787) --SQLite
+ * 浏览器不持有设备密钥；密钥在网关进程里。用 start-game.cmd 打开，页面与 /api 同源。
+ * 明确不是本轮目标的：本地资金与服务端钱包合并、玩家级身份、真实支付。
+ */
+const AD_BANNER = { campaign: 'cmp-banner-cpm', slot: 'slot-home-banner', name: '门头广告屏' };
+const AD_WORKSHOP = { campaign: 'cmp-shop-cpc', slot: 'slot-shop-inter', name: '车间等候区屏' };
+
+const SRV = {
+  account: 'acc-player-1',
+  online: false,
+  reason: '',
+  balance: null,      // 平台账户余额（分）
+  order: null,
+  chain: null,
+  ad: null,
+  settle: null,       // { [slot]: settlement }
+  sess: null,         // 网关会话视角：{session, slots:{[slot]:{counted,dedup,capped,lastWindow}}}
+  expo: {},           // 本会话「已计数」的曝光：[slot] = true（用于报价决策）
+  busy: false,
+  fileMode: (typeof location !== 'undefined' && location.protocol === 'file:'),
+};
+
+const srvEl = (id) => document.getElementById(id);
+const srvYuan = (fen) => (fen === null || fen === undefined) ? '—' : (fen / 100).toFixed(2) + ' 元';
+const srvReqId = (tag) => tag + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+async function srvCall(method, path, body){
+  const opt = { method: method, headers: {} };
+  if (method === 'POST') { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body || {}); }
+  const r = await fetch(path, opt);
+  let j = null;
+  try { j = await r.json(); } catch (_) { throw new Error('响应不是 JSON（HTTP ' + r.status + '）'); }
+  if (!r.ok || j.ok === false) {
+    const e = new Error((j.code || ('HTTP ' + r.status)) + (j.msg ? '：' + j.msg : ''));
+    e.payload = j;
+    throw e;
+  }
+  return j;
+}
+
+async function srvRefresh(){
+  const acc = await srvCall('GET', '/api/v1/account/' + SRV.account);
+  SRV.balance = acc.data.account.balance_fen;
+  const lg = await srvCall('GET', '/api/v1/ledger/DEV-GAME');
+  SRV.chain = lg.data.anchor || null;
+  const ad = await srvCall('GET', '/api/v1/ad/slots');
+  SRV.ad = { today: ad.data.today, slots: ad.data.slots || [], settlements: ad.data.settlements || [] };
+  try {
+    SRV.sess = (await srvCall('GET', '/api/bf/session')).data;   // 网关只读视图：本会话计了几次
+  } catch (_) { SRV.sess = null; }
+  SRV.online = true;
+  SRV.reason = '';
+}
+
+/* 平台账户余额是否够买：先查再下单。mvp 没有「取消 pending」接口，
+ * 所以不能靠「下单→支付失败」来发现余额不足——那样会留一条占用库存的悬挂单。 */
+async function srvCanAfford(fen){
+  await srvRefresh();
+  return SRV.balance !== null && SRV.balance >= fen;
+}
+
+/* 入账（营业款结转 / 初始资本）：mvp 唯一一处余额增加入口，会写一条真实账本记录。
+ * crid 由调用方给：结转每次都是新键（真结转）；初始资本给固定键（重开页面不会重复注资） */
+async function srvCredit(fen, reason, crid){
+  const r = await srvCall('POST', '/api/v1/account/' + SRV.account + '/credit', {
+    amount_fen: fen, client_req_id: crid, reason: reason,
+  });
+  log('SERVER', '入账 ' + fen + ' 分（' + reason + '）→ 平台余额 ' + r.data.balance_fen + ' 分' +
+      (r.data.ledger ? ' / 账本 seq=' + r.data.ledger.seq : ' / 幂等命中（未重复加钱）'), 'ok');
+  await srvRefresh();
+  return r.data;
+}
+
+/* 下单 + 支付一趟走完；失败抛错，由调用方决定怎么提示 */
+async function srvOrderPay(productId, qty, label){
+  const crid = srvReqId('GAME-' + productId.replace(/^SKU-/, ''));
+  const r = await srvCall('POST', '/api/v1/orders', {
+    client_req_id: crid, product_id: productId, qty: qty,
+    account_id: SRV.account, pay_type: 'wx', operator: 'garage-tycoon',
+  });
+  const order = r.data.order;
+  const pr = await srvCall('POST', '/api/v1/orders/' + order.biz_flow_id + '/pay', {});
+  SRV.order = pr.data.order;
+  await srvRefresh();
+  log('SERVER', label + ' 下单 ' + order.biz_flow_id + ' ×' + qty + ' → status=' + SRV.order.status +
+      '/step=' + SRV.order.biz_step + ' 账本 seq=' + (pr.data.ledger ? pr.data.ledger.seq : '-') +
+      ' 平台余额 ' + srvYuan(SRV.balance), 'ok');
+  return order;
+}
+
+/* 一次购买意图 = 一个 client_req_id。重试复用同一个键，重复点击才由 mvp 的 UNIQUE(device_id, client_req_id) 兜住 */
+async function srvBuy(productId, label){
+  if (SRV.busy) { log('SERVER', '上一笔还在处理，忽略这次点击（防重复提交）'); return; }
+  if (SRV.fileMode) { log('SERVER', '当前是 file:// 打开，没有同源后端。请用 start-game.cmd 打开 http://127.0.0.1:8790/', 'bad'); return; }
+  SRV.busy = true;
+  const crid = srvReqId('GAME-BUY');
+  const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  try {
+    let order = null, lastErr = null;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await srvCall('POST', '/api/v1/orders', {
+          client_req_id: crid, product_id: productId, qty: 1,
+          account_id: SRV.account, pay_type: 'wx', operator: 'garage-tycoon',
+        });
+        order = r.data.order;
+        log('SERVER', '下单 ' + order.biz_flow_id + ' product=' + order.product_id + ' amount=' + order.amount_fen +
+            '分 status=' + order.status + ' code=' + r.code + ' 幂等键=' + crid);
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e;
+        if (e.payload && e.payload.code !== 'MVP_DOWN') break;   // 只有网关/服务不可达才重试
+        await new Promise((res) => setTimeout(res, 300));
+      }
+    }
+    if (lastErr) throw lastErr;
+
+    const pr = await srvCall('POST', '/api/v1/orders/' + order.biz_flow_id + '/pay', {});
+    SRV.order = pr.data.order;
+    const led = pr.data.ledger;
+    log('SERVER', '支付 ' + SRV.order.biz_flow_id + ' → status=' + SRV.order.status +
+        ' step=' + SRV.order.biz_step + ' 账本 seq=' + (led ? led.seq : '-') +
+        ' hash=' + (led ? String(led.hash).slice(0, 12) + '…' : '-') + ' code=' + pr.code);
+
+    await srvRefresh();
+    log('SERVER', label + ' 已落账：服务端余额 ' + srvYuan(SRV.balance) + '，往返 ' +
+        Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) + ' ms', 'ok');
+  } catch (e) {
+    log('SERVER', '购买失败：' + e.message, 'bad');
+    SRV.reason = e.message;
+  } finally {
+    SRV.busy = false;
+    srvRender();
+  }
+}
+
+/* ===== 配件采购：平台账户真扣款（本轮拍板决定 2：不赊账、不自动降级副厂件） =====
+ * 额度 SKU 是 1 元/份，qty 就填「这一单的实付元数」，扣款与玩法内扣款 1:1。
+ * 余额不足 → 本地直接拒单、不发下单请求（mvp 没有取消 pending 的接口，
+ * 「下单成功 / 支付失败」会留一条占着库存的悬挂单）。服务端 409 仍保留为兜底证据。 */
+const SKU_PART = 'SKU-PART-CREDIT';
+async function srvBuyPart(partKey, costYuan){
+  const label = (PARTS[partKey] ? PARTS[partKey].name : partKey) + ' 采购';
+  if (SRV.fileMode) {
+    log('PART', '离线（file:// 直开）：本单采购不落平台账，只扣本地资金', 'bad');
+    return { ok: true, offline: true };
+  }
+  if (SRV.busy) { log('PART', '上一笔还在处理，忽略', 'bad'); return { ok: false, code: 'BUSY' }; }
+  try { await srvRefresh(); } catch (_) { }
+  if (!SRV.online) { log('PART', '未连接服务端，无法采购：' + (SRV.reason || '离线'), 'bad'); return { ok: false, code: 'MVP_DOWN' }; }
+
+  const fen = Math.max(1, Math.round(costYuan * 100));
+  if (SRV.balance !== null && SRV.balance < fen) {
+    log('PART', '拒单：平台账户 ' + srvYuan(SRV.balance) + ' 不足本单 ' + srvYuan(fen) + '，未发下单请求', 'bad');
+    return { ok: false, code: 'INSUFFICIENT_BALANCE', balance: SRV.balance, need: fen };
+  }
+  SRV.busy = true;
+  try {
+    await srvOrderPay(SKU_PART, Math.round(costYuan), label + ' ' + costYuan + ' 元');
+    return { ok: true };
+  } catch (e) {
+    log('PART', '采购失败：' + e.message, 'bad');
+    return { ok: false, code: (e.payload && e.payload.code) || 'ERROR', message: e.message };
+  } finally {
+    SRV.busy = false;
+    srvRender();
+  }
+}
+
+/* 会员卡：一次性外部支出（300 元，只扣平台账户），此后配件实付 −5% */
+const SKU_VIP = 'SKU-VIP-CARD';
+async function srvBuyMemberCard(){
+  if (S.vip) { log('SHOP', '会员卡已生效，不重复购买', 'bad'); return; }
+  if (SRV.fileMode) { log('SHOP', 'file:// 直开无后端，无法买会员卡', 'bad'); return; }
+  if (SRV.busy) { log('SHOP', '上一笔还在处理', 'bad'); return; }
+  try { await srvRefresh(); } catch (_) { }
+  if (!SRV.online) { log('SHOP', '未连接服务端', 'bad'); return; }
+  if (SRV.balance !== null && SRV.balance < ECON.vipFee * 100) {
+    log('SHOP', '拒单：平台账户 ' + srvYuan(SRV.balance) + ' 不足会员卡 ' + ECON.vipFee + ' 元', 'bad');
+    return;
+  }
+  SRV.busy = true;
+  try {
+    await srvOrderPay(SKU_VIP, 1, '配件行会员卡');
+    S.vip = true;
+    log('SHOP', '会员卡生效：此后配件采购实付 −5%', 'ok');
+    if(srvEl('btnMemberCard')) {
+      srvEl('btnMemberCard').textContent = '会员卡已生效（配件采购 −5%）';
+      srvEl('btnMemberCard').disabled = true;
+    }
+  } catch (e) {
+    log('SHOP', '会员卡购买失败：' + e.message, 'bad');
+  } finally {
+    SRV.busy = false;
+    srvRender(); render();
+  }
+}
+
+/* ===== 营业款结转：本地资金 → 平台账户，1 元换 1 元（对账面板的按钮 / 死锁逃生口） =====
+ * 为什么搬「正差额的一半」而不是整笔：配件采购两边同时扣（玩法口径不动），
+ * 若把差额整笔搬过去，本地现金会被抽干，下一单配件反而买不起——正好卡死。
+ * 搬一半 = 把两本账拉平（本地 = 平台），之后任何一边都够买件，差额归零。 */
+async function srvSettleLocal(){
+  if (SRV.fileMode) { log('SETTLE', 'file:// 直开没有后端可结转', 'bad'); return; }
+  try { await srvRefresh(); } catch (e) { log('SETTLE', '刷新失败：' + e.message, 'bad'); return; }
+  if (!SRV.online || SRV.balance === null) { log('SETTLE', '未连接服务端，无法结转', 'bad'); return; }
+  if (SRV.busy) { log('SETTLE', '上一笔还在处理', 'bad'); return; }
+  const diffFen = Math.round(S.money * 100) - SRV.balance;
+  const halfYuan = Math.floor((diffFen / 100) / 2);
+  if (diffFen <= 0 || halfYuan < 1) {
+    log('SETTLE', '没有待结转的营业款：本地 ' + S.money + ' 元 / 平台 ' + (SRV.balance / 100).toFixed(2) +
+        ' 元，差额 ' + (diffFen / 100).toFixed(2) + ' 元（不足 2 元无从对半）', 'bad');
+    srvRender();
+    return;
+  }
+  SRV.busy = true;
+  try {
+    await srvCredit(halfYuan * 100, '营业款结转（本地→平台，对半拉平）', srvReqId('CRED-SETTLE'));
+    S.money -= halfYuan;
+    /* 结转后平台余额已经够买，上一张工单上的「余额不足」红条不再成立，必须撤掉，
+       否则玩家会看到「余额 701、差额已平、却仍报余额不足」的自相矛盾 */
+    if (S.order && !S.order.part && S.order.partErr) { S.order.partErr = null; }
+    log('SETTLE', '结转 ' + halfYuan + ' 元：本地 ' + S.money + ' 元 / 平台 ' + srvYuan(SRV.balance) +
+        '（差额 ' + (((S.money * 100) - SRV.balance) / 100).toFixed(2) + ' 元）', 'ok');
+  } catch (e) {
+    log('SETTLE', '结转失败：' + e.message, 'bad');
+  } finally {
+    SRV.busy = false;
+  }
+  srvRender(); render();
+}
+
+/* 初始资本注入：把平台账户补到「和玩法起点一致」的 1200 元。
+ * 幂等键**固定**（不含金额）—— 所以它一辈子只生效一次：
+ * 第一次给差额，之后无论余额被花到多少，都返回 OK_IDEMPOTENT 而不会再补钱。
+ * 这一点很关键：否则「把平台账户花光」根本做不到，拒单/结转就演示不出来。 */
+const CRED_INIT = 'CRED-INIT-GARAGETYCOON-v1';
+async function srvSeedCapital(targetYuan){
+  try { await srvRefresh(); } catch (_) { }
+  if (!SRV.online || SRV.balance === null) return;
+  const targetFen = targetYuan * 100;
+  const gap = targetFen - SRV.balance;
+  if (gap < 100) { log('SERVER', '平台账户 ' + srvYuan(SRV.balance) + '，高于起点 ' + targetYuan + ' 元，不注资'); return; }
+  const gapYuan = Math.round(gap / 100);
+  await srvCredit(gapYuan * 100, '初始资本注入（玩法起点对齐）', CRED_INIT);
+}
+
+/* 广告打点：页面只报「谁/哪块屏/什么事件」，判重键由网关按 (会话, 广告位, 窗口) 决定并落库唯一键。
+ * 因此刷新页面、重开屏都不会重复计费——服务端看到的是同一把确定性键。 */
+async function srvAdEvent(ad, kind, src){
+  if (SRV.fileMode || !SRV.online) return null;
+  try {
+    const r = await fetch('/api/v1/ad/events', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ campaign_id: ad.campaign, kind: kind, player_id: 'garage-tycoon-local' }),
+    });
+    const j = await r.json();
+    const verdict = r.headers.get('x-bf-ad') || '';       // counted | dedup | cap
+    const win = r.headers.get('x-bf-window') || '';
+    const billed = (j.data && j.data.billed_fen) || 0;
+    const tag = kind === 'impression' ? '曝光' : '点击';
+    if (verdict === 'counted') {
+      if (kind === 'impression') SRV.expo[ad.slot] = true;
+      log('AD', tag + ' ' + ad.name + '[' + ad.slot + '] 计入 window=' + win + ' code=' + j.code +
+          ' 计费=' + billed + '分  src=' + src);
+      await srvRefresh();
+    } else if (verdict === 'dedup') {
+      log('AD', tag + ' ' + ad.name + '[' + ad.slot + '] 窗口内已计过，不计费（window=' + win +
+          ' code=' + j.code + '）  src=' + src);
+    } else if (verdict === 'cap') {
+      log('AD', tag + ' ' + ad.name + '[' + ad.slot + '] 本会话点击已封顶（每会话 3 次），不计费（code=' + j.code + '）', 'bad');
+    } else {
+      log('AD', tag + ' ' + ad.name + '[' + ad.slot + '] code=' + j.code + ' billed=' + billed + '分', 'bad');
+    }
+    srvRender();
+    return verdict;
+  } catch (e) {
+    log('AD', '打点失败：' + e.message, 'bad');
+    return null;
+  }
+}
+
+/* 结算某个广告位：算式由服务端给出（曝光数 / 窗口数 / 点击数 → 金额），客户端只展示 */
+async function srvSettle(slotId){
+  if (SRV.fileMode || !SRV.online) { log('AD', '未连接服务端，无法结算', 'bad'); return; }
+  try {
+    const r = await srvCall('POST', '/api/v1/ad/settle', { slot_id: slotId });
+    SRV.settle = SRV.settle || {};
+    SRV.settle[slotId] = r.data;
+    log('AD', '结算 ' + r.data.slot_id + ' day=' + r.data.day + ' 曝光=' + r.data.impressions +
+        ' 点击=' + r.data.clicks + ' → ' + r.data.amount_fen + '分（' + r.data.basis + '）', 'ok');
+    await srvRefresh();
+  } catch (e) {
+    log('AD', '结算失败：' + e.message, 'bad');
+  }
+  srvRender();
+}
+
+function srvRender(){
+  if (!srvEl('srvState')) return;
+  const st = srvEl('srvState');
+  if (SRV.fileMode) {
+    st.className = 'srvOff';
+    st.textContent = '未接入（file:// 直开）';
+  } else if (SRV.online) {
+    st.className = 'srvOn';
+    st.textContent = '网关 8790 → mvp 8787 · 在线';
+  } else {
+    st.className = 'srvOff';
+    st.textContent = '离线' + (SRV.reason ? '（' + SRV.reason + '）' : '');
+  }
+
+  srvEl('srvLocal').textContent = S.money.toFixed(2) + ' 元';
+  srvEl('srvBalance').textContent = srvYuan(SRV.balance) + (SRV.balance === null ? '' : '（' + SRV.balance + ' 分）');
+
+  const diffEl = srvEl('srvDiff');
+  if (SRV.balance === null) { diffEl.textContent = '—'; diffEl.className = ''; }
+  else {
+    const diffFen = Math.round(S.money * 100) - SRV.balance;
+    /* 结转只搬「差额对半」，差 1 元时半元搬不动 → 落单数元的小尾巴会一直在。
+       所以 0 < 差额 < 2 元 也按「已平（不足 2 元无从对半）」显示，别让面板自相矛盾。 */
+    const tail = diffFen > 0 && diffFen < 200;
+    diffEl.textContent = (diffFen / 100).toFixed(2) + ' 元' +
+      (diffFen === 0 ? '（已平）'
+        : tail ? '（已平 · 不足 2 元无从对半）'
+        : diffFen > 0 ? '（待结转）' : '（平台多出）');
+    diffEl.className = (diffFen > 0 && !tail) ? 'srvOn' : (diffFen < 0 ? 'srvOff' : '');
+  }
+
+  srvEl('srvChain').textContent = SRV.chain
+    ? 'seq ' + SRV.chain.seq + ' · ' + String(SRV.chain.hash || '').slice(0, 12) + '…'
+    : '—';
+  srvEl('srvOrderId').textContent = SRV.order
+    ? SRV.order.biz_flow_id + ' · ' + SRV.order.status + '/' + SRV.order.biz_step
+    : '—';
+
+  const rules = (SRV.sess && SRV.sess.rules) || null;
+  srvEl('srvIdentity').textContent = SRV.sess
+    ? '会话 ' + SRV.sess.session + ' · 设备 ' + SRV.sess.device +
+      ' · 曝光窗 ' + (rules ? rules.impression_window_ms / 60000 : 30) + 'min' +
+      ' · 点击窗 ' + (rules ? rules.click_window_ms / 1000 : 60) + 's / 封顶 ' + (rules ? rules.click_cap : 3) + ' 次'
+    : '（网关会话视图不可用）';
+
+  const today = SRV.ad && SRV.ad.today ? SRV.ad.today : null;
+  srvEl('srvAd').textContent = today ? (today.impression + ' / ' + today.click) : '—';
+
+  const sst = (SRV.sess && SRV.sess.slots) || {};
+  const fmt = (slot) => {
+    const s = sst[slot];
+    return s ? ('计 ' + s.counted + ' / 撞 ' + s.dedup + ' / 点计 ' + s.capped) : '计 0 / 撞 0 / 点计 0';
+  };
+  srvEl('srvWin').textContent = fmt(AD_BANNER.slot);
+  srvEl('srvWs').textContent = fmt(AD_WORKSHOP.slot);
+
+  const lines = [];
+  if (SRV.settle) {
+    for (const slot of [AD_BANNER.slot, AD_WORKSHOP.slot]) {
+      const s = SRV.settle[slot];
+      if (s) lines.push('结算 ' + slot + ' day=' + s.day + '：' + s.basis + ' → ' + s.amount_fen + ' 分');
+    }
+  }
+  srvEl('srvSettle').textContent = lines.join('\n');
+
+  /* 结转按钮随差额变：只搬「正差额的一半」（见 srvSettleLocal 的说明） */
+  const bt = srvEl('btnSettleLocal');
+  if (bt) {
+    if (SRV.balance === null) { bt.textContent = '结算营业款到平台账户'; bt.disabled = true; }
+    else {
+      const diffFen = Math.round(S.money * 100) - SRV.balance;
+      const half = Math.floor((diffFen / 100) / 2);
+      bt.disabled = half < 1;
+      bt.textContent = half >= 1
+        ? '结算营业款 ' + half + ' 元到平台账户（差额对半拉平）'
+        : '无待结转营业款（差额已平）';
+    }
+  }
+}
+
+async function srvInit(){
+  if (SRV.fileMode) {
+    log('SERVER', '本页是 file:// 直开的，浏览器里没有同源后端：购买与广告打点不会发出去。改用 start-game.cmd 打开 http://127.0.0.1:8790/', 'bad');
+    srvRender();
+    return;
+  }
+  try {
+    await srvCall('GET', '/api/v1/health');
+    await srvRefresh();
+    log('SERVER', '已连上服务端：平台余额 ' + srvYuan(SRV.balance) + '，账本链尾 seq=' +
+        (SRV.chain ? SRV.chain.seq : '-') + '，今日广告曝光=' + (SRV.ad ? SRV.ad.today.impression : 0) +
+        '，会话=' + (SRV.sess ? SRV.sess.session : '-'), 'ok');
+  } catch (e) {
+    SRV.online = false;
+    SRV.reason = e.message;
+    log('SERVER', '连不上服务端：' + e.message + '（mvp 在 8787 吗？网关起来了吗？）', 'bad');
+  }
+  srvRender();
+  if (!SRV.online) return;
+  try { await srvSeedCapital(1200); } catch (e) { log('SERVER', '初始资本注入失败：' + e.message, 'bad'); }
+  srvRender(); render();
+  srvAdEvent(AD_BANNER, 'impression', 'page-load');
+}
+
+if (srvEl('btnSettleLocal')) srvEl('btnSettleLocal').onclick = () => srvSettleLocal();
+if (srvEl('btnSrvBread'))   srvEl('btnSrvBread').onclick   = () => srvBuy('SKU-BREAD', '耗材补给包');
+if (srvEl('btnSrvCoffee'))  srvEl('btnSrvCoffee').onclick  = () => srvBuy('SKU-COFFEE', '耗材+饮品');
+if (srvEl('btnSrvRefresh')) srvEl('btnSrvRefresh').onclick = () => {
+  if (SRV.fileMode) { log('SERVER', 'file:// 模式下没有后端可刷', 'bad'); return; }
+  srvRefresh().then(() => { srvRender(); log('SERVER', '已刷新：平台 ' + srvYuan(SRV.balance) + ' / 本地 ' + S.money + ' 元 / 差额 ' +
+      ((S.money * 100 - SRV.balance) / 100).toFixed(2) + ' 元'); })
+              .catch((e) => log('SERVER', '刷新失败：' + e.message, 'bad'));
+};
+if (srvEl('btnSrvSettle'))     srvEl('btnSrvSettle').onclick     = () => srvSettle(AD_BANNER.slot);
+if (srvEl('btnSrvSettleShop')) srvEl('btnSrvSettleShop').onclick = () => srvSettle(AD_WORKSHOP.slot);
+if (srvEl('btnMemberCard'))    srvEl('btnMemberCard').onclick    = () => srvBuyMemberCard();
+
+/* 门头广告屏 = 广告位 1（CPM）：点它记一次 click（CPM 下点击不计费，只统计 CTR） */
+if (srvEl('adScreen')) {
+  srvEl('adScreen').title = '门头广告位（slot-home-banner）· 点击记一次点击';
+  srvEl('adScreen').onclick = () => srvAdEvent(AD_BANNER, 'click', 'shop-head');
+}
+/* 车间等候区屏 = 广告位 2（CPC）：曝光由「开工」触发，点击在这里 */
+if (srvEl('wsAd')) {
+  srvEl('wsAd').onclick = () => {
+    srvEl('wsAd').classList.add('hit');
+    setTimeout(() => srvEl('wsAd').classList.remove('hit'), 900);
+    srvAdEvent(AD_WORKSHOP, 'click', 'workshop-wait');
+  };
+}
+
+S.staff = [makeTech('老周', 45), makeTech('小陈', 30)];
+S.tech = S.staff[0];
+recalcSlots();
+log('DAY', 'BOOT version=0.4 balance=1200 stage=1 hwStrict='+ECON.hwStrict+
+    ' biz='+S.biz+' staff='+S.staff.length+' maxSlots='+S.maxSlots);
+render();
+srvInit();
+$('modal').classList.add('show');
+</script>
+</body>
+</html>
