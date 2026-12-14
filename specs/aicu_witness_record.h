@@ -21,7 +21,7 @@
 //     纯枚举扩展，不改变封套字节布局 / 链式哈希输入域，零回归风险。
 //     ⚠️ 载具域的"模式切换事件 / 硬开启事件 / EVT_MODE_SWITCH / EVT_ARM /
 //        user_class / 复杂模式·简单模式"属**应用域 payload 语义**，按 v0.9
-//        域中立硬约束**不进本文件**，由 cane-vehicle-fw 代码仓自有定义
+//        域中立硬约束**不进本文件**，由 aicu-app-cane-fw 代码仓自有定义
 //        （见该仓 vehicle payload schema，按本封套封装）。
 
 #ifndef AIC_WITNESS_RECORD_H
@@ -50,7 +50,7 @@
 #define AIC_IMPL_FIRMWARE      1 // firmware (neuron_lif.c)
 #define AIC_IMPL_CANE_CLOUD    2 // cane 云端
 #define AIC_IMPL_BIZFLOW_CLOUD 3 // bizflow 云端
-#define AIC_IMPL_VEHICLE       4 // 盲杖×三轮车载具域（cane-vehicle-fw 固件/仿真）
+#define AIC_IMPL_VEHICLE       4 // 盲杖×三轮车载具域（aicu-app-cane-fw 固件/仿真）
 // 保留扩展位 5..255
 
 // §3.1 固定头（链式哈希封套）——定长布局，append 时自动盖戳
