@@ -118,6 +118,19 @@ AICU-SS 将具身智能的计算分为两个在物理上隔离的调度域（钉
 
 Level 2（S3 双核）待 C6 稳定后平移，届时用钉核纪律彻底消除单核抖动。钉核后慢系统的 NVS flush 不再被 WiFi 阻塞，但 RAM+NVS 双层设计仍然保留（NVS 写入速度瓶颈依旧）。
 
+### 三平台前后兼容结构
+
+EventSeal 已拆**存储后端抽象层**（`IEventStorage.h`），三个硬件平台共用全部核心逻辑，只有 flush 后端因平台而异：
+
+| 层 | C6/S3 (Level 1/2) | 全志 V853 (Level 3) | mock (HTML) |
+|---|---|---|---|
+| **协议** `aicu_evt_record_t` | ✅ 共用 | ✅ 共用 | ✅ 共用 |
+| **RAM fast path** `sealEvent()` | ✅ 共用（~25µs） | ✅ 共用（~25µs） | ✅ 共用 |
+| **对账** `reconcile()` | ✅ 共用 | ✅ 共用 | ✅ 共用 |
+| **存储后端** `IEventStorage*` | `NVSStorage`（Preferences）| `FileStorage`（ext4 文件，🔜）| `InMemoryStorage`（纯内存，🔜）|
+
+全志 V853 跑 **Tina Linux 5.0**——存储是 ext4（16-32MB SPI NOR），不是 NVS。后端实现换 `FileStorage`（fopen/fwrite 批量写），EventSeal 核心代码一行不改。这就是"前后兼容"的含义：协议层、RAM fast path、对账逻辑全部跨平台共用，只有存储后端和硬件驱动层（ButtonManager/BuzzerManager/SensorManager）需要因平台替换。
+
 ***
 
 ## 架构蓝图：从种子到场景

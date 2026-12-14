@@ -204,7 +204,74 @@ flushToNVS() 触发条件：
 
 ---
 
-## 5. 反模式警告
+## 5. Level 3 全志 V853 + IEventStorage 抽象层（前后兼容）
+
+### 5.1 全志 V853 用什么存储？
+
+全志 V853 跑 **Tina Linux 5.0**——和 ESP32 FreeRTOS 不同：
+
+| 维度 | ESP32 C6/S3 | 全志 V853 |
+|---|---|---|
+| 操作系统 | FreeRTOS（裸机） | Tina Linux 5.0 |
+| 存储介质 | 片内 NOR Flash（NVS 分区）| 外接 SPI NOR 16-32MB |
+| 抽象层 | **NVS**（Espressif 键值对）| **ext4**（标准 Linux 文件系统）|
+| API | `Preferences.h` | `fopen/fwrite`（标准 C）|
+| 容量上限 | default.csv 24KB NVS 分区 | 16-32MB，全用 |
+| 写入延迟 | ~1ms/次（NOR Flash 擦写）| ext4 异步日志，批量写更快 |
+
+### 5.2 IEventStorage 抽象层设计
+
+EventSeal 已**拆存储后端接口**——三个平台共用全部核心逻辑，只有 flush 后端不同：
+
+```
+IEventStorage.h（shared/ 里的纯抽象）
+  ├── writeBatch(events, idx_start, count)  // 批量写（唯一写入 API）
+  ├── read(idx, out)                         // 单条读（对账用）
+  ├── saveMeta / getMeta                     // 元数据
+  └── 后端实现（各平台替换）：
+      ├── NVSStorage      — ESP32 Preferences 封装 ✅ Level 1/2 已实现
+      ├── FileStorage     — fopen("/var/lib/aicu/events.bin") 🔜 Level 3 待写
+      └── InMemoryStorage — 纯内存 🔜 mock-bus.js 用
+```
+
+**三平台共用的部分（EventSeal 核心，零平台耦合）**：
+
+| 功能 | 实现位置 | 跨平台 |
+|---|---|---|
+| RAM 环形缓冲 `_ring[256]` | EventSeal.h | ✅ 三个平台相同（就是 C 数组）|
+| `sealEvent()` SHA-256 + memcpy | EventSeal.cpp | ✅ 纯 CPU，~25µs |
+| `reconcile()` 先 RAM 后后端 | EventSeal.cpp | ✅ 算法相同 |
+| 协议 `aicu_evt_record_t` | specs/aicu_bus_protocol.h | ✅ 宪法接口 |
+
+### 5.3 EventSeal 构造方式对比
+
+```cpp
+// ESP32 C6/S3 (Level 1/2)
+static NVSStorage  storage;
+static EventSeal  seal(&storage);
+
+// 全志 V853 (Level 3) — EventSeal 核心代码一行不改
+static FileStorage storage("/var/lib/aicu/events.bin");
+static EventSeal  seal(&storage);
+
+// mock-bus.js (HTML 调试)
+class InMemoryStorage implements IEventStorage { /* Node.js 实现 */ }
+const seal = new EventSeal(new InMemoryStorage());
+```
+
+### 5.4 这就是"前后兼容"的含义
+
+- **协议层**（`specs/aicu_bus_protocol.h`）→ 三平台零改动
+- **RAM fast path**（`sealEvent()`）→ 三平台零改动
+- **对账逻辑**（`reconcile()`）→ 三平台零改动
+- **存储后端** → 各平台替换（ESP32 用 NVS，全志用 ext4 文件，mock 用内存）
+- **硬件驱动**（ButtonManager / BuzzerManager / SensorManager）→ 各平台替换（引脚定义 / 读取方式不同）
+
+→ **未来全志 Linux 固件实现时，EventSeal 的 RAM 层 + 协议层 + 对账逻辑直接搬过去，只写一个 FileStorage 后端**。
+
+---
+
+## 6. 反模式警告
 
 ### ❌ 反模式 A：sealEvent() 直接写 NVS
 
