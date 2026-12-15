@@ -24,7 +24,6 @@
 
 **当前条目**：
 
-- [进行中] Doubao（B36 Phase A + K7 结构级归并） · 2026-12-15 · 本仓：`impl/*`、`tests/*`、`scripts/vendor_impl.ps1`（Phase A 新建）、`doc/B36`（改）、`doc/B37-开发流程规约.md`（新建）、`README.md`（改：impl/ 段 + 生态矩阵 app 行合并 + 旧仓名清理）、`doc/A02`（改：一页纸 + 仓库关系表）、`doc/B30`（改：登记表单行合并 + 旧名映射 + 变更记录）、`TASKS.md`（本登记）；容器根：`AGENTS.md`、`CONSTRAINTS.md`、`clone-all.md`（改：app 即 git 根）；跨仓：`../aicu-app-cane`（新建为单一 app 仓）、`../aicu-app-tomato`（同）、`../aicu-app-cane/fw`、`../aicu-app-tomato/fw`（vendor 抄本 + `.vendor/impl.lock`） · K1–K7 全拍板。Phase A 完成（impl/ 母版 + MANIFEST/vendor/verify 门禁 + cane/tomato 双切换回归）；K7 升级为结构级：cane 三仓 → `86f06e6`（289 文件）、tomato 两仓 → `2a3f2f9`（222 文件），app 目录即 git 根，原五个 `.git` 备份至 `_archive/merged-repos-2026-12-15/`。⚠️ 未碰他人未提交改动（本仓 30+ 项原样保留）；远端 `aicu-app-cane`/`aicu-app-tomato` 待用户建仓后 push
 
 - [进行中] Doubao（garage-tycoon 对接 mvp） · 2026-12-02 · `knowledge/K-游戏化/prototype/`（`garage-tycoon.html`、`mvp-bridge.js`、`start-game.cmd`、`mvp对接方案.md`、`README.md`（新建）、`screenshots/`）、`TASKS.md`（本登记） · 按用户拍板落地三条：①钱包只承接外部收支（采购/广告/营业款结转）+ 右栏对账面板与结转按钮；②配件采购真扣款、余额不足拒单（不赊账不降级）；③广告曝光按「会话+广告位+30min 窗口」在 SQLite 唯一键去重、点击 60s 频控 + 会话封顶。另新增第二广告位（车间等候区，CPC）、客户报价决策玩法（广告曝光影响原厂件接受度）、2 个新故障 + 配件行会员卡升级。**跨仓**：只读 `bizflow-server/mvp`，为「结转入账」新增 1 个 `POST /api/v1/account/{id}/credit` 接口（该仓其余不动、未提交，已向用户报备；约束「bizflow-server 不再产生改动」与「结转必须真实入账」冲突时的取捨）。⚠️ 不碰 `specs/`、不碰 `knowledge/README.md` 与 `reader.html`（他人未提交改动）
 
@@ -213,6 +212,16 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
   过早发布等于把某个子仓的现行设计升格为标准。
 
 ## 6. 完成记录
+
+- **2026-12-15**：**B36 `impl/` 初始化与文档治理六阶段收官（Doubao，主仓 `c9db56c`–`e96160c` 9 commits，五仓全部推送）**。
+  ① **Phase A5`impl/seal`**：只上升四件纯逻辑（链式哈希 / 48B 锚点 / 后端契约 / 大端序列化器），记录 schema 与字节布局永远留 app。cane 切换后做改造前后对照实验：`git show HEAD:fw/src/envelope.{h,c}` 取回旧实现，新旧各编 `cmp_emit.exe` 跑固定 3 条 emit，`hash/seq/len/uptime` 与最终 48B anchor 全部 **IDENTICAL**（`a5e027db…`、`49e0827…`、`46f3885…`），顺带修掉旧实现 body 超内部缓冲的栈溢出 UB（新版显式返回 `-1`）。tomato 挂起，三条真实理由：走 mbedtls 后端、NVS 已有旧算法 seal 记录会断代、`offsetof(evt,hash)` 裸切片带 padding。
+  ② **Phase A6`impl/bus`**：只上升三件不带协议假设的纯函数（`aicu_bus_hex/unhex`、`aicu_bus_cmd_token/cmd_name` 精确全等、`aicu_bus_evt_to_json` 键序固定），**不含线路编码**——`specs/aicu_bus_protocol.h` 只定义语义，cane 走二进制帧、tomato 走 HTTP+JSON，编码无法共用。过程中发现 tomato `HttpEventsApi::_parseCmd` 的真实缺陷：`strstr(body,"ARM")` 排在 `DISARM` 之前，`"DISARM"` 含子串 `"ARM"`，**停用被解析成启用**；母版留了 REGRESSION 用例，tomato 源码未动（待拍板）。
+  ③ **Phase A7`impl/transport`**：只上升端口形状 `aicu_port_t{ctx,send,recv}` + `aicu_port_write_all`（非阻塞部分写循环，零推进判失败防死循环）+ 内存管道桩；泵与帧解析不上（`cane/fw/src/dock_link.h:17-29` 是 HMAC-SHA256 + 防重放 + S0–S4 的完整协议，属 cane 域）。`cane/sim/port_mem.c` 故意不切：绑 `CV_DOCK_MAX_FRAME` 域常量且无第二个字节流消费方，理由写入 `MANIFEST.txt` NOTE。
+  ④ **门禁**：四套件 126 断言 `ALL PASS`；`vendor_impl.ps1 -Command verify` → `VERIFY OK (2 repo(s), 14 file mapping(s))`；`MANIFEST.txt` `[files]` 15 条 / `[targets]` 14 条（cane 11 + tomato 3）。
+  ⑤ **Phase B/C/E/F**：D52–D68 共 17 份分流（sseed 7 / cane 1 / tomato 5 / bizflow 1 / knowledge 升格 3），`doc/README.md` 建 17 行迁移指针；C36–C51 共 16 份 `git mv` 归档 `doc/_archive-C类-2026-12/`；编入 9 篇教案并新建 `knowledge/I-项目专题/FW-公共实现/`，knowledge 实测 **225 篇 = 11 分区 204 + 根层对话归档 21**（较 12-14 的 213 增 12）；cane/tomato/bizflow 三仓 README 回灌。`B36` 状态行、§4 六行表、§7 全改结项。
+  ⑥ **padding 实测补记**：`aicu_evt_record_t` `sizeof=64`、`offsetof(hash)=25`，padding 落在 `@12–@15`。零初始化与赋值拷贝摘要一致（`…f724881`），而**取自栈垃圾的对象摘要随 `-O0`/`-O2` 变化**（`…6c1d41c9` vs `…fcc87ca`）——切片哈希的稳定性完全依赖调用方零初始化，这是 tomato 切 seal 前必须处理的那一刀。
+  ⑦ **未完成（诚实项）**：DUP01/DUP02 无原文不编造（B36 §7 已声明）；tomato `_parseCmd` 缺陷未修；sseed / tarski / cane-demo 三仓 README 按用户要求"先不动"。
+  ⑧ **推送**：主仓 `6dd7800..e96160c`(master)、cane `0b91cae..921941d`、tomato `528f68c..3481c41`、sseed `17e448d..7053901`、bizflow `bd4b2b9..7f315f6`(main)，全部 exit=0；先 fetch 后 push，五仓 behind=0。⚠️ 本仓 32 项他人未提交改动原样保留未碰（其中 `knowledge/README.md` 因 Phase F 计数口径必须回灌，改动仅限标题行与分区表，已单独说明）。
 
 - **2026-12-04**：**B01 WebGL 写实工作台原型（WorkBuddy/小玄子，未提交、未推送）**。承接同日游戏化方案的 V1 切片，新建 `knowledge/B-电子工程/prototype/webgl-schmitt-workbench.html`（约 26 KB，单文件、原生 WebGL、零外部资源）。内容：程序化几何（木工作台/示波器/面包板/触摸片/探针/噪声源/线缆）+ Phong 光照 + 可旋转缩放相机；示波器屏为运行时 2D Canvas 上传的动态纹理；θ/VT−/σ 三滑块与五个预设（F11 达标/脏环境/无滞回/阈值过高/吞双击）；点击「施加两次触摸」后 4× 慢放探针点地并逐帧画波形，结束按 B01 判据给出 chatter/漏检/侥幸/通过。校验：JS 语法通过、Node 桩环境执行无运行时引用错误、独立 Python 复算预设 spike 数 2/2/3/0/1。诚实边界：程序化几何 + Phong，非照片级 PBR，未上 glTF/HDRI。未碰 `knowledge/README.md`、`reader.html`、`K-游戏化/prototype/`；未提交、未推送。
 
