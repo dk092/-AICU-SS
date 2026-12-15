@@ -27,6 +27,12 @@
 crypto/sha256.h|de78a4ad709327609ec48ad576d9abeb9560470d4aef26933fe97d26f1b9c16d
 crypto/sha256.c|9dfbeb0fbcb9746a350787da238f58d4df4ffef0176f0070012ca59cfb4e7395
 ../specs/aicu_bus_protocol.h|6278e587fb28f3780c0ec7219a3b99f4904594cadb8c4b3359da00da896a0952
+../specs/aicu_export.h|58122f4ff2d31668df91f0a12dc2216ff34626f75db62fc7794e76ca80fd6f82
+../specs/aicu_hal.h|fa604ecb143c86164e6a555af795017a5ac165f43396eb21e39c31f2c7c66ac9
+../specs/aicu_neuron_interface.h|e24d60df53f8703122ee0c915d2afa83dd4dcbbfc66f840713c8ab4a4cde7142
+../specs/aicu_neuron_net.h|d2044a91462a2f6af1db76921de37e1f5bdd77a9528289b50f2befb191e7053b
+../specs/aicu_synapse_interface.h|d1f58eb25fd1a665b1874587c66a8479957b1dd9b8c7aca27f4bec0c9814ea00
+../specs/aicu_witness_record.h|f64b4ab683d64698423ef352ab8396303a2e3d782caa5253d2cb21be83c62570
 
 [targets]
 crypto/sha256.h|aicu-app-cane/fw|src/sha256.h
@@ -34,6 +40,12 @@ crypto/sha256.c|aicu-app-cane/fw|src/sha256.c
 crypto/sha256.h|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.h
 crypto/sha256.c|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.c
 ../specs/aicu_bus_protocol.h|aicu-app-tomato/fw|.vendor/specs/aicu_bus_protocol.h
+../specs/aicu_export.h|aicu-app-cane/fw|specs/aicu_export.h
+../specs/aicu_hal.h|aicu-app-cane/fw|specs/aicu_hal.h
+../specs/aicu_neuron_interface.h|aicu-app-cane/fw|specs/aicu_neuron_interface.h
+../specs/aicu_neuron_net.h|aicu-app-cane/fw|specs/aicu_neuron_net.h
+../specs/aicu_synapse_interface.h|aicu-app-cane/fw|specs/aicu_synapse_interface.h
+../specs/aicu_witness_record.h|aicu-app-cane/fw|specs/aicu_witness_record.h
 
 # NOTE (2026-12-15 inventory fact, corrected)
 #   BOTH apps do ship a SHA-256 implementation, and that is exactly why this module
