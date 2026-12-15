@@ -59,6 +59,41 @@ seal/aicu_seal.h|aicu-app-cane/fw|src/aicu_seal.h
 seal/aicu_seal.c|aicu-app-cane/fw|src/aicu_seal.c
 seal/storage_file.c|aicu-app-cane/fw|src/aicu_seal_file.c
 
+# --- aicu-app-watchdog/fw (2026-12-15 governance round) ---
+#   crypto: watchdog's wd_sha256.{h,c} became a THIN ADAPTER over the master sha256.
+#           Original self-contained implementation deleted; the adapter keeps the
+#           wd_* call sites (wd_chain / wd_dwregion / wd_handover) untouched.
+#           Byte equivalence proven BEFORE and AFTER the switch by
+#           fw/tests/test_seal_equivalent.c (golden file produced by the old kernel).
+#   specs : verbatim copies of the read-only standard headers (same discipline as cane).
+#   seal  : aicu_seal.{h,c} + aicu_seal_file.c are vendored for the chain-hash kernel and
+#           the file backend. wd_anchor keeps its OWN dual-slot + CRC commit-point layout
+#           and DOES NOT use aicu_seal_file_* as its storage: replacing it with the single-
+#           48B-slot backend would drop the power-loss guarantee locked by the 303-assertion
+#           tear matrix. wd_anchor additionally exposes an aicu_seal_backend_t adapter
+#           (wd_anchor_seal_backend) so master seal code can drive the dual-slot backend.
+#   bus   : aicu_bus_handler.{c,h} vendored for the new wd_bus_endpoint domain bridge
+#           (hex / exact cmd token / event->JSON). NOTE: watchdog's wd_vbus is NOT replaced
+#           by it - wd_vbus is the STORAGE-semantics virtual bus (the only write path into
+#           the witness chain), a different layer from the HTTP/JSON handler.
+#   transport: aicu_port.h (interface only). No aicu_port_mem.c target yet - watchdog's
+#           sim media is block-oriented (wd_media_t), not a byte-stream port.
+../specs/aicu_bus_protocol.h|aicu-app-watchdog/fw|specs/aicu_bus_protocol.h
+../specs/aicu_export.h|aicu-app-watchdog/fw|specs/aicu_export.h
+../specs/aicu_hal.h|aicu-app-watchdog/fw|specs/aicu_hal.h
+../specs/aicu_neuron_interface.h|aicu-app-watchdog/fw|specs/aicu_neuron_interface.h
+../specs/aicu_neuron_net.h|aicu-app-watchdog/fw|specs/aicu_neuron_net.h
+../specs/aicu_synapse_interface.h|aicu-app-watchdog/fw|specs/aicu_synapse_interface.h
+../specs/aicu_witness_record.h|aicu-app-watchdog/fw|specs/aicu_witness_record.h
+crypto/sha256.h|aicu-app-watchdog/fw|src/sha256.h
+crypto/sha256.c|aicu-app-watchdog/fw|src/sha256.c
+seal/aicu_seal.h|aicu-app-watchdog/fw|src/aicu_seal.h
+seal/aicu_seal.c|aicu-app-watchdog/fw|src/aicu_seal.c
+seal/storage_file.c|aicu-app-watchdog/fw|src/aicu_seal_file.c
+bus/aicu_bus_handler.h|aicu-app-watchdog/fw|src/aicu_bus_handler.h
+bus/aicu_bus_handler.c|aicu-app-watchdog/fw|src/aicu_bus_handler.c
+transport/aicu_port.h|aicu-app-watchdog/fw|src/aicu_port.h
+
 # NOTE (2026-12-16) transport/: shape only, NO targets yet
 #   Raised: aicu_port_t {ctx, send, recv}, aicu_port_write_all (partial-write loop over a
 #   non-blocking send, 0 progress => -1 so it cannot spin), aicu_port_mem_t (deterministic
