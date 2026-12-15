@@ -39,7 +39,11 @@ $suites = @(
     @{ name = 'test_seal'
        src  = 'test_seal.c'
        impl = @('seal\aicu_seal.c', 'seal\storage_file.c', 'crypto\sha256.c')
-       inc  = @('seal', 'crypto', $specs) }
+       inc  = @('seal', 'crypto', $specs) },
+    @{ name = 'test_bus_handler'
+       src  = 'test_bus_handler.c'
+       impl = @('bus\aicu_bus_handler.c')
+       inc  = @('bus', $specs) }
 )
 
 $failed = 0

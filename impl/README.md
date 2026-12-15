@@ -9,7 +9,7 @@
 |---|---|---|
 | `crypto/` | `sha256.c/h`（FIPS 180-4，自含，零外部依赖） | ✅ 已通过 `specs/kat/sha256-v1.txt`（12/12，含分块边界组） |
 | `seal/` | 链式哈希内核：大端序列化器 + `H(prev_hash ‖ body)` + 锚点/后端契约 + 续链与重算校验 + FILE 后端 | ✅ `tests/test_seal.c` 45/45，含与 cane `envelope.c` **逐字节等价**用例；尚未接消费方（见 §6） |
-| `bus/` | 纯函数 handler（协议报文 → 事件） | ⏳ 未开始 |
+| `bus/` | 纯函数工具：hex 编解码 + 指令 token 全等归一 + 事件→JSON；**不含任何线路编码** | ✅ `tests/test_bus_handler.c` 47/47；尚未接消费方（见 §7） |
 | `transport/` | 端口抽象 send/recv + 字节流泵 | ⏳ 未开始 |
 | `simulator/` | 协议级模拟器（`--offline` / `--inject` / `--clock`） | ⏳ 未开始 |
 
@@ -95,4 +95,26 @@
 **`impl/inc/aicu_seal_common.h` 没有单独建**：统一接口就在 `seal/aicu_seal.h` 一个头里（`aicu_seal_anchor_t` + `aicu_seal_backend_t` + 内核函数）。多一层转发头只会让 vendored 路径更难追。
 
 **编译入口两套并存**：`tests/build.ps1`（本机 Windows 无 make）与根 `Makefile`（Linux / CI，等价 flags）。两者跑的是同一批用例与同一组 `-I`。
+
+## 7. `bus/` 为什么不含线路编码
+
+`specs/aicu_bus_protocol.h` 与 `doc/bus-protocol.md` 约束的是**语义**——三张表、事件字段集合 `{event, source, intensity, device_ts, sealed, hash}`、`GET /api/aicu/events?since=`。**它们没有一行定义字节怎么排**。而两个消费方的编码是两种风险模型：
+
+| | tomato | cane |
+|---|---|---|
+| 编码 | HTTP + JSON（手解析 body） | 二进制帧 `'C''V'` + seq 2B + len 2B + payload + HMAC-SHA256 32B + CRC32，小端 |
+| 场景 | 家用局域网，无对手 | 载具安全边界，有 MAC 校验 / 防重放 / MAC 降级防护 / S0–S4 会话状态机 |
+
+把两者合成"统一协议"等于给 `specs/` 加编码定义（走修宪），且必然要么把 MAC/重放降级成可选开关，要么把 JSON 解析塞进载具固件。所以 `bus/` 只放三件与编码无关的东西：
+
+| 函数 | 替代的重复 | 说明 |
+|---|---|---|
+| `aicu_bus_hex` / `aicu_bus_unhex` | 两边都在手写 `for + snprintf("%02x")` | 32B 哈希 → 64 字符，可往返 |
+| `aicu_bus_cmd_token` / `aicu_bus_cmd_name` | tomato 里 5 条 `strstr` 分支 | **精确全等**匹配，只接受已切好的单 token |
+| `aicu_bus_evt_to_json` | tomato `_serializeEvent` | 键顺序由 `bus-protocol.md` 固定，与旧实现逐字节一致 |
+
+**为什么 token 必须精确全等**：tomato 旧 `_parseCmd` 里 `strstr(body,"ARM")` 排在 `strstr(body,"DISARM")` 之前，而 `"DISARM"` 含子串 `"ARM"`，于是 **DISARM 会被解析成 ARM——停用物理反射变成启用**。这是真实缺陷（未在 tomato 修复，tomato 当前挂起）。上升版要求调用方先切出 token 再全等比较，`tests/test_bus_handler.c` 为此专门留了回归用例。
+
+**不做什么**：帧格式、JSON 解析器、MAC、状态机、transport 泵的协议部分——这些永久留在 `aicu-app-cane/fw/src/dock_link.*` 与 `aicu-app-tomato/.../HttpEventsApi.*`。
+
 
