@@ -247,7 +247,16 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 .\scripts\vendor_impl.ps1 -Command verify  # 母版漂移 / 抄本落后 / 抄本被改，全部报红
 ```
 
-现有 `impl/crypto/sha256`（12/12 通过 KAT，`aicu-app-cane` 与 `aicu-app-tomato` 均在使用）。细节见 `impl/README.md`，流程见 `doc/B37-开发流程规约.md`。
+现有四个模块，按"两个以上 app 真实消费"作上升门槛，各自单测独立可跑：
+
+| 模块 | 上升了什么 | 刻意没上升什么 | 状态 |
+|---|---|---|---|
+| `impl/crypto/sha256` | SHA-256 母版 | — | 12/12 KAT；cane、tomato 均在使用 |
+| `impl/seal` | 链式哈希 + 锚点结构 + 后端契约 + 大端序列化器 | **记录 schema 与字节布局**（留在各 app，否则已落盘链失效） | 45/45；cane 已切换（逐字节等价对照过），tomato 挂起 |
+| `impl/bus` | hex 编解码、指令 token 精确全等归一、事件→JSON | **任何线路编码**（帧格式 / JSON 解析器 / MAC / 状态机） | 47/47；尚无消费方 |
+| `impl/transport` | 端口形状 `{ctx,send,recv}` + 写满助手 + 内存桩 | **泵与帧解析**（`cv_dock_pump_t` 属载具安全边界） | 22/22；尚无消费方 |
+
+共 126 条断言。三条边界判据写在 `impl/README.md` §6–§8，每条都注明"为什么不在公共层"以及"什么时候该搬回来"。细节见 `impl/README.md`，流程见 `doc/B37-开发流程规约.md`。
 
 ***
 
