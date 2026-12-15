@@ -41,6 +41,8 @@ AICU-SS 是一个从硬件出发定义未来智能形态的开源架构。我们
 | 上行（固件→HTML）| DISTURBANCE / STATE_CHANGE / HEARTBEAT / SENSOR_READING | event, source, intensity, device_ts, sealed, hash |
 | 对账接口 | GET /api/aicu/events?since=<device_ts> | events[], sealed_count |
 
+> **source 枚举渠道分区（2026-12-15 扩）**：`aicu_source_t` 按高位分区——0x01-0x0F 硬件基本 / 0x10-0x1F 硬件扩展 / 0x20-0x2F 通信渠道（WiFi API / BLE 代理 / 云端下发 / 校准）。同一物理量可来自不同渠道，app 不做 switch-case，判决层按渠道加权。详见 `knowledge/F-愿景与方法论/F27-渠道维度解耦.md`。
+
 **最小实现路径**：只要你的设备能实现这三张表，它就是 AICU-SS 兼容设备；你的 HTML 只要会发 `SET_MODE`、会解析 `DISTURBANCE`，它就能驱动任何兼容固件。
 
 ***
@@ -273,7 +275,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | **宪法**    | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓）                           | specs/ 四件套 + impl/ 公共实现层 + 见证内核记录层 + cert-suite | —                  |
 | **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚 📦 已归档（2026-12-14）      | 📦 暂停只读，保留介绍 |
 | **app**   | [aicu-app-cane](https://gitee.com/aicu-ss/aicu-app-cane)                   | 载具域 · 第二应用锚（`fw/` 固件仿真 · `sdk/` 支付 SDK · `docs/` 项目资料 · `doc/` 规约） | 🔶 推进中（SDK PC 雏形全绿 / 固件仿真闭环 / 场景库地图）|
-| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 45 断言全绿**（SHA-256 KAT v1 12/12）；HTML 179/179 |
+| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 47 断言全绿**；HTML 179/179；**多源融合决策定版**（source 枚举 0x20-0x2F 通信渠道）|
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
 | **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | ⚪ 未开始（骨架待补）        |

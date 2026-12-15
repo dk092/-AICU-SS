@@ -50,9 +50,47 @@ GET /api/aicu/events?since=<device_ts>
 |---|---|
 | 固件不实现业务逻辑 | 不允许在固件里写"25 分钟到了亮绿灯"这种业务判断。业务判断在 HTML 侧 |
 | 固件不依赖 HTML 在线 | 断网时固件必须能独立完成计时、反射、封印 |
-| 事件格式固定 | `{event, source, intensity, device_ts, sealed, hash}` 不变。新增传感器只扩 `source` 枚举 |
+| 事件格式固定 | `{event, source, intensity, device_ts, sealed, hash}` 不变。新增渠道只扩 `source` 枚举，渠道分区见下节 |
 | HTML 只读 `device_ts` | 不允许用 HTML 时间戳覆盖固件时间戳 |
 | 对账只追加不重算 | `reconcile.js` 只补时间线，不改分档公式 |
+| CMD_SET_THRESHOLD 只管硬件渠道 | 通信渠道（WiFi API / Cloud Push）的阈值加权在判决层内部完成，不走总线指令 |
+
+---
+
+## source 枚举扩展说明（渠道分区约定）
+
+> 📚 配套教案：`knowledge/F-愿景与方法论/F27-渠道维度解耦.md`
+
+### 渠道分区（高位区分类型，不冲突）
+
+| 区间 | 含义 | 现有枚举值 |
+|---|---|---|
+| `0x01–0x0F` | 硬件渠道·基本（GPIO 直读 / 板载外设） | `SRC_TOUCH`、`SRC_MIC`、`SRC_PIR`、`SRC_BUTTON` |
+| `0x10–0x1F` | 硬件渠道·扩展（BLE 传感器 / I²C / OneWire） | `SRC_GPIO_N`、`SRC_DHT`、`SRC_HRS`、`SRC_PLX` |
+| `0x20–0x2F` | 通信渠道（WiFi HTTP / BLE 代理 / 云端下发） | `SRC_WIFI_API`、`SRC_BLE_PROXY`、`SRC_CLOUD_PUSH`、`SRC_CALIBRATION` |
+
+### 同量纲异源：为什么 app 不区分、判决层要加权
+
+同一物理量（如 `float 24.5 °C`）可同时来自不同渠道：
+
+| 物理量 | 渠道 A（硬件） | 渠道 B（通信） |
+|---|---|---|
+| 温度 | `SRC_DHT`（DHT22 读室内 24.5°C） | `SRC_WIFI_API`（Open-Meteo 读室外 24.5°C） |
+| 心率 | `SRC_HRS`（BLE PLX 实测 42 BPM） | —（WiFi 不会给心率） |
+| 风速 | —（当前无硬件） | `SRC_WIFI_API`（Open-Meteo 读 3 m/s） |
+
+**三条纪律**：
+
+1. **app 不做 `source switch-case`** — HTML 侧只把 `source` 当数据头原样封印进见证链；判决层（`RCIntegrator` / `wd_physic`）不看 `source` 只看 `intensity` 值
+2. **加权层按渠道加置信度权重** — 硬件渠道权重通常 1.0，通信渠道权重通常 0.7（可配置）；两渠道值一致时权重翻倍（双重确认）
+3. **量纲语义匹配规则** — `SRC_WIFI_API` 来的温度 = 环境参照，不能直接替换 `SRC_PLX` 来的体温； watchdog 判决核里有专门的 `match_channel_to_metric()` 函数做这个匹配
+
+### 扩展规则
+
+- 加一个硬件传感器 = 加 `0x11-0x1F` 新值
+- 加一个通信渠道 = 加 `0x20-0x2F` 新值
+- 枚举值**不可复用**（废弃值永久保留，新渠道用新值）
+- 扩枚举**不改**事件结构体、不改三张表、不改对账接口 —— 完全兼容
 
 ---
 

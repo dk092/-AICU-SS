@@ -78,6 +78,17 @@
 
 唯一合法的扩展是 `source` 枚举：新增传感器 = 加一个 `source` 值 + 分级编号（如 `S-PIR-D-01`）。表结构、事件名、字段集合都不动。
 
+**正例（已落地，2026-12-15）**：
+| 想做的事 | 正确做法 | 为什么合法 |
+|---|---|---|
+| 加 WiFi API 气温作为新渠道 | 加 `SRC_WIFI_API = 0x20` 到 `source` 枚举 | 只扩枚举值，不改 struct；权重在判决层加（`RCIntegrator` 内部 0.7 加权），不走总线指令 |
+| 加手机 BLE 代理体温 | 加 `SRC_BLE_PROXY = 0x21` 到 `source` 枚举 | 同上；量纲语义匹配规则在 `wd_physic.c::match_channel_to_metric()`，属判决层逻辑 |
+| 加云端对账下发的校准事件 | 加 `SRC_CLOUD_PUSH = 0x22` 到 `source` 枚举 | 校准是低权重、非实时事件，不走 SET_THRESHOLD |
+| 加硬件 DHT22 | 加 `SRC_DHT = 0x11` 到 `source` 枚举 | 硬件渠道扩展 0x10-0x1F 区间，符合分区约定 |
+| 加硬件 MAX30102 心率 | 加 `SRC_HRS = 0x12` 到 `source` 枚举 | 同上 |
+
+> 📚 完整设计见 `knowledge/F-愿景与方法论/F27-渠道维度解耦.md`
+
 反例（都走过修宪或直接被拒）：
 
 | 想做的事 | 正确做法 |
