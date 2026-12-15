@@ -8,7 +8,7 @@
 | 目录 | 内容 | 状态 |
 |---|---|---|
 | `crypto/` | `sha256.c/h`（FIPS 180-4，自含，零外部依赖） | ✅ 已通过 `specs/kat/sha256-v1.txt`（12/12，含分块边界组） |
-| `seal/` | 链式哈希封印（RAM + NVS 双层）+ 存储后端 | ⏳ 未开始 |
+| `seal/` | 链式哈希内核：大端序列化器 + `H(prev_hash ‖ body)` + 锚点/后端契约 + 续链与重算校验 + FILE 后端 | ✅ `tests/test_seal.c` 45/45，含与 cane `envelope.c` **逐字节等价**用例；尚未接消费方（见 §6） |
 | `bus/` | 纯函数 handler（协议报文 → 事件） | ⏳ 未开始 |
 | `transport/` | 端口抽象 send/recv + 字节流泵 | ⏳ 未开始 |
 | `simulator/` | 协议级模拟器（`--offline` / `--inject` / `--clock`） | ⏳ 未开始 |
@@ -73,3 +73,26 @@
 - ❌ 在子仓里直接改抄本修 bug —— 改 `impl/` 母版，然后 `sync`；
 - ❌ 改了 `impl/` 却不更新 `MANIFEST.txt` —— `verify` 会拦，但别指望它替你改；
 - ❌ 把 `impl/` 变成 submodule 或让子仓 `#include` 它。
+
+## 6. `seal/` 为什么只上升"内核"，不上升"记录组装"
+
+封印层有三件事，只有前两件是公共的：
+
+| 层 | 内容 | 归属 | 理由 |
+|---|---|---|---|
+| 序列化 | 大端写字段（`u8/u16/u32/u64/i64/bytes/zeros`） | **母版** | 避免结构体 padding 差异，specs §3.4 明文要求按字段写 |
+| 链式内核 | `H(prev_hash ‖ body)`、锚点推进、续链/重算校验 | **母版** | 两 app 完全同构，且有跨仓 KAT 可守 |
+| 记录 schema | 固定头字段顺序、判决核状态段长度、payload 语义 | **各 app** | cane 是 54B 置零段 + 载具 payload；tomato 是 bus 事件结构 |
+
+**字节等价是硬约束**：`aicu_seal_chain_hash` 必须与 `aicu-app-cane/fw/src/envelope.c` 的 `compute_hash` 逐字节一致，否则已落盘 `anchor.bin`（48B）的链会被判污染，历史封印失效。`tests/test_seal.c` 里保留了 cane 那份 `compute_hash` 的照抄版作参考实现，用同一组输入两条路径各算一遍、`memcmp` 比对——这条用例挂了就说明"上升改变了链"。
+
+**为什么暂不挂 `[targets]`**：
+- cane 侧可无损切（布局不变，只改调用点：`cv_emit` → `aicu_seal_advance`）；
+- tomato 侧**不能无损切**：它现在按 `offsetof(aicu_evt_record_t, hash)` 把结构体裸切片丢进哈希，字节流含编译器 padding，换编译器/换平台就会变。切到内核等于换字节流，已封印的 NVS 历史会被判断链。
+
+所以 `seal/` 先用 `[files]` 摘要锁住母版，等消费方切换方案定下来再加 `[targets]`。
+
+**`impl/inc/aicu_seal_common.h` 没有单独建**：统一接口就在 `seal/aicu_seal.h` 一个头里（`aicu_seal_anchor_t` + `aicu_seal_backend_t` + 内核函数）。多一层转发头只会让 vendored 路径更难追。
+
+**编译入口两套并存**：`tests/build.ps1`（本机 Windows 无 make）与根 `Makefile`（Linux / CI，等价 flags）。两者跑的是同一批用例与同一组 `-I`。
+

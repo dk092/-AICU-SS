@@ -33,6 +33,18 @@ crypto/sha256.c|9dfbeb0fbcb9746a350787da238f58d4df4ffef0176f0070012ca59cfb4e7395
 ../specs/aicu_neuron_net.h|d2044a91462a2f6af1db76921de37e1f5bdd77a9528289b50f2befb191e7053b
 ../specs/aicu_synapse_interface.h|d1f58eb25fd1a665b1874587c66a8479957b1dd9b8c7aca27f4bec0c9814ea00
 ../specs/aicu_witness_record.h|f64b4ab683d64698423ef352ab8396303a2e3d782caa5253d2cb21be83c62570
+seal/aicu_seal.h|a6e6eee41f3c8953d4e07e588a0e712c36c3d94173feacd38010dd9e853ddcc6
+seal/aicu_seal.c|081b72aa724213e4957349c38ca08f46197b9c1fa3a85b11827194d60f5f5e49
+seal/storage_file.c|fd3808e4ede2d4246787da3cc4f30564635295282ed1b8858b7c17955af0bf03
+
+# NOTE (2026-12-16) seal/ is pinned but not yet targeted
+#   impl/seal/ carries the chained-hash kernel (writer + chain_hash + anchor +
+#   link/rehash guards + FILE backend). It has NO [targets] entry yet on purpose:
+#   promoting it into an app is a byte-stream-sensitive change (see the header of
+#   aicu_seal.h). cane can switch loss-free; tomato's current EventSeal hashes
+#   a raw struct slice (offsetof(hash)) whose padding makes its byte stream
+#   platform-dependent, so switching it would orphan already-sealed history.
+#   Add targets only after the consumer side is decided.
 
 [targets]
 crypto/sha256.h|aicu-app-cane/fw|src/sha256.h
