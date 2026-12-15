@@ -51,7 +51,7 @@ AICU-SS 固件的能力边界由硬件决定，按"快慢系统隔离方式"分�
 
 | 等级 | 硬件 | 快慢隔离方式 | 快系统能做什么 | 当前状态 |
 |---|---|---|---|---|
-| **Level 1** | ESP32-C6 单核 | **时间片 + 优先级** | RC 积分（1ms 定时）+ 阈值比较 + NVS 封印；WiFi/BLE 与快系统抢占同一核 | 🔶 **起步阶段**：`aicu-app-tomato-fw` v2.0.0 正在重构（剥离旧番茄钟业务逻辑） |
+| **Level 1** | ESP32-C6 单核 | **时间片 + 优先级** | RC 积分（1ms 定时）+ 阈值比较 + NVS 封印；WiFi/BLE 与快系统抢占同一核 | 🔶 **起步阶段**：`aicu-app-tomato/fw` v2.0.0 正在重构（剥离旧番茄钟业务逻辑） |
 | **Level 2** | ESP32-S3 双核 | **钉核隔离** | Core 1 独占快系统（不被 WiFi/FreeRTOS 调度），Core 0 独占慢系统；物理时间隔离 | ⚪ 待验证：v2.1.0 在 C6 固件稳定后平移至 S3，验证钉核纪律 |
 | **Level 3** | 全志（Linux） | **进程隔离 + 硬件定时器** | 快系统独立进程 + /dev/timer 锁存时间戳；DMA 异步传输；快系统调度抖动 < 100µs | ⚪ 未开始 |
 
@@ -100,7 +100,7 @@ AICU-SS 将具身智能的计算分为两个在物理上隔离的调度域（钉
 
 ### Level 1 → Level 2：C6 单核固件的验证案例
 
-以 **ESP32-C6 单核**为起点，`aicu-app-tomato-fw` v2.0.0 的工程约束：
+以 **ESP32-C6 单核**为起点，`aicu-app-tomato/fw` v2.0.0 的工程约束：
 
 | 调度域     | 运行位置             | 任务                           | 关键行为                                           |
 | :------ | :--------------- | :--------------------------- | :--------------------------------------------- |
@@ -217,7 +217,7 @@ AICU-SS 的演进以"可验证的原语"为起点，逐步向高风险场景扩�
 | 阶段       | 形态                                                     | 当前状态                                         |
 | :------- | :----------------------------------------------------- | :------------------------------------------- |
 | **原语验证** | 独立的 RC 膜电位电路（已归档的 `aicu-app-watchdog` 中心率 > 140 则报警的判决逻辑） | ✅ Tarski 参考实现已验证 LIF 神经元在设备层的可行性             |
-| **本地解耦 Level 1** | 单核 C6：时间片 + 优先级隔离，降级检测机制 | 🔶 `aicu-app-tomato-fw` v2.0.0 已完成；PC 模拟器 6 场景 + 45 断言全绿（含 SHA-256 KAT v1），待真机烧录验证 |
+| **本地解耦 Level 1** | 单核 C6：时间片 + 优先级隔离，降级检测机制 | 🔶 `aicu-app-tomato/fw` v2.0.0 已完成；PC 模拟器 6 场景 + 45 断言全绿（含 SHA-256 KAT v1），待真机烧录验证 |
 | **本地解耦 Level 2** | 双核 S3：钉核物理隔离，快系统调度抖动 < 10µs | ⚪ 待 C6 v2.0.0 稳定后平移 |
 | **场景扩展** | 同一套封印协议迁移至导盲/无人驾驶等高价值场景                                | 🔶 `aicu-app-cane-*` 载具域已完成仿真闭环，硬件待上电        |
 
@@ -247,7 +247,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 .\scripts\vendor_impl.ps1 -Command verify  # 母版漂移 / 抄本落后 / 抄本被改，全部报红
 ```
 
-现有 `impl/crypto/sha256`（12/12 通过 KAT，cane-fw 与 tomato-fw 均在使用）。细节见 `impl/README.md`，流程见 `doc/B37-开发流程规约.md`。
+现有 `impl/crypto/sha256`（12/12 通过 KAT，`aicu-app-cane` 与 `aicu-app-tomato` 均在使用）。细节见 `impl/README.md`，流程见 `doc/B37-开发流程规约.md`。
 
 ***
 
@@ -263,16 +263,18 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | :-------- | :------------------------------------------------------------------------- | :----------------------------------------- | :----------------- |
 | **宪法**    | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓）                           | specs/ 四件套 + impl/ 公共实现层 + 见证内核记录层 + cert-suite | —                  |
 | **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚 📦 已归档（2026-12-14）      | 📦 暂停只读，保留介绍 |
-| **app**   | [aicu-app-cane-sdk](https://gitee.com/aicu-ss/aicu-app-cane-sdk)           | 支付 SDK · 第二应用锚（设备端）                        | 🔶 推进中（PC 雏形全绿）    |
-| **app**   | [aicu-app-cane-docs](https://gitee.com/aicu-ss/aicu-app-cane-docs)         | 载具文档仓                                      | 🔶 推进中（场景库/地图）     |
-| **app**   | [aicu-app-cane-fw](https://gitee.com/aicu-ss/aicu-app-cane-fw)             | 载具域固件/仿真                                   | 🔶 推进中（仿真闭环）       |
-| **app**   | [aicu-app-tomato-fw](https://gitee.com/aicu-ss/aicu-app-tomato-fw)         | 番茄灯固件 + C6 通用固件（Level 1 起步）                  | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 45 断言全绿**（SHA-256 KAT v1 12/12，真机未烧录）|
-| **app**   | [aicu-app-tomato-html](https://gitee.com/aicu-ss/aicu-app-tomato-html)     | 番茄灯 HTML 调试台 + 协议级 mock（无硬件可开发）               | ✅ 已稳定（179/179 测试）     |
+| **app**   | [aicu-app-cane](https://gitee.com/aicu-ss/aicu-app-cane)                   | 载具域 · 第二应用锚（`fw/` 固件仿真 · `sdk/` 支付 SDK · `docs/` 项目资料 · `doc/` 规约） | 🔶 推进中（SDK PC 雏形全绿 / 固件仿真闭环 / 场景库地图）|
+| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 45 断言全绿**（SHA-256 KAT v1 12/12）；HTML 179/179 |
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
 | **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | ⚪ 未开始（骨架待补）        |
 | **ref**   | [aicu-ref-cane-demo](https://gitee.com/aicu-ss/aicu-ref-cane-demo)         | 导盲车场景流通原型 · 动线可视化游戏化演示            | ✅ 原型已迁入（2026-12-14，从 cane-vehicle-game 拆分） |
 | 机制        | [conversations](https://gitee.com/aicu-ss/conversations)                   | 对话知识归档                                     | —                  |
+
+> **仓结构铁律（2026-12-15 立）**：一个 app 一个仓，**app 目录本身就是 git 根**。
+> cane 与 tomato 原各拆 3 / 2 个独立仓，已合并为单一仓（重开初始提交，接受历史断代）。
+> 仓内可再分 `fw/ sdk/ doc/ docs/ html/` 子目录，但**仓与仓之间仍零代码依赖**
+> （禁 submodule / subtree / symlink / 跨仓 `#include`）。
 
 ### 面向行业的应用锚点
 
