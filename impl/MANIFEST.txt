@@ -37,14 +37,7 @@ seal/aicu_seal.h|a6e6eee41f3c8953d4e07e588a0e712c36c3d94173feacd38010dd9e853ddcc
 seal/aicu_seal.c|081b72aa724213e4957349c38ca08f46197b9c1fa3a85b11827194d60f5f5e49
 seal/storage_file.c|fd3808e4ede2d4246787da3cc4f30564635295282ed1b8858b7c17955af0bf03
 
-# NOTE (2026-12-16) seal/ is pinned but not yet targeted
-#   impl/seal/ carries the chained-hash kernel (writer + chain_hash + anchor +
-#   link/rehash guards + FILE backend). It has NO [targets] entry yet on purpose:
-#   promoting it into an app is a byte-stream-sensitive change (see the header of
-#   aicu_seal.h). cane can switch loss-free; tomato's current EventSeal hashes
-#   a raw struct slice (offsetof(hash)) whose padding makes its byte stream
-#   platform-dependent, so switching it would orphan already-sealed history.
-#   Add targets only after the consumer side is decided.
+
 
 [targets]
 crypto/sha256.h|aicu-app-cane/fw|src/sha256.h
@@ -58,6 +51,33 @@ crypto/sha256.c|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.c
 ../specs/aicu_neuron_net.h|aicu-app-cane/fw|specs/aicu_neuron_net.h
 ../specs/aicu_synapse_interface.h|aicu-app-cane/fw|specs/aicu_synapse_interface.h
 ../specs/aicu_witness_record.h|aicu-app-cane/fw|specs/aicu_witness_record.h
+seal/aicu_seal.h|aicu-app-cane/fw|src/aicu_seal.h
+seal/aicu_seal.c|aicu-app-cane/fw|src/aicu_seal.c
+seal/storage_file.c|aicu-app-cane/fw|src/aicu_seal_file.c
+
+# NOTE (2026-12-16) seal/ consumers: cane ON, tomato HELD
+#   cane (aicu-app-cane/fw) switched as of this entry: envelope.h typedefs cv_anchor_t /
+#   cv_anchor_backend_t onto the master types (field names identical -> 82 use sites
+#   unchanged), envelope.c assembles the body with the master writer and calls
+#   aicu_seal_chain_hash, and cv_anchor_file_open/close forward to
+#   aicu_seal_file_open/close. Record byte layout untouched, so anchor.bin (48 B) and
+#   every existing chain stay valid.
+#
+#   tomato is deliberately NOT targeted yet. Three independent reasons, not "missing
+#   toolchain" (that is installable):
+#     (a) crypto backend: tomato uses mbedtls (mbedtls_sha256_*). Switching to the
+#         self-contained master SHA-256 also changes its crypto backend wiring,
+#         including the USE_STUB_SHA256 / stub_sha256.h path on the sim side.
+#     (b) history: NVS may already hold seal records hashed by the OLD algorithm.
+#         Switching the kernel changes the byte stream, so that chain is judged broken
+#         (values cannot be re-derived) - a real breaking change, not a refactor.
+#     (c) compiler sensitivity: the current implementation hashes a raw struct slice up
+#         to offsetof(aicu_evt_record_t, hash), so the hash value depends on padding,
+#         i.e. on the compiler/ABI. Any switch must be followed by an on-device
+#         reconcile check.
+#   Prerequisite before touching tomato: an offline A/B script that proves the two
+#   SHA-256 implementations (mbedtls vs master self-contained) produce identical
+#   digests over the full KAT plus record-shaped inputs.
 
 # NOTE (2026-12-15 inventory fact, corrected)
 #   BOTH apps do ship a SHA-256 implementation, and that is exactly why this module
