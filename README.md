@@ -5,6 +5,7 @@
 > 2. 无硬件调试：`aicu-app-tomato/html`，`node web/serve.js`，选 mock 通道
 > 3. 有硬件烧录：`aicu-app-tomato/fw`，bin 文件 + 三张表
 > 4. 做新业务：写 `core/business-你的业务.js`，固件不改
+> 5. 写跨仓共用的固件实现：`impl/`（母版）→ `scripts/vendor_impl.ps1` 抄到子仓；流程见 `doc/B37-开发流程规约.md`
 
 ## 开篇：从"1+1=3"说起
 
@@ -236,6 +237,20 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 ***
 
+## 公共实现层 `impl/`
+
+`specs/` 放**标准**（`.h` 契约 + `kat/` 纯文本判据），`impl/` 放**实现**（`.c` + 最小可跑代码）。被两个以上 app 消费的固件代码上升到 `impl/`，子仓拿**复制件**，不拿引用——禁 symlink / submodule / 跨仓 `#include`（CONSTRAINTS §一.1）。
+
+```powershell
+.\tests\build.ps1                      # 母版单测（KAT 黄金向量）
+.\scripts\vendor_impl.ps1 -Command sync    # 改了 impl/ 之后抄到各子仓
+.\scripts\vendor_impl.ps1 -Command verify  # 母版漂移 / 抄本落后 / 抄本被改，全部报红
+```
+
+现有 `impl/crypto/sha256`（12/12 通过 KAT，cane-fw 与 tomato-fw 均在使用）。细节见 `impl/README.md`，流程见 `doc/B37-开发流程规约.md`。
+
+***
+
 ## 项目构成
 
 本组织包含以下核心仓库：
@@ -246,7 +261,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 | 系列        | 仓库                                                                         | 定位                                         | 进度                 |
 | :-------- | :------------------------------------------------------------------------- | :----------------------------------------- | :----------------- |
-| **宪法**    | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓）                           | specs/ 四件套 + 见证内核记录层 + cert-suite + ss-sim | —                  |
+| **宪法**    | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓）                           | specs/ 四件套 + impl/ 公共实现层 + 见证内核记录层 + cert-suite | —                  |
 | **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚 📦 已归档（2026-12-14）      | 📦 暂停只读，保留介绍 |
 | **app**   | [aicu-app-cane-sdk](https://gitee.com/aicu-ss/aicu-app-cane-sdk)           | 支付 SDK · 第二应用锚（设备端）                        | 🔶 推进中（PC 雏形全绿）    |
 | **app**   | [aicu-app-cane-docs](https://gitee.com/aicu-ss/aicu-app-cane-docs)         | 载具文档仓                                      | 🔶 推进中（场景库/地图）     |

@@ -1,0 +1,40 @@
+# impl/MANIFEST.txt — master copy manifest for the main-repo public implementation layer
+#
+# Purpose
+#   impl/ is the MASTER. Sub-repos hold verbatim COPIES (vendored), never a
+#   reference (no symlink / submodule / cross-repo #include — CONSTRAINTS §一.1).
+#   This file pins the master's fingerprints and names every copy location, so a
+#   missed sync turns into a red build instead of a silent stale copy.
+#
+# Maintenance
+#   Any edit to a file under impl/ REQUIRES updating its [files] digest here in the
+#   same commit, then running scripts/vendor_impl.ps1 -Command sync for every target.
+#   scripts/vendor_impl.ps1 -Command verify fails loudly when this is forgotten.
+#
+# Format
+#   [files]    <master path relative to impl/>|<sha256 of master file (lowercase hex)>
+#   [targets]  <master path>|<repo dir relative to container root>|<path inside that repo>
+#
+# Established: 2026-12-15 (Phase A of doc/B36)
+
+[files]
+crypto/sha256.h|de78a4ad709327609ec48ad576d9abeb9560470d4aef26933fe97d26f1b9c16d
+crypto/sha256.c|9dfbeb0fbcb9746a350787da238f58d4df4ffef0176f0070012ca59cfb4e7395
+
+[targets]
+crypto/sha256.h|aicu-app-cane/fw|src/sha256.h
+crypto/sha256.c|aicu-app-cane/fw|src/sha256.c
+crypto/sha256.h|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.h
+crypto/sha256.c|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.c
+
+# NOTE (2026-12-15 inventory fact, corrected)
+#   BOTH apps do ship a SHA-256 implementation, and that is exactly why this module
+#   was promoted:
+#     - aicu-app-cane/fw  : src/sha256.c        (plain C, sha256_init/update/final)
+#     - aicu-app-tomato/fw: sim/stub_sha256.h   (real implementation, but mbedtls-style
+#                           signature: mbedtls_sha256_init/update/finish; header-only
+#                           static functions, simulator-only, real device uses ESP32 mbedtls)
+#   Same algorithm, two interfaces -> the promotion target is ONE implementation plus a
+#   thin adapter at the consumer, not "delete a duplicate".
+#   tomato adapter lives in the repo itself (sim/stub_sha256.h is rewritten to delegate
+#   to the vendored sha256.h); it is deliberately NOT part of the master.

@@ -24,6 +24,8 @@
 
 **当前条目**：
 
+- [进行中] Doubao（B36 Phase A · impl 初始化与文档治理） · 2026-12-15 · 本仓：`impl/MANIFEST.txt`、`impl/README.md`、`impl/crypto/sha256.c`、`impl/crypto/sha256.h`、`tests/test_sha256.c`、`tests/build.ps1`、`scripts/vendor_impl.ps1`（以上新建）、`doc/B36`（改：定案 + 偏差更正）、`doc/B37-开发流程规约.md`（新建）、`README.md`（回灌 impl/ 段）、`TASKS.md`（本登记）；跨仓：`../aicu-app-cane/fw`（`src/sha256.c/h` 改为母版抄本、`.vendor/impl.lock` 新建）、`../aicu-app-tomato/fw`（`Firmware/now/v2.0.0/sim/sha256.c/h` 新建、`sim/stub_sha256.h` 改为 mbedtls 适配头、`sim/Makefile` 增 C 编译规则、`.vendor/impl.lock` 新建） · K1–K6 拍板后执行 Phase A：主仓 `impl/` 立母版（sha256 KAT 12/12，含分块边界组）+ `MANIFEST`/`vendor.lock`/`verify` 漂移门禁 + 两家子仓切换回归（cane `test_emit` ALL PASS、tomato `test_api` 45/45）；SOP 独立成 B37。⚠️ 未碰他人未提交改动（本仓 30+ 项、cane-fw 6 项原样保留）；K7（`aicu-app-cane/doc/` 不在任何 git 仓内）待拍板
+
 - [进行中] Doubao（garage-tycoon 对接 mvp） · 2026-12-02 · `knowledge/K-游戏化/prototype/`（`garage-tycoon.html`、`mvp-bridge.js`、`start-game.cmd`、`mvp对接方案.md`、`README.md`（新建）、`screenshots/`）、`TASKS.md`（本登记） · 按用户拍板落地三条：①钱包只承接外部收支（采购/广告/营业款结转）+ 右栏对账面板与结转按钮；②配件采购真扣款、余额不足拒单（不赊账不降级）；③广告曝光按「会话+广告位+30min 窗口」在 SQLite 唯一键去重、点击 60s 频控 + 会话封顶。另新增第二广告位（车间等候区，CPC）、客户报价决策玩法（广告曝光影响原厂件接受度）、2 个新故障 + 配件行会员卡升级。**跨仓**：只读 `bizflow-server/mvp`，为「结转入账」新增 1 个 `POST /api/v1/account/{id}/credit` 接口（该仓其余不动、未提交，已向用户报备；约束「bizflow-server 不再产生改动」与「结转必须真实入账」冲突时的取捨）。⚠️ 不碰 `specs/`、不碰 `knowledge/README.md` 与 `reader.html`（他人未提交改动）
 
 - [进行中] Trae（本会话） · 2026-11-19 · `README.md`、`doc/A02-组织开发计划与仓库关系.md`（另含容器根 `../README.md`、`../AICU-SS-meta/README.md`） · 全仓进度核查（fetch 后 10 仓）+ 子仓与宪法 v0.9 对齐差距台账，回灌组织级入口文档
@@ -34,7 +36,7 @@
 
 - [进行中] Doubao（知识库补录） · 2026-12-01 · `knowledge/B-电子工程/B04-多级PN分压减速梯.md`（新建）、`knowledge/I-项目专题/TR-aicu-ss-ref-tarski/TR-GEAR01-分压梯三级教程.md`（新建） · 把「多级 PN 分压减速梯 + 三级搭建教程」落成知识库文章（原理篇 + 教案篇），锚定 `third_party/Gilgamesh/neuron_comparison/spice_output_test/single_neuron_test.cir`
 
-- [进行中] Doubao（载具域知识补录 + 索引回灌） · 2026-12-01 · `knowledge/I-项目专题/CV-cane-docs/CV-FSM02-安全层的不可降级性与熔断.md`（新建）、`CV-HRI03-手部占用与站立任务的需求分层.md`（新建）、`CV-MECH02-形态可切不等于形态可行驶.md`（新建）、`knowledge/_2026-12-01-本对话知识归档-盲人跟随载具三线矩阵与安全红线.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（I 表 CV 行 + 总篇数）、`knowledge/I-项目专题/README.md`（CV 段表格 + 阅读路径）、`knowledge/reader.html`（`build_reader.py` 重建）；跨仓：`../aicu-app-cane-docs/doc/_reference/02-系统设计主文档-终版-2026-11-15.md`（§15 可切换清单补全 + 新增 §16 临替定位与安全红线） · 把盲人跟随载具的「安全层不可降级 / 手部占用需求分层 / 形态可切≠可行驶」落成三篇教案，并把对话终版的红线写回设计主文档
+- [进行中] Doubao（载具域知识补录 + 索引回灌） · 2026-12-01 · `knowledge/I-项目专题/CV-aicu-app-cane/docs/CV-FSM02-安全层的不可降级性与熔断.md`（新建）、`CV-HRI03-手部占用与站立任务的需求分层.md`（新建）、`CV-MECH02-形态可切不等于形态可行驶.md`（新建）、`knowledge/_2026-12-01-本对话知识归档-盲人跟随载具三线矩阵与安全红线.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（I 表 CV 行 + 总篇数）、`knowledge/I-项目专题/README.md`（CV 段表格 + 阅读路径）、`knowledge/reader.html`（`build_reader.py` 重建）；跨仓：`../aicu-app-cane/doc/_reference/02-系统设计主文档-终版-2026-11-15.md`（§15 可切换清单补全 + 新增 §16 临替定位与安全红线） · 把盲人跟随载具的「安全层不可降级 / 手部占用需求分层 / 形态可切≠可行驶」落成三篇教案，并把对话终版的红线写回设计主文档
 
 - [进行中] Doubao（交通流知识补录） · 2026-12-01 · `knowledge/D-控制理论与系统/D06-保护基线通道要付多少代价.md`（新建）、`D07-扰动积分与扰动离散度.md`（新建）、`D08-公交优先通道的可执行判据.md`（新建）、`knowledge/D-控制理论与系统/traffic_lane_model.py`（新建，可运行锚点）、`knowledge/_2026-12-01-本对话知识归档-高架车道分区与公交优先通道.md`（新建，`_` 前缀不入索引）、`knowledge/README.md`（D 段三行 + 一条使用说明，**只增量编辑、不提交该文件**：其内已有他人未提交的 B05/H08 回灌）、`knowledge/reader.html`（`build_reader.py` 重建） · 把「高架车道分区 / 扰动积分与离散度 / 公交优先通道的可执行判据」落成三篇教案 + 零依赖模型脚本
 
@@ -243,7 +245,7 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 - **2026-12-01**：**cane-vehicle 对话知识归档——四篇教案 + 归档记录**（WorkBuddy，提交 `0ab1927`）。
   ① 新增 `knowledge/A-数理基础/A05-比例的抽样误差与样本量.md`：定性饱和（9–17 次，中位数 12–13；意义饱和 16–24）与比例估计（`n=z²p(1−p)/ε²`：43/96/151/385）是两种样本量；有限总体校正算例（N=200 时 96→66）；Wilson 与 `k=0` 上界（n=20→16.1%，n=10→27.8%）。**不重推** `SD-CERT01`/`SD-DVFS03` 已有结论，只指路；新增的是「p 未知 + 绝对误差 ε」这条另一用途的公式族。
-  ② 新增 `knowledge/I-项目专题/CV-cane-docs/CV-HRI02-面向视障用户的无障碍问卷.md`：可访问性树映射、原生控件四类隐式语义、`aria-valuenow` 与 `aria-live` 分工、`:focus-within` 焦点环、数字键增强的作用域边界；核心论点「ARIA 用得越少越好」——`doc/22` 全文仅 5 个 `aria-` 属性。
+  ② 新增 `knowledge/I-项目专题/CV-aicu-app-cane/docs/CV-HRI02-面向视障用户的无障碍问卷.md`：可访问性树映射、原生控件四类隐式语义、`aria-valuenow` 与 `aria-live` 分工、`:focus-within` 焦点环、数字键增强的作用域边界；核心论点「ARIA 用得越少越好」——`doc/22` 全文仅 5 个 `aria-` 属性。
   ③ 新增 `knowledge/F-愿景与方法论/F09-手册先行与概念验证对话.md`：手册是承诺清单非交付物；四种验证方法分工；Wizard of Oz 被操纵的是「系统智能」被测的是「人的行为」（据此判定「人扮演车」为误用）；道具比喻必须主动讲失效点；四条地基 M2/M5/M10/M15 构成行程的最小完备集；门禁按「必须硬件才能回答」排序；弃用 A/B 命名的术语治理理由。
   ④ 新增 `knowledge/_2026-12-01-本对话知识归档.md`（`_` 开头不进索引）：产出物清单、知识点落库映射、三条未成篇的及原因、索引待回灌清单、事实核对说明。
   ⑤ 事实核对：文献数字全部联网复核（Hennink & Kaiser 2022 / Guest 2006 / Hennink 2017 / Malterud 2016 / Braun & Clarke 2021）；代码锚点逐条 grep 验证；**一处自我修正**——实为「焦点在选项上直接按数字键 1–9」，非「Alt+数字键」。算例全部代回验算（含修正 383→381）。
