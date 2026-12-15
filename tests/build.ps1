@@ -43,7 +43,11 @@ $suites = @(
     @{ name = 'test_bus_handler'
        src  = 'test_bus_handler.c'
        impl = @('bus\aicu_bus_handler.c')
-       inc  = @('bus', $specs) }
+       inc  = @('bus', $specs) },
+    @{ name = 'test_port'
+       src  = 'test_port.c'
+       impl = @('transport\aicu_port_mem.c')
+       inc  = @('transport') }
 )
 
 $failed = 0

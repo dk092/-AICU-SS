@@ -18,7 +18,7 @@ IMPL     := impl
 SPECS    := specs
 TESTS    := tests
 
-BINS     := $(TESTS)/test_sha256 $(TESTS)/test_seal $(TESTS)/test_bus_handler
+BINS     := $(TESTS)/test_sha256 $(TESTS)/test_seal $(TESTS)/test_bus_handler $(TESTS)/test_port
 
 .PHONY: all test clean
 all: $(BINS)
@@ -32,10 +32,14 @@ $(TESTS)/test_seal: $(TESTS)/test_seal.c $(IMPL)/seal/aicu_seal.c $(IMPL)/seal/s
 $(TESTS)/test_bus_handler: $(TESTS)/test_bus_handler.c $(IMPL)/bus/aicu_bus_handler.c
 	$(CC) $(CFLAGS) -I$(IMPL)/bus -I$(SPECS) $^ -o $@
 
+$(TESTS)/test_port: $(TESTS)/test_port.c $(IMPL)/transport/aicu_port_mem.c
+	$(CC) $(CFLAGS) -I$(IMPL)/transport $^ -o $@
+
 test: all
 	./$(TESTS)/test_sha256 $(SPECS)/kat/sha256-v1.txt
 	./$(TESTS)/test_seal
 	./$(TESTS)/test_bus_handler
+	./$(TESTS)/test_port
 
 clean:
 	rm -f $(BINS) $(TESTS)/*.exe $(TESTS)/*.o

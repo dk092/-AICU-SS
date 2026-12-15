@@ -10,7 +10,7 @@
 | `crypto/` | `sha256.c/h`（FIPS 180-4，自含，零外部依赖） | ✅ 已通过 `specs/kat/sha256-v1.txt`（12/12，含分块边界组） |
 | `seal/` | 链式哈希内核：大端序列化器 + `H(prev_hash ‖ body)` + 锚点/后端契约 + 续链与重算校验 + FILE 后端 | ✅ `tests/test_seal.c` 45/45，含与 cane `envelope.c` **逐字节等价**用例；尚未接消费方（见 §6） |
 | `bus/` | 纯函数工具：hex 编解码 + 指令 token 全等归一 + 事件→JSON；**不含任何线路编码** | ✅ `tests/test_bus_handler.c` 47/47；尚未接消费方（见 §7） |
-| `transport/` | 端口抽象 send/recv + 字节流泵 | ⏳ 未开始 |
+| `transport/` | 端口形状 `{ctx,send,recv}` + 写满助手 + 内存管道桩；**泵（含帧解析）不上升** | ✅ `tests/test_port.c` 22/22；尚无消费方（见 §8） |
 | `simulator/` | 协议级模拟器（`--offline` / `--inject` / `--clock`） | ⏳ 未开始 |
 
 ## 2. 铁律：子仓怎么用它（不破零代码依赖）
@@ -116,5 +116,13 @@
 **为什么 token 必须精确全等**：tomato 旧 `_parseCmd` 里 `strstr(body,"ARM")` 排在 `strstr(body,"DISARM")` 之前，而 `"DISARM"` 含子串 `"ARM"`，于是 **DISARM 会被解析成 ARM——停用物理反射变成启用**。这是真实缺陷（未在 tomato 修复，tomato 当前挂起）。上升版要求调用方先切出 token 再全等比较，`tests/test_bus_handler.c` 为此专门留了回归用例。
 
 **不做什么**：帧格式、JSON 解析器、MAC、状态机、transport 泵的协议部分——这些永久留在 `aicu-app-cane/fw/src/dock_link.*` 与 `aicu-app-tomato/.../HttpEventsApi.*`。
+
+## 8. `transport/` 只上升形状，不上升帧解析
+
+`aicu_port_t { ctx, send, recv }` 是"一串字节进、一串字节出"，USB-CDC / BLE / socket 各自实现一次，与协议无关。`aicu_port_write_all` 补的是真实链路的常态：非阻塞 `send` 会部分写，所以必须循环写满，并且**遇到返回 0 要按失败处理**，否则死循环。
+
+泵不能上升。cane 的 `cv_dock_pump_t` 绑着 `cv_dock_parser_t`——`'C''V'` magic + seq 2B + len 2B + payload + 可选 HMAC-SHA256 32B + CRC32 4B，配 S0–S4 会话状态机、防重放、MAC 降级防护。这是载具链路的安全边界，不是公共层。
+
+**cane 的 `sim/port_mem.c` 暂不切过来**：它的缓冲大小绑 `CV_DOCK_MAX_FRAME`（cane 域常量）；而且目前只有 cane 一个字节流消费方（tomato 走 HTTP+JSON，没有字节流层）。按 `impl/` 的上升门槛（两个以上 app 真实消费）它还不该被替换——切了没有收益，只多一层间接。第二个字节流消费方出现时再动。
 
 

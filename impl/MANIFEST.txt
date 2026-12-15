@@ -38,6 +38,8 @@ seal/aicu_seal.c|081b72aa724213e4957349c38ca08f46197b9c1fa3a85b11827194d60f5f5e4
 seal/storage_file.c|fd3808e4ede2d4246787da3cc4f30564635295282ed1b8858b7c17955af0bf03
 bus/aicu_bus_handler.h|17594208834e6045fd4592118359a36b29ab4f1240e0143f4580c7c32c995d3a
 bus/aicu_bus_handler.c|c9e84bb2222cddb85596f72678874cf5b8d131229fe0b5af419ed72ad25b6d11
+transport/aicu_port.h|7560d9ba5458f9ac193e3b82ccd8818d640d50ddce0d32cd256588530d1dbca1
+transport/aicu_port_mem.c|b574729b356a0832a0e0fceb2fc7e6bd39f0cdfbef1c5dc26454c8b95b7e97a4
 
 
 
@@ -56,6 +58,19 @@ crypto/sha256.c|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.c
 seal/aicu_seal.h|aicu-app-cane/fw|src/aicu_seal.h
 seal/aicu_seal.c|aicu-app-cane/fw|src/aicu_seal.c
 seal/storage_file.c|aicu-app-cane/fw|src/aicu_seal_file.c
+
+# NOTE (2026-12-16) transport/: shape only, NO targets yet
+#   Raised: aicu_port_t {ctx, send, recv}, aicu_port_write_all (partial-write loop over a
+#   non-blocking send, 0 progress => -1 so it cannot spin), aicu_port_mem_t (deterministic
+#   two-way memory pipe with chunking, closed and send_fail injection for sims/unit tests).
+#   NOT raised: anything with frame knowledge. cv_dock_pump_t binds cv_dock_parser_t
+#   ('C''V' + seq/len + HMAC-SHA256 + CRC32 + resync over the S0-S4 session FSM), which is
+#   the vehicle link's security boundary and stays in aicu-app-cane/fw/src/dock_port.*.
+#   Why cane's sim/port_mem.c is not switched: its buffer sizing is bound to
+#   CV_DOCK_MAX_FRAME (a cane-domain constant), and only cane is a byte-stream consumer so
+#   far (tomato speaks HTTP+JSON, no byte layer). Under the "two or more apps really
+#   consume it" raise threshold it should not be replaced yet. Revisit when a second
+#   byte-stream consumer appears.
 
 # NOTE (2026-12-16) seal/ consumers: cane ON, tomato HELD
 #   cane (aicu-app-cane/fw) switched as of this entry: envelope.h typedefs cv_anchor_t /
