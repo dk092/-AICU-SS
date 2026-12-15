@@ -113,7 +113,7 @@
 | `aicu_bus_cmd_token` / `aicu_bus_cmd_name` | tomato 里 5 条 `strstr` 分支 | **精确全等**匹配，只接受已切好的单 token |
 | `aicu_bus_evt_to_json` | tomato `_serializeEvent` | 键顺序由 `bus-protocol.md` 固定，与旧实现逐字节一致 |
 
-**为什么 token 必须精确全等**：tomato 旧 `_parseCmd` 里 `strstr(body,"ARM")` 排在 `strstr(body,"DISARM")` 之前，而 `"DISARM"` 含子串 `"ARM"`，于是 **DISARM 会被解析成 ARM——停用物理反射变成启用**。这是真实缺陷（未在 tomato 修复，tomato 当前挂起）。上升版要求调用方先切出 token 再全等比较，`tests/test_bus_handler.c` 为此专门留了回归用例。
+**为什么 token 必须精确全等**：tomato 旧 `_parseCmd` 里 `strstr(body,"ARM")` 排在 `strstr(body,"DISARM")` 之前，而 `"DISARM"` 含子串 `"ARM"`，于是 **DISARM 会被解析成 ARM——停用物理反射变成启用**。这是真实缺陷，2026-12-15 已在 tomato 侧修：改为 `_hasToken()` 做 token 边界检查（命中处前后不得紧邻 `[A-Za-z0-9_]`），数字形式 `"cmd":N` 优先解析，`DISARM` 走自己的分支；`sim/tests/test_api.cpp` 加了字符串形式回归用例（`{"cmd":"DISARM"}` → armed 必须为 false），修复前 FAIL、修复后 PASS，45→47 PASS。上升版 `aicu_bus_cmd_token` 仍是更彻底的形态：调用方先切出 token 再全等比较，`tests/test_bus_handler.c` 保留了同名回归用例。
 
 **不做什么**：帧格式、JSON 解析器、MAC、状态机、transport 泵的协议部分——这些永久留在 `aicu-app-cane/fw/src/dock_link.*` 与 `aicu-app-tomato/.../HttpEventsApi.*`。
 

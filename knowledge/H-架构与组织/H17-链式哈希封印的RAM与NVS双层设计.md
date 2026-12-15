@@ -109,6 +109,42 @@ tomato 原实现把结构体从起点到 `offsetof(aicu_evt_record_t, hash)` 的
 
 这正好解释了为什么 tomato 切 `impl/seal` 不是"换个哈希函数"那么简单：一旦改成显式字段序列化，字节布局变了，**NVS 里已落盘的旧记录连同其哈希一起断代**。要切就必须接受这条断代，或者先写一个能读旧格式的迁移层。
 
+### 5.2 修法：把人为约定变成类型保证（已落地）
+
+tomato 侧 2026-12-15 已经加固，思路是"不改字节布局，只消灭不确定性"——因为改布局就等于断代，那是另一个决定。
+
+`EventSeal::_computeHash` 里先备份一份再逐字段赋值：
+
+```cpp
+aicu_evt_record_t norm;
+memset(&norm, 0, sizeof norm);
+norm.event     = evt.event;
+norm.source    = evt.source;
+norm.intensity = evt.intensity;
+norm.device_ts = evt.device_ts;
+norm.sealed    = evt.sealed;
+// 切片只到 offsetof(hash)，hash 字段保持全零即可
+```
+
+这里有一个反直觉的点：**不能整体 `memcpy(&norm, &evt, sizeof norm)`**。那等于把脏 padding 原样搬过来，白做。必须是 `memset` 之后逐字段赋值。
+
+配合两行静态守卫，把"布局变更"从事后对账失败变成编译期报错：
+
+```cpp
+static_assert(sizeof(aicu_evt_record_t) == 64, "尺寸变了：同步字段清单并评估断代");
+static_assert(offsetof(aicu_evt_record_t, hash) == 25, "offsetof(hash) 变了：必须显式迁移");
+```
+
+效果验证不是"跑测试全绿"就算——那正是这类缺陷会骗过的东西。做法是 A/B：`git show HEAD:...EventSeal.cpp` 取出改动前版本，与改动后各自编译一个只喂 3 条固定事件的 harness，比 `reconcile` 出来的 hash。结果 **IDENTICAL**：
+
+| 事件 | 改动前 = 改动后 |
+|---|---|
+| evt0 | `3fa8a3a6…8e5ebf78` |
+| evt1 | `11f1c43e…18696036` |
+| evt2 | `50805633…409908f7` |
+
+`test_api` 同步从 45 → 47 PASS。这就是"零副作用改动"该有的取证方式：**摘要逐字节相同**，而不是"测试过了"。
+
 ## 6. 与掉电的关系
 
 | 设计 | 掉电代价 | 适用 |
