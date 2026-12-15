@@ -31,6 +31,11 @@ if (-not (Test-Path -LiteralPath $manifestPath)) { Write-Host "MANIFEST not foun
 
 function Get-Sha([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLower() }
 function To-Native([string]$rel) { $rel.Replace('/', '\') }
+# Master paths are relative to impl/ . A leading ../ escapes to the repo root,
+# which is how read-only standard headers (specs/) join the same lock scheme.
+function Resolve-Master([string]$rel) {
+    return [System.IO.Path]::GetFullPath((Join-Path $implRepo ('impl\' + (To-Native $rel))))
+}
 
 # ---- parse manifest -------------------------------------------------------
 $masterDigest = @{}
@@ -55,7 +60,7 @@ if ($targets.Count -eq 0) { Write-Host 'MANIFEST has no [targets]'; exit 2 }
 # ---- step 1: master must match its own manifest ---------------------------
 $errors = @()
 foreach ($k in $masterDigest.Keys) {
-    $p = Join-Path $implRepo ('impl\' + (To-Native $k))
+    $p = Resolve-Master $k
     if (-not (Test-Path -LiteralPath $p)) { $errors += "MASTER MISSING : $k"; continue }
     $h = Get-Sha $p
     if ($h -ne $masterDigest[$k]) {
@@ -86,7 +91,7 @@ if ($Command -eq 'sync') {
             "# synced: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
         )
         foreach ($t in $g.Group) {
-            $src = Join-Path $implRepo ('impl\' + (To-Native $t.Master))
+            $src = Resolve-Master $t.Master
             $dst = Join-Path $repoDir (To-Native $t.RepoPath)
             $dstDir = Split-Path -Parent $dst
             if (-not (Test-Path -LiteralPath $dstDir)) { New-Item -ItemType Directory -Path $dstDir | Out-Null }

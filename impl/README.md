@@ -35,6 +35,8 @@
 
 `verify` 的四种报错：`MASTER DRIFT`（改了 impl/ 没更新 MANIFEST）、`STALE COPY`（母版更新了没同步）、`COPY TAMPERED`（有人在子仓里直接改了抄本）、`NO LOCK`（从没同步过）。
 
+**标准头也在同一套锁里**：`MANIFEST.txt` 的母版路径允许用 `../specs/xxx.h` 跳出 `impl/`，把只读标准头（如 `aicu_bus_protocol.h`）的抄本一起纳管。这样"子仓编译用的是哪一版协议"是可验证的，且 CI 不必 clone 主仓。`specs/` 本身保持只读，不会因为 vendoring 而被改动。
+
 ## 3. 日常操作
 
 ```powershell

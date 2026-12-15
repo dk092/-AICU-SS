@@ -15,17 +15,25 @@
 #   [files]    <master path relative to impl/>|<sha256 of master file (lowercase hex)>
 #   [targets]  <master path>|<repo dir relative to container root>|<path inside that repo>
 #
+#   A master path may start with ../ to escape impl/ into the repo root. That is how
+#   read-only standard headers (specs/) join the same lock scheme: specs/ is the master,
+#   apps hold verbatim copies, and a stale copy fails verify instead of silently
+#   building against an old contract. specs/ itself stays read-only - never edit it as
+#   a side effect of vendoring.
+#
 # Established: 2026-12-15 (Phase A of doc/B36)
 
 [files]
 crypto/sha256.h|de78a4ad709327609ec48ad576d9abeb9560470d4aef26933fe97d26f1b9c16d
 crypto/sha256.c|9dfbeb0fbcb9746a350787da238f58d4df4ffef0176f0070012ca59cfb4e7395
+../specs/aicu_bus_protocol.h|6278e587fb28f3780c0ec7219a3b99f4904594cadb8c4b3359da00da896a0952
 
 [targets]
 crypto/sha256.h|aicu-app-cane/fw|src/sha256.h
 crypto/sha256.c|aicu-app-cane/fw|src/sha256.c
 crypto/sha256.h|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.h
 crypto/sha256.c|aicu-app-tomato/fw|Firmware/now/v2.0.0/sim/sha256.c
+../specs/aicu_bus_protocol.h|aicu-app-tomato/fw|.vendor/specs/aicu_bus_protocol.h
 
 # NOTE (2026-12-15 inventory fact, corrected)
 #   BOTH apps do ship a SHA-256 implementation, and that is exactly why this module
