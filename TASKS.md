@@ -214,6 +214,15 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-16（P1 缺陷 3：vendor_impl CRLF 假报修复 + lint_docs 扩展 / knowledge 台账自检，doubao-subagent-aicu-ss，本地 2 commits，未推送）**。
+  ① **`scripts/vendor_impl.ps1`**：`Get-Sha` 改为哈希前 CRLF→LF 归一化（UTF-8 文本 → 去 CR → UTF8 字节 SHA-256 → 小写 hex），纯换行差异不再误报 MASTER DRIFT，真实内容改动仍报红；脚本保持纯 ASCII、无 BOM，兼容 PS 5.1 / 7。
+  ② **`impl/MANIFEST.txt`**：[files] 摘要口径统一为 LF 归一化（与 `Get-Sha` 同口径，头部注释写明）。9 条 impl/ 文件摘要本就是 LF 口径未动；6 条 specs 头（export/hal/neuron_interface/neuron_net/synapse_interface/witness_record）由旧 CRLF 磁盘快照口径（raw 字节）重记为 LF 口径，内容本身无漂移；`aicu_bus_protocol.h` 追记 93ae601（source/channel 枚举拆分）漏更——旧摘要 `6278e587…` 对应改前 blob，现记当前母版 blob LF 摘要 `637f54e8…`。
+  ③ **验证（本机 autocrlf=true）**：修前 verify 在母版检查 abort，报 10 条 MASTER DRIFT；修后母版 16 条全过（MASTER DRIFT = 0）。子仓侧仍报 14 条 STALE COPY：其中 12 条为 cane/watchdog 的 6 个 specs 头——子仓 `.vendor/impl.lock` 缓存的是旧 raw 口径摘要，待主控收工后统一 `vendor_impl.ps1 -Command sync` 重写 lock 即清；另 2 条（tomato `.vendor/specs/aicu_bus_protocol.h`、watchdog `specs/aicu_bus_protocol.h`）是真实陈旧抄本，仍为 93ae601 前的旧变体，待 sync 复制新母版。反向自证：临时副本改 1 字节 → 摘要变（真漂移不被吞）；LF↔CRLF 互换 → 归一化后摘要不变（换行假报已消）。
+  ④ **`scripts/lint_docs.py`**：REPOS 扩入 `aicu-infra/bizflow`、`aicu-infra/sseed`、`aicu-ref/cane-demo`；新增 `--all` 自动发现容器内带 README.md / doc/README.md 的仓（跳过 `.git`/`node_modules`/`AICU-SS-meta`/`conversations` 等）；`archive` 纳入历史快照目录标记；新增 knowledge 台账自检（KNOWLEDGE_COUNT / KNOWLEDGE_GAP / KNOWLEDGE_MISFILE，H 系列信息项不计失败）。
+  ⑤ **knowledge 自检口径**：总篇数 = `knowledge/` 递归全部 .md（含分区 README 索引、`_` 前缀归档、根层 README 与扩写规范）；分区篇数 = 该分区递归全部 .md（含子索引 README）；编号系列 = `A-K` + 数字 + `-` 开头。实测总篇数 253 = 台账 253；11 分区 231 + 根层 22。台账 B 行原记 12、实测 13（矩阵处本就写 13），已更正为 13。H 系列：编号在册 35 篇、最大 H35、无断号；H 目录 36 个文件，差额为编号错位的 `B10-精度裁剪与三级查询链.md`。另有两篇跨区放置（`H-架构与组织/B10…`、`K-游戏化/A14…`）系按教学区 deliberate 放置，前缀与目录不一致，列 MISFILE 供人工复核。
+  ⑥ **lint 存量（未改他仓文档）**：`--all` 8 仓合计 153 项待研判——cane REF_MISSING 33；tomato MODEL_CONFLICT 1 / NUMBER_HINT 2；watchdog NUMBER_HINT 3 / REF_MISSING 30；bizflow LINK_BROKEN 9 / NUMBER_HINT 1 / REF_MISSING 9；sseed LINK_BROKEN 4 / REF_MISSING 9；cane-demo 无问题；tarski REF_MISSING 6（多为跨仓指向主仓 specs/doc 的指针）；aicu-ss MISFILE 2 / NUMBER_HINT 4 / REF_MISSING 40（均为本仓历史文档存量，未在本轮修）。
+  ⑦ **未做 / 遗留**：未跑 sync，未写 cane/tomato/watchdog 仓内任何文件；子仓 lock 与 bus_protocol 陈旧抄本由主控统一处理；aicu-ss 自身存量 REF_MISSING/NUMBER_HINT 未清；`specs/` 未碰。
+
 - **2026-12-16（续）**：**新增 H29 从异常清单反推系统边界（Doubao，主仓本轮 1 commit，未推送）**。
   ① 教案 `knowledge/H-架构与组织/H29-从异常清单反推系统边界-为什么前提校验必须前移.md`（218 行）：六断点（① 拿不到卡 ② 资格未生效 ③ 进场被拒 ④ 进得去出不来 ⑤ 出来账错了 ⑥ 不走闸机）；前提失效 + 后置暴露；可预判性作为责任分界（静态/时间/计数/状态 四类可算，现场型不可算）；设备在替政策执法（"机器不好用"常是"政策没有可读界面"）；错误的传染性（一次未闭合行程在后续每次尝试各计一笔）。三个算例：限次耗尽不等式（70 次/月第 19 天用 62 → 可支撑 2.45 天 < 剩余 11 天）、时段边界误差区间跨边界必报 UNCERTAIN、1 次缺失 → 3 次被拒即触限制阈值。
   ② 索引回灌 `knowledge/README.md`：篇数 247 = 分区 225 + 根层 22，H 区 30 篇；`reader.html` 已重建（gitignore 内）。
