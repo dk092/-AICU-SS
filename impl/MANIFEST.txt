@@ -15,6 +15,17 @@
 #   [files]    <master path relative to impl/>|<sha256 of master file (lowercase hex)>
 #   [targets]  <master path>|<repo dir relative to container root>|<path inside that repo>
 #
+# Digest basis (2026-12-16): sha256 is computed over the UTF-8 text after a
+# CRLF -> LF normalization, matching vendor_impl.ps1 Get-Sha. Line-ending-only
+# differences do not count as drift; an actual content change still fails verify.
+# Earlier entries for ../specs/*.h were recorded from a CRLF working-tree snapshot
+# (raw byte basis) and have been re-based to this LF basis; content itself did not
+# change. aicu_bus_protocol.h was also re-recorded to the current master blob:
+# commit 93ae601 (source/channel enum split) evolved the header after the entry
+# was pinned, and the old digest 6278e587... corresponded to the pre-93ae601 blob.
+# Vendored copies in tomato/watchdog are still that older variant and are flagged
+# by verify as stale until the central sync re-copies them.
+#
 #   A master path may start with ../ to escape impl/ into the repo root. That is how
 #   read-only standard headers (specs/) join the same lock scheme: specs/ is the master,
 #   apps hold verbatim copies, and a stale copy fails verify instead of silently
@@ -26,13 +37,13 @@
 [files]
 crypto/sha256.h|de78a4ad709327609ec48ad576d9abeb9560470d4aef26933fe97d26f1b9c16d
 crypto/sha256.c|9dfbeb0fbcb9746a350787da238f58d4df4ffef0176f0070012ca59cfb4e7395
-../specs/aicu_bus_protocol.h|6278e587fb28f3780c0ec7219a3b99f4904594cadb8c4b3359da00da896a0952
-../specs/aicu_export.h|58122f4ff2d31668df91f0a12dc2216ff34626f75db62fc7794e76ca80fd6f82
-../specs/aicu_hal.h|fa604ecb143c86164e6a555af795017a5ac165f43396eb21e39c31f2c7c66ac9
-../specs/aicu_neuron_interface.h|e24d60df53f8703122ee0c915d2afa83dd4dcbbfc66f840713c8ab4a4cde7142
-../specs/aicu_neuron_net.h|d2044a91462a2f6af1db76921de37e1f5bdd77a9528289b50f2befb191e7053b
-../specs/aicu_synapse_interface.h|d1f58eb25fd1a665b1874587c66a8479957b1dd9b8c7aca27f4bec0c9814ea00
-../specs/aicu_witness_record.h|f64b4ab683d64698423ef352ab8396303a2e3d782caa5253d2cb21be83c62570
+../specs/aicu_bus_protocol.h|637f54e81df0b956e7ae6e3192aa765d44f6290b56768bc86fe5f39cae171433
+../specs/aicu_export.h|d215d2a4d1a8c61e3594915214074a051ef25bcd018638ccbe3bda85daccb66a
+../specs/aicu_hal.h|1174b810c87c7b5997c58f002f7082f097d16fe462dbfe93e97f49b67a928422
+../specs/aicu_neuron_interface.h|1c99a504e5061b4e0c9be508bf7eee3e7ecd8f9921773d6ba0f707ed46ebf802
+../specs/aicu_neuron_net.h|ddeb662f26fc850c5817bc081ebc0b7d006d2a28f2462857a2b86e0093322108
+../specs/aicu_synapse_interface.h|112be1f35ea6f319aa0eaf6dd45d7cb4065e78b7a56a59c6df7181d9db88a562
+../specs/aicu_witness_record.h|cb1c7836411b2b4a08a32f9d9579b4a956db800fa479819e767872f3a3a1985e
 seal/aicu_seal.h|a6e6eee41f3c8953d4e07e588a0e712c36c3d94173feacd38010dd9e853ddcc6
 seal/aicu_seal.c|081b72aa724213e4957349c38ca08f46197b9c1fa3a85b11827194d60f5f5e49
 seal/storage_file.c|fd3808e4ede2d4246787da3cc4f30564635295282ed1b8858b7c17955af0bf03

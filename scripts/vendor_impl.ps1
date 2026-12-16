@@ -5,6 +5,11 @@
 # .vendor/impl.lock recording which master digest it was copied from.
 # No symlink / git submodule / cross-repo #include (CONSTRAINTS 1.1).
 #
+# Digest basis: Get-Sha hashes the UTF-8 text after normalizing CRLF -> LF.
+# On Windows core.autocrlf=true the working tree holds CRLF while the git
+# blob / manifest digest are LF; a raw byte hash would false-report drift.
+# Real byte-level drift (a changed line, not just line endings) still fails.
+#
 # Usage:
 #   .\scripts\vendor_impl.ps1 -Command verify
 #   .\scripts\vendor_impl.ps1 -Command verify -OnlyRepos aicu-app-cane/fw
@@ -29,7 +34,21 @@ if (-not $ContainerRoot) { $ContainerRoot = Split-Path -Parent $implRepo }   # .
 $manifestPath = Join-Path $implRepo 'impl\MANIFEST.txt'
 if (-not (Test-Path -LiteralPath $manifestPath)) { Write-Host "MANIFEST not found: $manifestPath"; exit 2 }
 
-function Get-Sha([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLower() }
+function Get-Sha([string]$path) {
+    # Read as UTF-8 text, normalize CRLF to LF, hash the UTF-8 bytes of the
+    # LF-normalized text, lowercase hex. Line-ending-only differences must
+    # NOT count as drift; an actual content change still changes the digest.
+    $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+    $text = $text -replace "`r`n", "`n"
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($text)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = $sha.ComputeHash($bytes)
+    } finally {
+        $sha.Dispose()
+    }
+    return ([System.BitConverter]::ToString($digest) -replace '-', '').ToLower()
+}
 function To-Native([string]$rel) { $rel.Replace('/', '\') }
 # Master paths are relative to impl/ . A leading ../ escapes to the repo root,
 # which is how read-only standard headers (specs/) join the same lock scheme.
