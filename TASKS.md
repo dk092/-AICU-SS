@@ -214,6 +214,18 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-17（msys2 实跑 C 套件 + KAT；lint 存量 REF_MISSING 研判，doubao-subagent-aicu-ss，本地 commit，未推送）**。
+  ① **两入口实跑全绿**（gcc 16.2.0 / make 4.4.1 / cmake 4.5.1，PATH 临时加 `C:\msys64\ucrt64\bin;C:\msys64\usr\bin`）：
+     - `pwsh tests/build.ps1`：test_sha256 **12/12** KAT v1（含 55/56/63/64/65/119/120 分块边界 + 1000B）、test_seal **45 PASS / 0 FAIL**、test_bus_handler **47 PASS / 0 FAIL**、test_port **22 PASS / 0 FAIL**，合计 126 断言，`ALL PASS`。
+     - `make test`：同口径复跑，KAT 12/12、seal 45、bus 47、port 22，全部退出码 0。无编译/运行失败，未改任何 C 源码。
+  ② **lint 存量处置**：REF_MISSING 40 → 36。实修 4 处本地现存 typo：`doc/B36…` 两处 `` `doc/README` ``→`` `doc/README.md` ``（索引文件缺后缀）；`doc/B28` 两条 C40/C41 归档文档引用补 `_archive-C类-2026-12/` 前缀（与同节 C37/C50/C36 已归一的行同口径）。
+  ③ **未改清单（按 `doc/00-检查记录.md` 判例）**：
+     - 历史快照（A* 修宪案 / B11 ADR / 实验记录）引旧 specs 头（`aicu_bal.h`、`aicu_features.h`）与旧 ss-sim 测试（`test_v05/network/neuron/synapse/noise/mismatch/dual.c`、`run_tests.c`）——不改路径，归档 README 兜底。
+     - 跨仓指向：D52/D53 在 `aicu-infra/sseed/tools/ss-sim/doc/`、`scenarios/data` 在 cane、`fw/doc/` 与 `🟠-decision/` 三档在各 app 仓——lint 只在本仓解析，留待跨仓校验。
+     - 规划未落地：`impl/simulator/`；模块名/成对记号（`impl/crypto/sha256`、`sha256.c/h`）；`doc/D68-…` 在 bizflow 未找到，存疑待核。
+     - NUMBER_HINT 4 项（不同范围/对象/时点）与 MISFILE 2 项（deliberate 跨区放置）按判例只研判不改。
+  ④ **纪律**：构建产物（*.exe/*.o）已 `make clean` 清理，`git status` 只含本轮改动文档；未碰 `specs/`、未写他仓文件；未 push。
+
 - **2026-12-16（P1 缺陷 3：vendor_impl CRLF 假报修复 + lint_docs 扩展 / knowledge 台账自检，doubao-subagent-aicu-ss，本地 2 commits，未推送）**。
   ① **`scripts/vendor_impl.ps1`**：`Get-Sha` 改为哈希前 CRLF→LF 归一化（UTF-8 文本 → 去 CR → UTF8 字节 SHA-256 → 小写 hex），纯换行差异不再误报 MASTER DRIFT，真实内容改动仍报红；脚本保持纯 ASCII、无 BOM，兼容 PS 5.1 / 7。
   ② **`impl/MANIFEST.txt`**：[files] 摘要口径统一为 LF 归一化（与 `Get-Sha` 同口径，头部注释写明）。9 条 impl/ 文件摘要本就是 LF 口径未动；6 条 specs 头（export/hal/neuron_interface/neuron_net/synapse_interface/witness_record）由旧 CRLF 磁盘快照口径（raw 字节）重记为 LF 口径，内容本身无漂移；`aicu_bus_protocol.h` 追记 93ae601（source/channel 枚举拆分）漏更——旧摘要 `6278e587…` 对应改前 blob，现记当前母版 blob LF 摘要 `637f54e8…`。
