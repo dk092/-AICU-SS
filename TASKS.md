@@ -213,6 +213,13 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-16**：**双灯接续与双开双控知识化（Doubao，主仓本轮 1 commit，未推送）**。
+  ① 新增教案两篇：`knowledge/H-架构与组织/H26-一份状态多个呈现-为什么接续不该靠迁移.md`（session/intent/presentation 三分离、幂等键 `sessionId|epoch|seq`、`(epoch,seq)` 字典序围栏、重锚 vs 逐跳递减、定容环形表深度由 `TTL×事件率` 决定、不做 CRDT 的理由）、`H27-位置决定通断-双控的目标状态语义与身份分权.md`（电工双控三性质映射、目标态语义禁 toggle、CAS + 回执 + 离线更严者胜、静音是输出开关不是会话状态、断电回默认态与 `discarded/mustRecord`、`control|request` 身份分权）。七节骨架按 `_扩写规范-A13模板.md`，各含 3 个数值算例（均标"量级推算"）。
+  ② 对话归档：`knowledge/_2026-12-16-本对话知识归档-双灯接续与双开双控.md`（16 条判据 / 落了什么没落什么 / 5 个未决问题）。
+  ③ **索引口径修正（重要）**：`knowledge/README.md` 旧记"251 篇 = 11 分区 230 + 根层 21"含两处虚高——I 区按递归误算为 69，实测 60；根层旧记 21，实测归档 19 + BOM 1 + README + 扩写规范 = 22。本轮以 `find knowledge -name '*.md' | wc -l = 245` 为准重写顶部四行与分区表（223 + 22），并在文首注明旧数应为 243、本轮 +2。**今后该文件只认 `find` 实测**。
+  ④ 生成物：`knowledge/reader.html` 已用 `build_reader.py` 重建（在 .gitignore 内，不入库）。
+  ⑤ 未做：`specs/` 未碰；两仓代码侧的接线（按钮→`press()`、SSE 广播、L2 沙箱宿主）仍是空位，见归档 §4。
+
 - **2026-12-15**：**B36 `impl/` 初始化与文档治理六阶段收官（Doubao，主仓 `c9db56c`–`e96160c` 9 commits，五仓全部推送）**。
   ① **Phase A5`impl/seal`**：只上升四件纯逻辑（链式哈希 / 48B 锚点 / 后端契约 / 大端序列化器），记录 schema 与字节布局永远留 app。cane 切换后做改造前后对照实验：`git show HEAD:fw/src/envelope.{h,c}` 取回旧实现，新旧各编 `cmp_emit.exe` 跑固定 3 条 emit，`hash/seq/len/uptime` 与最终 48B anchor 全部 **IDENTICAL**（`a5e027db…`、`49e0827…`、`46f3885…`），顺带修掉旧实现 body 超内部缓冲的栈溢出 UB（新版显式返回 `-1`）。tomato 挂起，三条真实理由：走 mbedtls 后端、NVS 已有旧算法 seal 记录会断代、`offsetof(evt,hash)` 裸切片带 padding。
   ② **Phase A6`impl/bus`**：只上升三件不带协议假设的纯函数（`aicu_bus_hex/unhex`、`aicu_bus_cmd_token/cmd_name` 精确全等、`aicu_bus_evt_to_json` 键序固定），**不含线路编码**——`specs/aicu_bus_protocol.h` 只定义语义，cane 走二进制帧、tomato 走 HTTP+JSON，编码无法共用。过程中发现 tomato `HttpEventsApi::_parseCmd` 的真实缺陷：`strstr(body,"ARM")` 排在 `DISARM` 之前，`"DISARM"` 含子串 `"ARM"`，**停用被解析成启用**；母版留了 REGRESSION 用例，tomato 源码未动（待拍板）。
