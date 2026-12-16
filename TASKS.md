@@ -24,6 +24,7 @@
 
 **当前条目**：
 
+- [进行中] Doubao（Boom 结构分析入知识库） · 2026-12-16 · `knowledge/H-架构与组织/H35-抄结构不抄宽松-前端起手模板的五层边界与配置表驱动.md`（新建）、`knowledge/README.md`（总篇数 252→253、H 行 35→36 并补 H35 条目）、`TASKS.md`（本登记） · 把 `boom/ARCHITECTURE-ANALYSIS.md` 整理成 H35 教案入库（五层边界 / 配置表驱动 / 存储单一出口 / 11 条别抄问题 / 起手模板改造清单 / 不跨仓共享代码的边界）；附各子仓优化方案（只读勘察，未改其他仓文件）
 
 - [进行中] Doubao（garage-tycoon 对接 mvp） · 2026-12-02 · `knowledge/K-游戏化/prototype/`（`garage-tycoon.html`、`mvp-bridge.js`、`start-game.cmd`、`mvp对接方案.md`、`README.md`（新建）、`screenshots/`）、`TASKS.md`（本登记） · 按用户拍板落地三条：①钱包只承接外部收支（采购/广告/营业款结转）+ 右栏对账面板与结转按钮；②配件采购真扣款、余额不足拒单（不赊账不降级）；③广告曝光按「会话+广告位+30min 窗口」在 SQLite 唯一键去重、点击 60s 频控 + 会话封顶。另新增第二广告位（车间等候区，CPC）、客户报价决策玩法（广告曝光影响原厂件接受度）、2 个新故障 + 配件行会员卡升级。**跨仓**：只读 `bizflow-server/mvp`，为「结转入账」新增 1 个 `POST /api/v1/account/{id}/credit` 接口（该仓其余不动、未提交，已向用户报备；约束「bizflow-server 不再产生改动」与「结转必须真实入账」冲突时的取捨）。⚠️ 不碰 `specs/`、不碰 `knowledge/README.md` 与 `reader.html`（他人未提交改动）
 
