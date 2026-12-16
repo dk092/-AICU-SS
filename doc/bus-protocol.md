@@ -75,7 +75,7 @@ GET /api/aicu/events?since=<device_ts>
 
 | 物理量 | 渠道 A（硬件） | 渠道 B（通信） |
 |---|---|---|
-| 温度 | `SRC_DHT`（DHT22 读室内 24.5°C） | `SRC_WIFI_API`（Open-Meteo 读室外 24.5°C） |
+| 温度 | `SRC_DHT`（DHT11 读室内 24°C；DHT11 只有整数精度，小数温度需换 DHT22/DS18B20） | `SRC_WIFI_API`（Open-Meteo 读室外 24.5°C） |
 | 心率 | `SRC_HRS`（BLE PLX 实测 42 BPM） | —（WiFi 不会给心率） |
 | 风速 | —（当前无硬件） | `SRC_WIFI_API`（Open-Meteo 读 3 m/s） |
 
