@@ -24,6 +24,8 @@
 
 **当前条目**：
 
+- [进行中] Doubao（三端计算分工入知识库） · 2026-12-17 · `knowledge/H-架构与组织/H36-计算放在哪一层-ESP32-S3本地判决与手机增强的三端分工.md`（新建）、`knowledge/README.md`（总篇数 254→255、H 行 36→37 并补 H36 条目）、`TASKS.md`（本登记） · 把"阅读器优化影响哪层 / ESP32-S3 能算什么不能算什么 / 计算交手机端省什么与代价 / 安全联锁必须本地"整理成 H36；仅改本机 PC 端知识库，未重建 reader.html（生成物不入库）
+
 - [进行中] Doubao（知识库阅读器静态化与朗读改造） · 2026-12-17 · `knowledge/F-愿景与方法论/F28-追光朗读与混合语音打断-无障碍阅读器的行业做法与我们的取值.md`（新建）、`knowledge/build_reader.py`（重写：静态多页/L0–L4/kb-index/llms/sitemap/英文 lang 包裹）、`knowledge/_reader_template.html`（重写：语义骨架/朗读追光/四档语音打断/暂停解读图层/批注）、`knowledge/check_reader.js`（新建自检脚本）、`knowledge/README.md`（总篇数 253→254、F 行 27→28）、`scripts/lint_docs.py`（排除生成物 `knowledge/kb/`）、`.gitignore`（忽略生成物）、`TASKS.md`（本登记） · 补 F28 行业通用做法（WCAG 2.2 / APG / EPUB Media Overlays / DAISY / 沉浸式阅读器 / barge-in / 浏览器 TTS）并按用户默认值落地 P0 静态化 + P1 朗读追光 + P2 语音打断 + 主观暂停解读图层；生成后 node 自检与 headless 验证；**续：移动端适配**（`_reader_template.html`/`build_reader.py`：触控 48px、顶栏精简 + 搜索展开 + Aa 更多面板、底部两层控制条 + 更多抽屉、正文 16.5px/1.7、pre/table 横向滚动、追光留白与防遮挡、暗场默认 0.35、修 `header` 全局选择器误伤 `.hero`；新增 `knowledge/check_reader_mobile.js` CDP 双视口实测，`check_reader.js` 增补移动端断言，F28 增 §3.9）
 
 - [进行中] Doubao（Boom 结构分析入知识库） · 2026-12-16 · `knowledge/H-架构与组织/H35-抄结构不抄宽松-前端起手模板的五层边界与配置表驱动.md`（新建）、`knowledge/README.md`（总篇数 252→253、H 行 35→36 并补 H35 条目）、`TASKS.md`（本登记） · 把 `boom/ARCHITECTURE-ANALYSIS.md` 整理成 H35 教案入库（五层边界 / 配置表驱动 / 存储单一出口 / 11 条别抄问题 / 起手模板改造清单 / 不跨仓共享代码的边界）；附各子仓优化方案（只读勘察，未改其他仓文件）
