@@ -4,7 +4,7 @@
 > 构成：下方 11 个分区合计 **232** 篇 + 根层 **22** 篇（归档 19 + BOM 清单 1 + 本 README + 扩写规范）。
 > 较上次记录的 253 篇：本轮 **+1 篇**（F28 追光朗读与混合语音打断——无障碍阅读器的行业做法与我们的取值）。
 
-> 阅读器：`python knowledge/build_reader.py` 生成静态多页站（索引 `reader.html`、分级页 `L0–L4.html`、每篇 `kb/<字母>/<slug>.html` + `.md` 原文、`kb-index.json`、`llms.txt`、`sitemap.xml`；生成物均已 gitignore，不入库）。
+> 阅读器：`python knowledge/build_reader.py` 生成静态多页站（索引 `reader.html`、分级页 `L0–L4.html`、每篇 `kb/<字母>/<slug>.html` + `.md` 原文、`kb-index.json`、`llms.txt`、`sitemap.xml`；生成物均已 gitignore，不入库）。移动端（≤640px）触控目标 ≥48×48px、顶栏精简 + 全宽搜索、底部两层控制条（主朗读按钮 + 下一块 + 更多抽屉）；自检：`node knowledge/check_reader.js`（结构/链接/移动端静态断言）与 `node knowledge/check_reader_mobile.js`（Headless Edge CDP，390×844 / 360×640 实测 + 1440×900 桌面回归 + 截图）。
 
 > **本仓定位**: 参考知识库 + 三层截断教学体系。
 > 从物理事实出发，经判决机制，到上层聚合——每个知识点都标注了它在三层截断里的位置。

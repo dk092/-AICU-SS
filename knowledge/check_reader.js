@@ -13,6 +13,19 @@ const warns = [];
 function err(msg) { errors.push(msg); }
 function read(p) { return fs.readFileSync(p, 'utf8'); }
 function exists(rel) { return fs.existsSync(path.join(ROOT, rel)); }
+function checkMobileHtml(rel, html) {
+  if (!/<meta name="viewport" content="width=device-width, initial-scale=1">/.test(html)) err(`缺 viewport meta: ${rel}`);
+  for (const id of ['site-header', 'menu-btn', 'search-toggle', 'more-btn', 'search']) {
+    if (html.indexOf(`id="${id}"`) < 0) err(`移动端顶栏缺 #${id}: ${rel}`);
+  }
+  for (const m of html.matchAll(/<(?:button|a)\b[^>]*>([\s\S]*?)<\/(?:button|a)>/g)) {
+    if (m[1].includes('◐')) { err(`按钮/链接仍用不确定符号 ◐ 而非文字: ${rel}`); break; }
+  }
+  if (!html.includes('深浅色')) err(`缺明确主题文字“深浅色”: ${rel}`);
+  if (!html.includes('@media(max-width:640px)')) err(`缺移动端适配断点 @media(max-width:640px): ${rel}`);
+  if (!html.includes('--kb-dim:.35')) err(`暗场默认不透明度不是 0.35: ${rel}`);
+  if (!html.includes('id="rb-scrim"')) err(`缺更多设置抽屉遮罩 #rb-scrim: ${rel}`);
+}
 
 const idx = JSON.parse(read(path.join(ROOT, 'kb-index.json')));
 if (!Array.isArray(idx.articles)) { err('kb-index.json 缺 articles 数组'); process.exit(1); }
@@ -45,9 +58,11 @@ for (const a of idx.articles) {
   for (const k of ['"headline"', '"timeRequired"', '"educationalLevel"', '"isPartOf"']) {
     if (html.indexOf(k) < 0) err(`JSON-LD 缺字段 ${k}: ${rel}`);
   }
-  for (const id of ['btn-read', 'rb-prev', 'rb-play', 'rb-next', 'rb-rate', 'rb-mode', 'rb-spot', 'rb-dim', 'rb-exit', 'rb-bgm', 'rb-mood', 'rb-bgmvol', 'rb-bgm-export']) {
+  for (const id of ['btn-read', 'rb-prev', 'rb-play', 'rb-next', 'rb-rate', 'rb-mode', 'rb-spot', 'rb-dim', 'rb-exit', 'rb-bgm', 'rb-mood', 'rb-bgmvol', 'rb-bgm-export', 'rb-more', 'rb-secondary', 'rb-prev-mobile', 'rb-more-close', 'rb-sheet-status']) {
     if (html.indexOf(`id="${id}"`) < 0) err(`控制条缺按钮 #${id}: ${rel}`);
   }
+  if (!/id="rb-dim"[^>]*value="0\.35"/.test(html)) err(`暗场不透明度默认值不是 0.35: ${rel}`);
+  checkMobileHtml(rel, html);
   if (html.indexOf('id="pause-insight"') < 0) err(`缺暂停解读图层: ${rel}`);
   if (html.indexOf('class="skip-link"') < 0) err(`缺 skip link: ${rel}`);
   if (!/<nav\b[^>]*aria-label="知识库文章目录"/.test(html)) err(`缺侧栏 <nav>: ${rel}`);
@@ -64,6 +79,7 @@ for (const rel of pages) {
   if (!/<link rel="canonical" href="[^"]+"/.test(html)) err(`缺 canonical: ${rel}`);
   if (!/"@context":"https:\/\/schema.org"/.test(html)) err(`缺 JSON-LD: ${rel}`);
   if (rel !== 'reader.html' && !html.includes('class="route-list-list"')) err(`分级页缺路线表: ${rel}`);
+  checkMobileHtml(rel, html);
   for (const l of ['L0', 'L1', 'L2', 'L3', 'L4']) {
     if (!html.includes(`${l}.html`)) err(`缺分级入口链接 ${l}: ${rel}`);
   }
