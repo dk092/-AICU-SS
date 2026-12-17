@@ -214,6 +214,11 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-17（续）B41 文档小修订 + 复发覆盖，doubao-subagent-aicu-ss doc，本地 commit，未推送**。
+  - **cane html 口径更新**：另一路已固化 `html/tests/test_browser.js`（headless Edge CDP 点击回归，无 msedge 时 SKIP 不计失败）并接入 run_all；复跑 `node tests/run_all.js` 实测 **4 套 145/145**（test_core 35 · test_schema 58 · test_browser 26 · e2e_http_test 26，e2e 补 1 断言 25→26）。文档同步：结构文件清单补 test_browser.js；流程注记补 CMD_ACTIONS 含 CONFIRM 边界确认按钮（CMD_STR 6，跨 holder 先 pending_confirm 再 CONFIRM 落地）。
+  - **过时表述修正**：原「子仓抄本漂移门禁待统一 sync」条已改为已闭环——2026-12-16 主控统一 sync 后 verify `VERIFY OK (3 repo(s), 29 file mapping(s))`，LF 归一化口径，93ae601 版 bus_protocol.h 已同步三仓；本轮复查 verify 仍 OK（3 repo / 29 mapping）。
+  - **纪律**：未改任何固件/前端源码；lint 无新增 INDEX_MISSING/PHANTOM（存量 MISFILE 2 / NH 4 / RM 36 不变）；shot 快检 markup PASS、console 0、裂图 0；复发覆盖同一 app_id `app_17m46fe4ya7`。
+
 - **2026-12-17（三仓应用结构对照 HTML 文档，doubao-subagent-aicu-ss doc，本地 commit，未推送）**。
   - **交付**：`doc/B41-三仓应用结构与对照地图.html`（单文件自包含、原生 JS、内联 CSS/SVG、零外网依赖、离线 file:// 可开）；`doc/README.md` B 表登记 B41、计数 30→31。lint 复跑无新增 INDEX_MISSING/PHANTOM（aicu-ss 存量 MISFILE 2 / NH 4 / RM 36 不变）。shot 快检：markup PASS、console 0、裂图 0。
   - **内容依据**：逐仓读码核对 cane / tomato / watchdog 目录分层、核心状态机与调用链；三张对照表——三仓横向、与 boom 五层模板对照（依据 `boom/ARCHITECTURE-ANALYSIS.md` + knowledge/H35 教案）、与常见 React/Vite SPA / 嵌入式固件+上位机 / 小程序+云函数结构对照。

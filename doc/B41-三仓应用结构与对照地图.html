@@ -203,7 +203,7 @@
     <tr>
       <td><code>html/web/</code><br><code>html/tests/</code></td>
       <td>零依赖静态服务器 + REST 接线；Node 回归套件（含真 HTTP E2E）</td>
-      <td><code>serve.js</code>、<code>app.js</code>、<code>index.html</code>、<code>style.css</code>、<code>run_all.js</code>、<code>test_core.js</code>、<code>test_schema.js</code>、<code>e2e_http_test.js</code></td>
+      <td><code>serve.js</code>、<code>app.js</code>、<code>index.html</code>、<code>style.css</code>、<code>run_all.js</code>、<code>test_core.js</code>、<code>test_schema.js</code>、<code>test_browser.js</code>（CDP 点击回归）、<code>e2e_http_test.js</code></td>
     </tr>
   </table>
 
@@ -258,7 +258,7 @@
     <div class="legend">
       <span class="lg-blue">传输层</span><span class="lg-purple">协议/总线</span><span class="lg-teal">真实状态机</span><span class="lg-gray">事件记录</span>
     </div>
-    <p class="note">fw 侧对应：<code>cane_bus_endpoint.c</code> 的 <code>switch(cmd)</code> → <code>fsm.c</code> / <code>vehicle_supervision.c</code> / <code>straight_fsm.c</code>；<code>exec_gate.c</code> 是执行器唯一写通道，写权变化入链 <code>EVT_WRITE_CLAIM=10</code>；<code>envelope.c</code> 的 <code>compute_hash</code> 走主仓 seal 内核。html 侧 <code>schema.js</code> 逐值对齐 fw 头文件，测试 <code>test_schema.js</code> 解析头文件对拍，非肉眼。</p>
+    <p class="note">fw 侧对应：<code>cane_bus_endpoint.c</code> 的 <code>switch(cmd)</code> → <code>fsm.c</code> / <code>vehicle_supervision.c</code> / <code>straight_fsm.c</code>；<code>exec_gate.c</code> 是执行器唯一写通道，写权变化入链 <code>EVT_WRITE_CLAIM=10</code>；<code>envelope.c</code> 的 <code>compute_hash</code> 走主仓 seal 内核。html 侧 <code>schema.js</code> 逐值对齐 fw 头文件，测试 <code>test_schema.js</code> 解析头文件对拍，非肉眼。<code>test_browser.js</code> 经 headless Edge CDP 点击页面既有按钮（走 addEventListener，非直连 API）做点击回归，找不到 msedge 时清晰 SKIP 不计失败；命令表 <code>CMD_ACTIONS</code> 现含 <code>CONFIRM</code> 边界确认按钮（<code>CMD_STR</code> 编号 6）：跨 holder 切换先置 <code>pending_confirm</code>，再由 <code>CONFIRM</code> 落地到目标 holder。</p>
   </div>
 </section>
 
@@ -536,7 +536,7 @@
     </tr>
     <tr>
       <td>测试套件 / 断言（本地实测 2026-12-17）</td>
-      <td>html 3 套 118 断言；fw 10 套 C 580 断言 / 0 失败；sdk 8 个 C 测试程序 / 0 失败</td>
+      <td>html 4 套 145 断言；fw 10 套 C 580 断言 / 0 失败；sdk 8 个 C 测试程序 / 0 失败</td>
       <td>html 11 套 652 断言；fw 16 个测试程序 2478 checks / 0 失败</td>
       <td>html 32 套 683 断言；fw sim test-api 47 PASS / 0 FAIL（KAT 12/12），6 场景 6/6</td>
     </tr>
@@ -718,7 +718,7 @@
   <p class="note" style="margin-bottom:14px">工具链：msys2 UCRT64，gcc/g++ 16.2.0，GNU make 4.4.1，cmake 4.5.1，node v22.23.2。下列数字为本轮复跑真实输出；各仓 README 中的历史快照数字若与本表不一致，以本表为准。</p>
   <table>
     <tr><th>仓</th><th>入口命令</th><th>套件 / 程序</th><th>实测断言 / checks</th><th>结果</th></tr>
-    <tr><td rowspan="3">cane</td><td><code>node tests/run_all.js</code>（html）</td><td>test_core 35 · test_schema 58 · e2e_http_test 25</td><td>118 / 118</td><td>全绿</td></tr>
+    <tr><td rowspan="3">cane</td><td><code>node tests/run_all.js</code>（html）</td><td>test_core 35 · test_schema 58 · test_browser 26 · e2e_http_test 26</td><td>145 / 145</td><td>全绿</td></tr>
     <tr><td><code>make testall</code>（fw）</td><td>emit 8 · fsm 52 · scene 46 · crowd_terrain 84 · supervision 95 · dock_link 130 · trace 25 · dock_port 47 · bus_endpoint 43 · exec_gate 50</td><td>580 断言 / 0 失败</td><td>编译通过、0 失败</td></tr>
     <tr><td><code>make test</code>（sdk）</td><td>8 个 C 测试程序（test / proto / witness / c2 / reconcile / ed25519 / verify / announce）；announce 54 passed</td><td>0 失败（未汇总断言总数，以各程序 harness 为准）</td><td>编译通过、0 失败</td></tr>
     <tr><td rowspan="2">watchdog</td><td><code>node tests/run_all.js</code>（html）</td><td>schema 103 · escalate 30 · physic 40 · fsm 96 · witness_chain 57 · mock_bus 63 · bus_client 26 · notify_sender 51 · write_arbiter 48 · page 86 · e2e 52</td><td>652 / 652</td><td>全绿</td></tr>
@@ -742,7 +742,7 @@
   <div class="warn">
     <h2>未决 / 存疑（如实列出）</h2>
     <ul>
-      <li><b>子仓抄本漂移门禁待统一 sync</b>：各仓 <code>fw/.vendor/impl.lock</code> 与部分抄本仍为旧 raw 口径 / 陈旧抄本，由主控在全部子 agent 收工后统一 <code>vendor_impl.ps1 -Command sync</code> 重写；本轮未写任何他仓 lock 或抄本。</li>
+      <li><b>子仓抄本漂移门禁已闭环</b>：2026-12-16 主控统一执行 <code>vendor_impl.ps1 -Command sync</code> 后 verify 通过——<code>VERIFY OK (3 repo(s), 29 file mapping(s))</code>；MANIFEST 与各仓 lock 统一为 CRLF→LF 归一化摘要口径，93ae601 版 <code>aicu_bus_protocol.h</code> 已同步到 cane / watchdog / tomato 三仓。本轮复查 verify 仍为 OK（3 repo / 29 mapping）。</li>
       <li><b>tomato seal 内核接入挂起</b>：crypto 后端（mbedtls vs 自含）与历史断代（NVS 旧算法 seal 记录）两道闸未过；sim 的 <code>stub_sha256.h</code> 已是薄适配层转调 vendored sha256。</li>
       <li><b>真机 bench 未做</b>：watchdog BLE 心率/血氧通道、tomato C6 定时器精度/NVS 分区/WiFi 阻塞/GPIO 消抖、cane 上板均待实物；调试台与 sim 覆盖不替代真机证据。</li>
       <li><b>watchdog <code>wd_contract</code> / <code>wd_view</code> / <code>wd_svcport</code></b> 仍为占位（返回 <code>WD_ERR_NOT_IMPLEMENTED</code>）；旧 Arduino sketch 已归档冻结，与现行 src 扁平结构不同步，新硬件就位需按 <code>fw/README.md</code> 分层重写 sketch。</li>
