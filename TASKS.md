@@ -214,6 +214,16 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-17（三仓应用结构对照 HTML 文档，doubao-subagent-aicu-ss doc，本地 commit，未推送）**。
+  - **交付**：`doc/B41-三仓应用结构与对照地图.html`（单文件自包含、原生 JS、内联 CSS/SVG、零外网依赖、离线 file:// 可开）；`doc/README.md` B 表登记 B41、计数 30→31。lint 复跑无新增 INDEX_MISSING/PHANTOM（aicu-ss 存量 MISFILE 2 / NH 4 / RM 36 不变）。shot 快检：markup PASS、console 0、裂图 0。
+  - **内容依据**：逐仓读码核对 cane / tomato / watchdog 目录分层、核心状态机与调用链；三张对照表——三仓横向、与 boom 五层模板对照（依据 `boom/ARCHITECTURE-ANALYSIS.md` + knowledge/H35 教案）、与常见 React/Vite SPA / 嵌入式固件+上位机 / 小程序+云函数结构对照。
+  - **测试数字（本地实测 2026-12-17，msys2 UCRT64 gcc/g++ 16.2.0 / make 4.4.1 / node v22.23.2）**：
+    - cane：html `node tests/run_all.js` 118/118（core 35 / schema 58 / e2e 25）；fw `make testall` 10 套 580 断言 / 0 失败；sdk `make test` 8 个 C 程序 / 0 失败（announce 54 passed）。
+    - watchdog：html `node tests/run_all.js` 652/652（11 套）；fw `make testrun` 15 程序 2478 checks / 0 失败（main_test 未进 testrun 顺序；README 口径 16 程序）。
+    - tomato：html `node tests/run_all.js` 32 套 683/683；fw sim `make test-api` 47 PASS / 0 FAIL，KAT 12/12。
+  - **纪律**：未改任何固件/前端源码；构建产物已在各仓清理；未碰 specs/、未写其他仓文件；tomato `html/TASKS.md` 他 agent 未提交改动原样保留。
+  - **发布**：doubao-html 应用 `app_17m46fe4ya7`，release `7720076342527839160` finished（online_url 经 present_files 交付，不入正文）。
+
 - **2026-12-17（msys2 实跑 C 套件 + KAT；lint 存量 REF_MISSING 研判，doubao-subagent-aicu-ss，本地 commit，未推送）**。
   ① **两入口实跑全绿**（gcc 16.2.0 / make 4.4.1 / cmake 4.5.1，PATH 临时加 `C:\msys64\ucrt64\bin;C:\msys64\usr\bin`）：
      - `pwsh tests/build.ps1`：test_sha256 **12/12** KAT v1（含 55/56/63/64/65/119/120 分块边界 + 1000B）、test_seal **45 PASS / 0 FAIL**、test_bus_handler **47 PASS / 0 FAIL**、test_port **22 PASS / 0 FAIL**，合计 126 断言，`ALL PASS`。

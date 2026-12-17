@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AICU-SS 三仓应用结构与对照地图（cane / tomato / watchdog）</title>
+<style>
+  :root {
+    --bg: #faf9f7; --surface: #ffffff; --ink: #1f1f1f; --ink2: #5f5e5a; --line: #e5e3dc;
+    --purple: #534ab7; --purple-bg: #eeedfe;
+    --teal: #0f6e56;   --teal-bg: #e1f5ee;
+    --blue: #185fa5;   --blue-bg: #e6f1fb;
+    --amber: #854f0b;  --amber-bg: #faeeda;
+    --gray: #5f5e5a;   --gray-bg: #f1efe8;
+    --red: #a32d2d;    --red-bg: #fcebeb;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; padding: 0 0 64px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.65;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  /* 顶部吸顶导航（sticky，不用 fixed） */
+  nav.toc {
+    position: sticky; top: 0; z-index: 30; background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.toc .wrap { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 20px; }
+  nav.toc a {
+    color: var(--ink2); text-decoration: none; font-size: 13px;
+    padding: 5px 11px; border-radius: 8px;
+  }
+  nav.toc a:hover { background: var(--gray-bg); color: var(--ink); }
+
+  header.page { padding: 30px 0 18px; }
+  header.page h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px; }
+  header.page .sub { color: var(--ink2); font-size: 13px; max-width: 880px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badge { background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+           padding: 3px 11px; font-size: 12px; color: var(--ink2); }
+  .badge b { color: var(--ink); font-weight: 600; }
+
+  section { margin-top: 34px; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 14px; }
+  h3 { font-size: 14.5px; font-weight: 600; margin: 18px 0 8px; }
+  p.note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink2); border-left: 2px solid var(--line); padding-left: 8px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; border-top: 3px solid var(--line); }
+  .card.purple { border-top-color: var(--purple); }
+  .card.teal   { border-top-color: var(--teal); }
+  .card.amber  { border-top-color: var(--amber); }
+  .card .path { font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; font-weight: 600; }
+  .card .role { color: var(--ink2); font-size: 12px; margin: 2px 0 10px; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; }
+  .card li { font-size: 12.5px; margin-bottom: 3px; }
+  .card li code, code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--surface);
+          border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 22px; }
+  th, td { text-align: left; padding: 9px 13px; font-size: 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--gray-bg); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11.5px; }
+  td .dim { color: var(--ink2); }
+
+  .flowbox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 22px; }
+  .flowbox svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--ink2); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .lg-blue::before { background: var(--blue); } .lg-purple::before { background: var(--purple); }
+  .lg-teal::before { background: var(--teal); } .lg-amber::before { background: var(--amber); } .lg-gray::before { background: var(--gray); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+
+  .warn { background: var(--red-bg); border: 1px solid #f7c1c1; border-radius: 12px; padding: 14px 18px; margin-bottom: 22px; }
+  .warn h2 { color: var(--red); }
+  .warn ul { margin: 6px 0 0; padding-left: 18px; }
+  .warn li { font-size: 13px; margin-bottom: 5px; }
+  .ok { background: var(--teal-bg); border: 1px solid #bfe6d8; border-radius: 12px; padding: 14px 18px; margin-bottom: 22px; }
+  .ok h2 { color: var(--teal); }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#overview">概览</a>
+    <a href="#cane">cane 结构与流程</a>
+    <a href="#watchdog">watchdog 结构与流程</a>
+    <a href="#tomato">tomato 结构与流程</a>
+    <a href="#cmp-three">三仓横向对比</a>
+    <a href="#cmp-boom">与 boom 模板对照</a>
+    <a href="#cmp-common">常见同类结构对照</a>
+    <a href="#tests">测试实测口径</a>
+    <a href="#notes">遗留与口径</a>
+  </div>
+</nav>
+
+<header class="page">
+  <div class="wrap">
+    <h1>AICU-SS 三仓应用结构与对照地图</h1>
+    <div class="sub">对象：app 级子仓 <code>aicu-app-cane</code>（载具 / 杖端 SDK）、<code>aicu-app-watchdog</code>（生命体征看门狗 / 见证链参考实现）、<code>aicu-app-tomato</code>（番茄专注灯）。文中目录、函数名、状态名、测试数字均逐仓读码核对；测试数字为 <b>本地实测 2026-12-17</b>（msys2 UCRT64：gcc 16.2.0 / g++ 16.2.0 / GNU make 4.4.1，node v22.23.2）。</div>
+    <div class="badges">
+      <span class="badge">母仓 <b>aicu-ss</b>：宪法 + specs + impl 母版</span>
+      <span class="badge">三仓各自独立 git 根，跨仓禁 <code>#include</code>/symlink/submodule</span>
+      <span class="badge">零 npm、零前端构建；调试台为原生 JS / CommonJS</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ 概览 ============ -->
+<section id="overview">
+  <h2>一、三仓概览</h2>
+  <div class="cards">
+    <div class="card purple">
+      <div class="path">aicu-app-cane</div>
+      <div class="role">载具应用仓：四轮伴随 / 软牵引循迹车 + 杖端支付 SDK（lightapp）</div>
+      <ul>
+        <li><code>doc/</code> CONTROL 规约权威源 + 场景库 + 产品手册 + 参考资料</li>
+        <li><code>fw/</code> C99 固件 + PC 仿真（Makefile，十套 C 单测）</li>
+        <li><code>sdk/</code> 杖端支付 SDK（接入 / 对账 / 见证 / 播报），PC 可编译</li>
+        <li><code>html/</code> 零依赖调试台：MockBus 接三个真实状态机</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <div class="path">aicu-app-watchdog</div>
+      <div class="role">夜间生命体征记录装置原型：判决核 + 见证链（第一应用锚 · 医疗看护域参考实现）</div>
+      <ul>
+        <li><code>doc/</code> 🔵物理 / 🟠判决 / 🟣产品 三层截断</li>
+        <li><code>fw/</code> C11 固件：wd_physic 判决核 + wd_chain 见证链 + 升级阶梯 + 通知端口</li>
+        <li><code>html/</code> 真状态机调试台：会话发射政策在浏览器可观察 / 可回放</li>
+        <li>数据源：自制 DIY 设备（ESP32 + MAX30102），标准 BLE HRS 0x180D / PLX 0x1822</li>
+      </ul>
+    </div>
+    <div class="card amber">
+      <div class="path">aicu-app-tomato</div>
+      <div class="role">番茄专注灯：通用物理事件服务器（固件不实现业务，业务判断在 HTML 侧）</div>
+      <ul>
+        <li><code>doc/</code> 🔵物理 / 🟠决策 / 🟣产品 三层规约</li>
+        <li><code>html/core/</code> 中立内核：会话机 / proc 契约 / 见证链 / 光合流 / 一灯多 App 宿主</li>
+        <li><code>html/web/</code> 本地调试台外壳接线；<code>html/pc/</code> 双 proc 守护</li>
+        <li><code>fw/Firmware/now/v2.0.0/</code> shared 跨平台 + c6 专属 + sim 模拟器</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ cane ============ -->
+<section id="cane">
+  <h2>二、cane：目录分层与逻辑流程</h2>
+
+  <h3>2.1 目录分层职责（实读目录）</h3>
+  <table>
+    <tr><th>层 / 目录</th><th>职责</th><th>实际文件（节选）</th></tr>
+    <tr>
+      <td><code>doc/🔵-physical/</code><br><code>doc/🟠-decision/</code><br><code>doc/编排/</code><br><code>doc/scenarios/data/</code></td>
+      <td>CONTROL 规约权威源：IO/引脚/资源占用、事件定义/状态机/壳接口/租约/错误通道、开发映射、864 场景并集 CSV</td>
+      <td><code>pinout-C6.json/.md</code>、<code>pinout-S3.json/.md</code>、<code>12-双层状态机-规约.md</code>、<code>13-三层壳接口契约-规约.md</code>、<code>14-保底租约G0G1G2-规约.md</code>、<code>场景并集全量总表-864组合-*.csv</code></td>
+    </tr>
+    <tr>
+      <td><code>doc/_reference/</code><br><code>doc/scenarios/_reference/</code></td>
+      <td>REFERENCE：历史设计稿、调研分析、气候/季节/天气/动线/地图参考资料，可自由读、不约束代码</td>
+      <td><code>doc-history/12-盲道场景双层状态机设计.md</code>、<code>analysis/*</code>、<code>climate/*</code>、<code>maps/*</code></td>
+    </tr>
+    <tr>
+      <td><code>doc/products/</code><br><code>doc/导航/</code><br><code>doc/问卷回收/</code></td>
+      <td>OUTPUT：用户手册 / AI 入口与时间线 / 问卷说明</td>
+      <td><code>18-使用手册-四轮版.html</code>、<code>02-四轮公版MVP与解耦层级规约.md</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/src/</code></td>
+      <td>C99 固件源码：状态机 / 监督 / 直线引路 / 执行门 / 超声 / 执行器 PWM / 域总线端点 / 封套 / 分级器；主仓抄本 <code>sha256.c</code>、<code>aicu_seal*.c</code></td>
+      <td><code>fsm.c</code>、<code>vehicle_supervision.c</code>、<code>straight_fsm.c</code>、<code>vehicle_payload.c</code>、<code>scene_classifier.c</code>、<code>exec_gate.c</code>、<code>dock_link.c</code>、<code>dock_port.c</code>、<code>dock_settings.c</code>、<code>hc_sr04.c</code>、<code>actuator_pwm.c</code>、<code>cane_bus_endpoint.c</code>、<code>aicu_bus_handler.c</code>、<code>envelope.c</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/sim/</code></td>
+      <td>PC 仿真桩：主机 / 假内存端口 / dock 模拟器</td>
+      <td><code>harness.c</code>、<code>host_main.c</code>、<code>port_mem.c/.h</code>、<code>dock_sim.c/.h</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/tests/</code></td>
+      <td>十套 C 单测（emit / fsm / scene / crowd-terrain / supervision / dock-link / trace / dock-port / bus-endpoint / exec-gate）</td>
+      <td><code>test_emit.c</code> … <code>test_exec_gate.c</code></td>
+    </tr>
+    <tr>
+      <td><code>sdk/src/</code></td>
+      <td>杖端支付 SDK：内核 / 状态机 / 时钟 / 账本 / 播报 / 见证 / 持久化 / 对账 / 验签 / ed25519 / 协议层</td>
+      <td><code>lightapp_core.c</code>、<code>lightapp_fsm.c</code>、<code>lightapp_ledger.c</code>、<code>lightapp_voice.c</code>、<code>lightapp_witness.c</code>、<code>lightapp_reconcile.c</code>、<code>lightapp_verify.c</code>、<code>lightapp_ed25519.c</code>、<code>lightapp_proto.c</code></td>
+    </tr>
+    <tr>
+      <td><code>html/core/</code></td>
+      <td>调试台中立逻辑：schema 枚举 1:1 抄 fw 头文件；MockBus 接三个真实状态机 + 事件发射器</td>
+      <td><code>bus-client.js</code>、<code>mock-bus.js</code>、<code>cane-fsm.js</code>、<code>cane-supervision.js</code>、<code>cane-straight-fsm.js</code>、<code>cane-event-emitter.js</code>、<code>schema.js</code></td>
+    </tr>
+    <tr>
+      <td><code>html/web/</code><br><code>html/tests/</code></td>
+      <td>零依赖静态服务器 + REST 接线；Node 回归套件（含真 HTTP E2E）</td>
+      <td><code>serve.js</code>、<code>app.js</code>、<code>index.html</code>、<code>style.css</code>、<code>run_all.js</code>、<code>test_core.js</code>、<code>test_schema.js</code>、<code>e2e_http_test.js</code></td>
+    </tr>
+  </table>
+
+  <h3>2.2 核心状态机与调用链（html 调试台 ↔ fw 固件同构）</h3>
+  <div class="flowbox">
+    <svg viewBox="0 0 1100 360" role="img" aria-label="cane 调用链">
+      <defs>
+        <marker id="ar1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#5f5e5a"/>
+        </marker>
+      </defs>
+      <!-- 传输层 -->
+      <rect x="30" y="150" width="170" height="70" rx="10" fill="#e6f1fb" stroke="#185fa5"/>
+      <text x="115" y="178" text-anchor="middle" font-size="13" font-weight="600" fill="#185fa5">BusClient</text>
+      <text x="115" y="198" text-anchor="middle" font-size="11" fill="#5f5e5a">transport: mock / usb-c / ble 占位</text>
+
+      <!-- MockBus -->
+      <rect x="250" y="150" width="180" height="70" rx="10" fill="#eeedfe" stroke="#534ab7"/>
+      <text x="340" y="178" text-anchor="middle" font-size="13" font-weight="600" fill="#534ab7">MockBus.handleCmd</text>
+      <text x="340" y="198" text-anchor="middle" font-size="11" fill="#5f5e5a">JSON→switch(cmd)：ARM/DISARM/SET_MODE/…</text>
+
+      <!-- 三个状态机 -->
+      <rect x="490" y="40" width="220" height="72" rx="10" fill="#e1f5ee" stroke="#0f6e56"/>
+      <text x="600" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#0f6e56">CaneFSM（控制权轴）</text>
+      <text x="600" y="86" text-anchor="middle" font-size="11" fill="#5f5e5a">op_submode / holder / mode_axis</text>
+      <text x="600" y="102" text-anchor="middle" font-size="11" fill="#5f5e5a">needsConfirm：跨 holder 需边界确认</text>
+
+      <rect x="490" y="144" width="220" height="72" rx="10" fill="#e1f5ee" stroke="#0f6e56"/>
+      <text x="600" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="#0f6e56">CaneSupervision（三监督）</text>
+      <text x="600" y="190" text-anchor="middle" font-size="11" fill="#5f5e5a">W01–W16 工作流表 · Q0…Q6 七态</text>
+      <text x="600" y="206" text-anchor="middle" font-size="11" fill="#5f5e5a">fencing / 不变量 / 访问守卫表</text>
+
+      <rect x="490" y="248" width="220" height="72" rx="10" fill="#e1f5ee" stroke="#0f6e56"/>
+      <text x="600" y="274" text-anchor="middle" font-size="13" font-weight="600" fill="#0f6e56">CaneStraightFSM（直线引路）</text>
+      <text x="600" y="294" text-anchor="middle" font-size="11" fill="#5f5e5a">IDLE / STRAIGHT / STEERING / SLOW / STOP</text>
+      <text x="600" y="310" text-anchor="middle" font-size="11" fill="#5f5e5a">超声 clear 判定 · 包络滞回 N 次</text>
+
+      <!-- 发射器 -->
+      <rect x="800" y="150" width="240" height="70" rx="10" fill="#f1efe8" stroke="#5f5e5a"/>
+      <text x="920" y="178" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1f">CaneEventEmitter</text>
+      <text x="920" y="198" text-anchor="middle" font-size="11" fill="#5f5e5a">seq 单调 · 事件记录（前端 hash=null）</text>
+
+      <!-- 连线 -->
+      <line x1="200" y1="185" x2="250" y2="185" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <line x1="430" y1="170" x2="490" y2="76" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <line x1="430" y1="185" x2="490" y2="180" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <line x1="430" y1="200" x2="490" y2="284" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <line x1="710" y1="76" x2="800" y2="170" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <line x1="710" y1="180" x2="800" y2="185" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <line x1="710" y1="284" x2="800" y2="200" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar1)"/>
+    </svg>
+    <div class="legend">
+      <span class="lg-blue">传输层</span><span class="lg-purple">协议/总线</span><span class="lg-teal">真实状态机</span><span class="lg-gray">事件记录</span>
+    </div>
+    <p class="note">fw 侧对应：<code>cane_bus_endpoint.c</code> 的 <code>switch(cmd)</code> → <code>fsm.c</code> / <code>vehicle_supervision.c</code> / <code>straight_fsm.c</code>；<code>exec_gate.c</code> 是执行器唯一写通道，写权变化入链 <code>EVT_WRITE_CLAIM=10</code>；<code>envelope.c</code> 的 <code>compute_hash</code> 走主仓 seal 内核。html 侧 <code>schema.js</code> 逐值对齐 fw 头文件，测试 <code>test_schema.js</code> 解析头文件对拍，非肉眼。</p>
+  </div>
+</section>
+
+<!-- ============ watchdog ============ -->
+<section id="watchdog">
+  <h2>三、watchdog：目录分层与逻辑流程</h2>
+
+  <h3>3.1 目录分层职责（实读目录）</h3>
+  <table>
+    <tr><th>层 / 目录</th><th>职责</th><th>实际文件（节选）</th></tr>
+    <tr>
+      <td><code>doc/🔵-physical/</code></td>
+      <td>硬件规格与协议、模拟器说明、资源占用与共享规约；pinout-C6.json</td>
+      <td><code>01-硬件规格与协议.md</code>、<code>02-模拟器说明书.md</code>、<code>03-资源占用与共享-规约.md</code></td>
+    </tr>
+    <tr>
+      <td><code>doc/🟠-decision/</code></td>
+      <td>开发计划、数学模型、见证链架构、证据链规格、错误通道与错误模块</td>
+      <td><code>01-开发计划.md</code>、<code>02-数学模型.md</code>、<code>03-见证链架构.md</code>、<code>04-证据链规格.md</code>、<code>05-错误通道与错误模块.md</code></td>
+    </tr>
+    <tr>
+      <td><code>doc/🟣-产品/</code></td>
+      <td>项目定位（非医疗宣称纪律）</td>
+      <td><code>01-项目定位.md</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/src/</code></td>
+      <td>扁平源码：判决核 / BLE 解析 / 可信时间 / 链式哈希 / CRC-32 / 锚点 / 直写区 / 虚拟总线 / 记录格式 / 升级阶梯 / 移交 / 见证会话 / 域桥接 / 通知端口；主仓抄本 <code>sha256.c</code>、<code>aicu_seal*.c</code>、<code>aicu_bus_handler.c</code></td>
+      <td><code>wd_physic.c</code>、<code>ble_parse.c</code>、<code>ble_spo2.c</code>、<code>wd_time.c</code>、<code>wd_chain.c</code>、<code>wd_crc32.c</code>、<code>wd_anchor.c</code>、<code>wd_anchor_backend.c</code>、<code>wd_dwregion.c</code>、<code>wd_vbus.c</code>、<code>wd_record.c</code>、<code>wd_escalate.c</code>、<code>wd_handover.c</code>、<code>wd_session.c</code>、<code>wd_bus_endpoint.c</code>、<code>wd_notify_port.c</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/sim/</code></td>
+      <td>零硬件桩：RAM 介质 + 撕写 / IO 故障注入</td>
+      <td><code>fake_media.h</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/tests/</code></td>
+      <td>16 个 C 测试程序 + <code>kat/</code> 黄金向量（sha256-v1.txt、seal-golden.txt）</td>
+      <td><code>test_s0.c</code>、<code>test_s1_session.c</code>、<code>test_s1_escalate.c</code>、<code>test_spo2.c</code>、<code>test_notify_port.c</code>、<code>test_seal_equivalent.c</code> …</td>
+    </tr>
+    <tr>
+      <td><code>html/core/</code></td>
+      <td>调试台真状态机：判决核 / 会话 FSM / 升级阶梯 / 投递器 / 链模拟 / 总线客户端 / 写权仲裁 / 指令面 mock</td>
+      <td><code>watchdog-physic.js</code>、<code>watchdog-fsm.js</code>、<code>watchdog-escalate.js</code>、<code>notify-sender.js</code>、<code>witness-chain.js</code>、<code>write-arbiter.js</code>、<code>bus-client.js</code>、<code>mock-bus.js</code>、<code>schema.js</code></td>
+    </tr>
+    <tr>
+      <td><code>html/web/</code><br><code>html/tests/</code></td>
+      <td>零依赖 serve.js + index/app/style；11 套 Node 回归（schema 头文件对拍、真 HTTP E2E）</td>
+      <td><code>serve.js</code>、<code>app.js</code>、<code>run_all.js</code>、<code>test_fsm.js</code>、<code>test_physic.js</code>、<code>test_witness_chain.js</code>、<code>e2e_http_test.js</code> …</td>
+    </tr>
+  </table>
+
+  <h3>3.2 核心状态机与调用链：physic → fsm → escalate → notify</h3>
+  <div class="flowbox">
+    <svg viewBox="0 0 1100 400" role="img" aria-label="watchdog 调用链">
+      <defs>
+        <marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#5f5e5a"/>
+        </marker>
+      </defs>
+      <!-- 采样 -->
+      <rect x="30" y="170" width="180" height="70" rx="10" fill="#faeeda" stroke="#854f0b"/>
+      <text x="120" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="#854f0b">BLE 采样源</text>
+      <text x="120" y="218" text-anchor="middle" font-size="11" fill="#5f5e5a">0x2A37 心率 · 0x2A5E 血氧</text>
+
+      <!-- physic -->
+      <rect x="270" y="170" width="190" height="70" rx="10" fill="#e1f5ee" stroke="#0f6e56"/>
+      <text x="365" y="196" text-anchor="middle" font-size="13" font-weight="600" fill="#0f6e56">wd_physic 判决核</text>
+      <text x="365" y="216" text-anchor="middle" font-size="11" fill="#5f5e5a">差分+偏差积分+自适应阈值θ(t)</text>
+      <text x="365" y="232" text-anchor="middle" font-size="11" fill="#5f5e5a">分级 0/1/2 · 两条解除路径</text>
+
+      <!-- session fsm -->
+      <rect x="510" y="120" width="210" height="110" rx="10" fill="#eeedfe" stroke="#534ab7"/>
+      <text x="615" y="146" text-anchor="middle" font-size="13" font-weight="600" fill="#534ab7">wd_session 会话 FSM</text>
+      <text x="615" y="168" text-anchor="middle" font-size="11" fill="#5f5e5a">TELEMETRY：每样本一条快照</text>
+      <text x="615" y="186" text-anchor="middle" font-size="11" fill="#5f5e5a">ALARM：只发等级跃迁（去重）</text>
+      <text x="615" y="204" text-anchor="middle" font-size="11" fill="#5f5e5a">NOTIFY：升级阶梯 · 计时门</text>
+      <text x="615" y="222" text-anchor="middle" font-size="11" fill="#5f5e5a">ACK：append-only 配对 pending</text>
+
+      <!-- escalate -->
+      <rect x="780" y="120" width="190" height="70" rx="10" fill="#e6f1fb" stroke="#185fa5"/>
+      <text x="875" y="146" text-anchor="middle" font-size="13" font-weight="600" fill="#185fa5">wd_escalate 阶梯</text>
+      <text x="875" y="166" text-anchor="middle" font-size="11" fill="#5f5e5a">判据表求值（与顺序解耦）</text>
+      <text x="875" y="182" text-anchor="middle" font-size="11" fill="#5f5e5a">超时四刻面 · 通道位</text>
+
+      <!-- notify -->
+      <rect x="780" y="210" width="190" height="70" rx="10" fill="#f1efe8" stroke="#5f5e5a"/>
+      <text x="875" y="236" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1f">wd_notify_port 投递</text>
+      <text x="875" y="256" text-anchor="middle" font-size="11" fill="#5f5e5a">重试 3 次 / 退避 ×2</text>
+      <text x="875" y="272" text-anchor="middle" font-size="11" fill="#5f5e5a">不入链 · 不产生 ACK</text>
+
+      <!-- chain -->
+      <rect x="510" y="270" width="210" height="70" rx="10" fill="#f1efe8" stroke="#5f5e5a"/>
+      <text x="615" y="296" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1f">wd_chain 见证链</text>
+      <text x="615" y="316" text-anchor="middle" font-size="11" fill="#5f5e5a">h_n = H(h_{n-1} ‖ payload_n)</text>
+      <text x="615" y="332" text-anchor="middle" font-size="11" fill="#5f5e5a">锚点双槽 · 直写持久化区</text>
+
+      <!-- arbiter -->
+      <rect x="270" y="300" width="190" height="60" rx="10" fill="#faeeda" stroke="#854f0b"/>
+      <text x="365" y="324" text-anchor="middle" font-size="13" font-weight="600" fill="#854f0b">write-arbiter 写权仲裁</text>
+      <text x="365" y="344" text-anchor="middle" font-size="11" fill="#5f5e5a">REMOTE&lt;LOCAL&lt;SAFETY · token 代际</text>
+
+      <line x1="210" y1="205" x2="270" y2="205" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <line x1="460" y1="205" x2="510" y2="180" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <line x1="720" y1="155" x2="780" y2="155" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <line x1="720" y1="190" x2="780" y2="230" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <line x1="615" y1="230" x2="615" y2="270" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <line x1="365" y1="300" x2="510" y2="290" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar2)"/>
+    </svg>
+    <div class="legend">
+      <span class="lg-amber">采样 / 写权</span><span class="lg-teal">判决核</span><span class="lg-purple">会话状态机</span><span class="lg-blue">升级阶梯</span><span class="lg-gray">投递 / 见证链</span>
+    </div>
+    <p class="note">纪律：判决只吃心率，血氧只记录不进 <code>wd_physic</code>。送达 ≠ 应答：投递器无 session 引用，结构上不可能产 ACK；投递结果不入链。html 侧 <code>witness-chain.js</code> 不重算 SHA-256，<code>head</code> 恒 null，链上字节由固件 <code>wd_chain.c</code> + 主仓 <code>aicu_seal_chain_hash</code> 产出，字节等价证据在 <code>fw/tests</code> golden 对拍。<code>wd_vbus</code> 是唯一写入口（降级只读），<code>wd_anchor</code> 双槽掉电保护；二者按分类铁律保留，不被主仓 <code>aicu_bus_handler</code> / <code>aicu_seal_file</code> 替换。</p>
+  </div>
+</section>
+
+<!-- ============ tomato ============ -->
+<section id="tomato">
+  <h2>四、tomato：目录分层与逻辑流程</h2>
+
+  <h3>4.1 目录分层职责（实读目录）</h3>
+  <table>
+    <tr><th>层 / 目录</th><th>职责</th><th>实际文件（节选）</th></tr>
+    <tr>
+      <td><code>doc/🔵-physical/</code></td>
+      <td>pinout、模拟器说明书、C6 IO 规划、资源占用与共享、IO 占用复用、接收通道增补</td>
+      <td><code>01-pinout.md</code>、<code>02-模拟器说明书.md</code>、<code>02-ESP32-C6-IO规划.md</code>、<code>pinout-C6.json</code>、<code>pinout-S3.json</code></td>
+    </tr>
+    <tr>
+      <td><code>doc/🟠-decision/</code></td>
+      <td>设计决策、sim 测试规约、自检清单、双灯接续、家人群广播、设备标签、错误通道、信息降级、旋钮档位表</td>
+      <td><code>02-设计决策规约.md</code>、<code>03-sim测试规约.md</code>、<code>05-双灯无缝接续.md</code>、<code>06-家人群广播与免打扰.md</code>、<code>10-旋钮抽象与档位表.md</code></td>
+    </tr>
+    <tr>
+      <td><code>doc/🟣-产品/</code></td>
+      <td>使用手册</td>
+      <td><code>01-使用手册.md</code></td>
+    </tr>
+    <tr>
+      <td><code>html/core/</code></td>
+      <td>中立内核（零 wx.* / 零浏览器 / 零网络；时钟与存储注入）：会话机、proc 契约、见证链、错误通道、光/色板/档位、一灯多 App 宿主、配置层/留痕/环境光/空闲窗/采样仲裁/同意闸/归因/效率/认知/云对比/蓝牙源/配对/接续/双控/广播</td>
+      <td><code>session-model.js</code>、<code>session-runtime.js</code>、<code>proc-model.js</code>、<code>witness-store.js</code>、<code>err-channel.js</code>、<code>err-catalog.js</code>、<code>light.js</code>、<code>light-mixer.js</code>、<code>palette.js</code>、<code>knob.js</code>、<code>app-host.js</code>、<code>app-manifest.js</code>、<code>app-presets.js</code>、<code>config-layers.js</code>、<code>config-snapshot.js</code>、<code>daylight.js</code>、<code>idle-window.js</code>、<code>sensor-record.js</code>、<code>record-buffer.js</code>、<code>sample-arbiter.js</code>、<code>consent-gate.js</code>、<code>attribution.js</code>、<code>efficiency.js</code>、<code>cognition.js</code>、<code>cloud.js</code>、<code>ble-source.js</code>、<code>pairing.js</code>、<code>handoff.js</code>、<code>dual-control.js</code>、<code>broadcast.js</code>、<code>write-arbiter.js</code>、<code>mock-bus.js</code> …</td>
+    </tr>
+    <tr>
+      <td><code>html/pc/</code></td>
+      <td>PC 端进程守护：proc 注册表 / 封套 / 生命周期 / 双流水线对拍 / 崩溃重启 / SSE</td>
+      <td><code>proc-daemon.js</code>、<code>proc-worker.js</code></td>
+    </tr>
+    <tr>
+      <td><code>html/web/</code></td>
+      <td>本地调试台外壳：零依赖静态服务器、页面接线、页面桥接、守护客户端、core 打包与一致性校验</td>
+      <td><code>serve.js</code>、<code>app.js</code>、<code>page-bridge.js</code>、<code>daemon-client.js</code>、<code>build.js</code>、<code>core.bundle.js</code>、<code>index.html</code>、<code>style.css</code></td>
+    </tr>
+    <tr>
+      <td><code>html/apps/</code></td>
+      <td>一灯多 App 承载层：manifest 规范、记录规格、改造边界、样例（preset / hybrid / night-focus）</td>
+      <td><code>README.md</code>、<code>RECORD-SPEC.md</code>、<code>CUSTOM-SPEC.md</code>、<code>user/example-*/manifest.json</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/Firmware/now/v2.0.0/shared/</code></td>
+      <td>跨平台公版：抽象接口（事件/配置存储、时间源、传感器基类）+ EventSeal、ConfigManager、RCIntegrator、DeviceClock、HttpEventsApi；禁 include 平台专属 API</td>
+      <td><code>IEventStorage.h</code>、<code>IConfigStorage.h</code>、<code>ITimeProvider.h</code>、<code>ISensor.h</code>、<code>EventSeal.cpp</code>、<code>ConfigManager.cpp</code>、<code>RCIntegrator.cpp</code>、<code>DeviceClock.cpp</code>、<code>HttpEventsApi.cpp</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/Firmware/now/v2.0.0/c6/</code></td>
+      <td>ESP32-C6 专属实现（Level 1）：FreeRTOS fast/slow 任务、WiFi、NVS 存储、PIR/按键/WS2812/蜂鸣器</td>
+      <td><code>main.ino</code>、<code>config.h</code>、<code>platformio.ini</code>、<code>NVSStorage.cpp</code>、<code>PirSensor.cpp</code>、<code>ButtonSensor.cpp</code>、<code>WS2812LED.cpp</code>、<code>Buzzer.cpp</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/Firmware/now/v2.0.0/sim/</code></td>
+      <td>PC 模拟器平台实现：Mock 桩（存储/配置/时间/传感器）、双任务 main_sim、CSV 回放、test_api 断言、vendored sha256</td>
+      <td><code>main_sim.cpp</code>、<code>MockStorage.*</code>、<code>MockConfigStorage.*</code>、<code>MockTimeProvider.*</code>、<code>MockSensor.*</code>、<code>MockSensors.*</code>、<code>tests/test_api.cpp</code>、<code>sha256.c</code></td>
+    </tr>
+    <tr>
+      <td><code>fw/Firmware/archive/</code><br><code>fw/_archive/</code></td>
+      <td>历史版本快照（v0.0.0-mvp / v0.0.1 / v0.1.1 / v1.0.1 番茄钟固件），不进构建</td>
+      <td>Arduino <code>.ino</code> / <code>.cpp</code> 历史稿</td>
+    </tr>
+  </table>
+
+  <h3>4.2 核心链路：core 中立内核 → web 外壳 ↔ 固件（sim / c6）</h3>
+  <div class="flowbox">
+    <svg viewBox="0 0 1100 380" role="img" aria-label="tomato 链路">
+      <defs>
+        <marker id="ar3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#5f5e5a"/>
+        </marker>
+      </defs>
+      <!-- 传感器源 -->
+      <rect x="30" y="40" width="200" height="80" rx="10" fill="#faeeda" stroke="#854f0b"/>
+      <text x="130" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#854f0b">传感器源层</text>
+      <text x="130" y="88" text-anchor="middle" font-size="11" fill="#5f5e5a">ble-source / sensor-source / mock-source</text>
+      <text x="130" y="106" text-anchor="middle" font-size="11" fill="#5f5e5a">事件帧解码 · 离线缓存 · 契约防御</text>
+
+      <!-- core 内核 -->
+      <rect x="290" y="30" width="330" height="200" rx="12" fill="#eeedfe" stroke="#534ab7"/>
+      <text x="455" y="56" text-anchor="middle" font-size="13" font-weight="600" fill="#534ab7">html/core 中立内核（纯逻辑 · 时钟/存储注入）</text>
+      <rect x="308" y="70" width="145" height="52" rx="8" fill="#fff" stroke="#534ab7"/>
+      <text x="380" y="92" text-anchor="middle" font-size="11" fill="#1f1f1f">session-model</text>
+      <text x="380" y="108" text-anchor="middle" font-size="10" fill="#5f5e5a">idle/focus/break</text>
+      <rect x="467" y="70" width="145" height="52" rx="8" fill="#fff" stroke="#534ab7"/>
+      <text x="539" y="92" text-anchor="middle" font-size="11" fill="#1f1f1f">proc-model</text>
+      <text x="539" y="108" text-anchor="middle" font-size="10" fill="#5f5e5a">注册表/封套/生命周期</text>
+      <rect x="308" y="132" width="145" height="52" rx="8" fill="#fff" stroke="#534ab7"/>
+      <text x="380" y="154" text-anchor="middle" font-size="11" fill="#1f1f1f">witness-store</text>
+      <text x="380" y="170" text-anchor="middle" font-size="10" fill="#5f5e5a">见证链落档 · 篡改检测</text>
+      <rect x="467" y="132" width="145" height="52" rx="8" fill="#fff" stroke="#534ab7"/>
+      <text x="539" y="154" text-anchor="middle" font-size="11" fill="#1f1f1f">light / mixer / host</text>
+      <text x="539" y="170" text-anchor="middle" font-size="10" fill="#5f5e5a">曲线 · 合流 · 一灯多 App</text>
+      <rect x="308" y="194" width="304" height="26" rx="8" fill="#fff" stroke="#534ab7"/>
+      <text x="460" y="211" text-anchor="middle" font-size="10.5" fill="#5f5e5a">err-channel · 配置层/留痕 · 环境光 · 空闲窗 · 采样仲裁 · 归因/效率/认知</text>
+
+      <!-- web 外壳 -->
+      <rect x="700" y="60" width="190" height="80" rx="10" fill="#e6f1fb" stroke="#185fa5"/>
+      <text x="795" y="86" text-anchor="middle" font-size="13" font-weight="600" fill="#185fa5">html/web 外壳</text>
+      <text x="795" y="108" text-anchor="middle" font-size="11" fill="#5f5e5a">serve.js 接线 · 页面桥接</text>
+      <text x="795" y="126" text-anchor="middle" font-size="11" fill="#5f5e5a">daemon-client · bundle 一致性</text>
+
+      <!-- pc 守护 -->
+      <rect x="700" y="170" width="190" height="60" rx="10" fill="#e1f5ee" stroke="#0f6e56"/>
+      <text x="795" y="194" text-anchor="middle" font-size="13" font-weight="600" fill="#0f6e56">html/pc 双 proc 守护</text>
+      <text x="795" y="214" text-anchor="middle" font-size="11" fill="#5f5e5a">proc-daemon / proc-worker</text>
+
+      <!-- fw 固件 -->
+      <rect x="290" y="270" width="600" height="80" rx="12" fill="#f1efe8" stroke="#5f5e5a"/>
+      <text x="590" y="296" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1f">fw 固件：shared 公版（跨平台） ↔ c6 专属（ESP32-C6） ↔ sim 模拟器（PC 零硬件）</text>
+      <text x="590" y="318" text-anchor="middle" font-size="11" fill="#5f5e5a">EventSeal 双层封印 · ConfigManager 五指令 · RCIntegrator 阈值/冷却 · HttpEventsApi GET/POST · NVS / Mock 存储</text>
+      <text x="590" y="338" text-anchor="middle" font-size="11" fill="#5f5e5a">协议对齐 aicu_bus_protocol.h：下行 SET_MODE/SET_THRESHOLD/ARM/DISARM/PING；上行 DISTURBANCE/STATE_CHANGE/HEARTBEAT/SENSOR_READING</text>
+
+      <line x1="230" y1="80" x2="290" y2="90" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar3)"/>
+      <line x1="620" y1="100" x2="700" y2="100" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar3)"/>
+      <line x1="620" y1="190" x2="700" y2="190" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar3)"/>
+      <line x1="455" y1="230" x2="455" y2="270" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar3)"/>
+    </svg>
+    <div class="legend">
+      <span class="lg-amber">传感器源</span><span class="lg-purple">中立内核</span><span class="lg-blue">Web 外壳</span><span class="lg-teal">PC 守护</span><span class="lg-gray">固件 / 模拟器</span>
+    </div>
+    <p class="note">分层口径与 cane/watchdog 不同：tomato-html 是<b>数据 / 业务 / 认知</b>职责分层——🔵 基础层（schema/传感器源/蓝牙源）、🟠 业务层（会话机/运行时/proc 契约/见证链/写权/归因）、🟣 认知层（效率分档/认知分级/联网对比）。固件侧不做业务判断：业务逻辑全部在 HTML 侧，换 HTML 页面不换固件。<code>app-host</code>（这一帧谁在跑）与 <code>write-arbiter</code>（谁有权提交诉求）刻意不复用：前者是单进程内存优先级比较，后者是跨进程/终端租约 + seq + CAS。</p>
+  </div>
+</section>
+
+<!-- ============ 三仓横向对比 ============ -->
+<section id="cmp-three">
+  <h2>五、三仓横向对比</h2>
+  <table>
+    <tr>
+      <th style="width:15%">维度</th>
+      <th>cane</th>
+      <th>watchdog</th>
+      <th>tomato</th>
+    </tr>
+    <tr>
+      <td>定位</td>
+      <td>载具（四轮伴随 / 软牵引循迹车）+ 杖端支付 SDK</td>
+      <td>夜间生命体征记录装置原型；见证链第一应用锚</td>
+      <td>番茄专注灯；通用物理事件服务器，固件不实现业务</td>
+    </tr>
+    <tr>
+      <td>固件语言</td>
+      <td>C99（gcc，Makefile）</td>
+      <td>C11（gcc，Makefile）</td>
+      <td>C++14 / Arduino（g++ / platformio）；shared 跨平台 + c6 专属 + sim</td>
+    </tr>
+    <tr>
+      <td>前端 / 调试台</td>
+      <td>原生 JS / CommonJS，零 npm 零构建</td>
+      <td>原生 JS / CommonJS，零 npm 零构建</td>
+      <td>原生 JS / CommonJS，零 npm；<code>web/build.js</code> 打包 core.bundle 并可 <code>--check</code> 校验一致性</td>
+    </tr>
+    <tr>
+      <td>测试入口</td>
+      <td><code>node tests/run_all.js</code>（html）；<code>make testall</code>（fw）；<code>make test</code>（sdk）</td>
+      <td><code>node tests/run_all.js</code>（html）；<code>make testrun</code>（fw）</td>
+      <td><code>node tests/run_all.js</code>（html）；<code>make test-api</code>（fw sim）</td>
+    </tr>
+    <tr>
+      <td>测试套件 / 断言（本地实测 2026-12-17）</td>
+      <td>html 3 套 118 断言；fw 10 套 C 580 断言 / 0 失败；sdk 8 个 C 测试程序 / 0 失败</td>
+      <td>html 11 套 652 断言；fw 16 个测试程序 2478 checks / 0 失败</td>
+      <td>html 32 套 683 断言；fw sim test-api 47 PASS / 0 FAIL（KAT 12/12），6 场景 6/6</td>
+    </tr>
+    <tr>
+      <td>目录分层</td>
+      <td>doc / fw / sdk / html；doc 内 CONTROL · REFERENCE · OUTPUT 三性</td>
+      <td>doc / fw / html；doc 内 🔵物理 · 🟠判决 · 🟣产品</td>
+      <td>doc / html（core · web · pc · apps · tests）/ fw（shared · c6 · sim · archive）</td>
+    </tr>
+    <tr>
+      <td>核心状态机</td>
+      <td>控制权轴 FSM；W01–W16 监督工作流（Q0–Q6）；直线引路五态</td>
+      <td>判决核（差分/积分/θ(t)/分级/解除）；会话 FSM（TELEMETRY/ALARM 跃迁/NOTIFY/ACK）；升级阶梯</td>
+      <td>会话机（idle/focus/break）；proc 契约层；一灯多 App 宿主；光合流合流</td>
+    </tr>
+    <tr>
+      <td>见证 / 封印</td>
+      <td>封套 <code>envelope.c</code> + 主仓 seal 内核；事件 seq 单调；html 侧 hash=null</td>
+      <td><code>wd_chain</code> 链式哈希 + 双槽锚点 + 直写持久化区；golden 字节等价对拍；投递不入链</td>
+      <td><code>witness-store</code> 本地落档（默认 FNV-1a，可注入 SHA-256）；EventSeal RAM+Storage 双层；先封印后发送</td>
+    </tr>
+    <tr>
+      <td>写权 / 仲裁</td>
+      <td><code>exec_gate</code> 执行器唯一写通道；写权变化入链 EVT_WRITE_CLAIM</td>
+      <td><code>write-arbiter</code>：REMOTE&lt;LOCAL&lt;SAFETY，token 代际号；<code>wd_vbus</code> 唯一写入口降级只读</td>
+      <td><code>write-arbiter</code> 跨进程/终端租约 + seq + CAS；<code>app-host</code> 单进程灯权 priority 比较</td>
+    </tr>
+    <tr>
+      <td>外部依赖</td>
+      <td>零 npm 运行依赖；主仓 impl 母版经 vendor 抄本（sha256 / seal），禁跨仓 include</td>
+      <td>同左；抄本 sha256 / seal / bus_handler；<code>wd_vbus</code>/<code>wd_anchor</code> 保留不换</td>
+      <td>同左；sim  vendored sha256；seal 内核接入挂起（crypto 后端 / 历史断代两道闸）</td>
+    </tr>
+    <tr>
+      <td>硬件目标</td>
+      <td>ESP32-S3（正式）/ C6（迁移基线占位）；超声 HC-SR04 + PWM 执行器</td>
+      <td>ESP32-C6；蜂鸣器 GPIO4 / LED GPIO5；数据源 DIY 设备 ESP32-C3/C6/S3 + MAX30102</td>
+      <td>ESP32-C6 单核（Level 1）；WS2812B RGB + PWM 蜂鸣器；未来 S3 双核 / 全志 Linux</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ boom 对照 ============ -->
+<section id="cmp-boom">
+  <h2>六、与 boom 前端模板对照</h2>
+  <p class="note" style="margin-bottom:14px">依据：<code>C:\Users\load\Documents\code\boom\ARCHITECTURE-ANALYSIS.md</code> 与主仓知识教案 <code>knowledge/H-架构与组织/H35-抄结构不抄宽松-前端起手模板的五层边界与配置表驱动.md</code>。boom 为 Vite 6 + React 18 + zustand + Tailwind 的家庭扫雷小项目，Trae 一次性生成、未经人类重构。</p>
+
+  <table>
+    <tr><th style="width:16%">维度</th><th>boom（模板）</th><th>三仓（AICU-SS 实践）</th><th>可迁移 / 不可迁移</th></tr>
+    <tr>
+      <td>分层模型</td>
+      <td>五层：<code>pages</code> 编排 → <code>components</code> 纯 props → <code>stores</code> 按领域四分 → <code>utils</code> 纯函数 → <code>types</code> 接口 + 配置常量表</td>
+      <td><code>core/</code> 中立内核（纯逻辑、不碰 DOM、时钟/存储注入）↔ <code>web/</code> 页面接线；固件另有 <code>fw/sim</code> 端（boom 没有的域）</td>
+      <td>分层干净、边界不混可借；boom 的 React 组件态不借</td>
+    </tr>
+    <tr>
+      <td>状态管理</td>
+      <td>zustand 四个 store（game / member / ranking / settings）互不引用，跨域经 storage 间接共享；状态机写在 store 里</td>
+      <td>状态机在固件 C 内核 / <code>core/</code> 中立模块；调试台经 mock-bus / session 接口观察；跨模块经抽象存储与封套契约</td>
+      <td>「状态机写在内核、上层只调方法」可借；zustand 依赖不借</td>
+    </tr>
+    <tr>
+      <td>存储</td>
+      <td>localStorage 单一出口：键名集中 <code>STORAGE_KEYS</code> + 前缀 + <code>DEFAULT_*</code> + 合并读；<b>缺版本号 / 迁移</b>，部分 get 无 try/catch</td>
+      <td>见证链 / 配置层 / 存储后端由调用方注入（小程序 wx.storage / Web localStorage / 测试内存同一份逻辑）；NVS / RAM / 文件分层；先封印后落档</td>
+      <td>单一出口 + 默认值 + 合并读可借；版本号与兜底要补上；固件侧持久化纪律更严（append-only + 锚点）</td>
+    </tr>
+    <tr>
+      <td>配置表驱动</td>
+      <td><code>Record&lt;枚举, 配置&gt;</code> 难度表（行/列/雷数/双端尺寸）；业务只查表不写 if-else；移动端差异是同表字段</td>
+      <td>判据表 / 工作流表（W01–W16）/ 档位表 / 事件表 / 分级编号表；页面事件按钮按表渲染；<code>revealCell</code> 式「从结果反推表键」被禁止</td>
+      <td>直接照搬：多档配置一律做表，查表键不得由结果反推</td>
+    </tr>
+    <tr>
+      <td>测试</td>
+      <td>无测试、无 ErrorBoundary、无 404 路由（一次性生成副产品）</td>
+      <td>双轨：固件 gcc 直编 C 单测 + KAT 黄金向量；调试台 Node harness 回归（schema 解析头文件逐值对拍、真 HTTP E2E）</td>
+      <td>测试纪律不可省；boom 此项是反面样本</td>
+    </tr>
+    <tr>
+      <td>构建</td>
+      <td>Vite 打包 + TypeScript + Tailwind + ESLint；npm 工具链</td>
+      <td>零 npm、零前端打包；node 原生 http 起调试台；tomato <code>build.js</code> 仅做 core 打包与一致性 <code>--check</code></td>
+      <td>不引入框架/构建链；保持纯脚本可 file:// 打开</td>
+    </tr>
+    <tr>
+      <td>多端复用</td>
+      <td>三端算法各写一份：微信小游戏 <code>main.js</code> 重写扫雷算法，Remotion 再写一份动画数据；公共模块未抽出</td>
+      <td>硬约束一.1 禁子仓间 submodule/symlink/跨仓 include；复用走<b>母版 + 抄本 + 漂移门禁</b>（<code>impl/MANIFEST.txt</code> + <code>vendor_impl.ps1 verify</code>）+ 头文件对拍测试</td>
+      <td>不能照抄「提成跨端共享模块」；用母版/抄本/对拍替代</td>
+    </tr>
+    <tr>
+      <td>零依赖程度</td>
+      <td>低：React / zustand / Vite / Tailwind / 类型工具链全套</td>
+      <td>高：core 不 import 任何框架；调试台零网络；固件只依赖标准库 + 主仓 specs 抄本</td>
+      <td>维持高零依赖；外部能力经注入接口接入</td>
+    </tr>
+    <tr>
+      <td>已知缺口（boom 侧，照抄会踩）</td>
+      <td colspan="2"><code>strict:false</code> 且 unused 检查全关；模块级可变单例 <code>cheatMode</code> 非响应式；定时器句柄进了 store 状态；废类型与 store 字段漂移；localStorage 无版本；<code>BrowserRouter</code> 纯静态部署刷新 404；设计令牌散落；<code>src/assets/react.svg</code> / <code>video-preview.html</code> 残留物；仓库无 TASKS.md 这类并行互斥登记台账</td>
+      <td>抄目录五分法与存储单一出口；别抄类型宽松与模块级单例</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ 常见同类对照 ============ -->
+<section id="cmp-common">
+  <h2>七、与常见同类 app 结构对照</h2>
+  <table>
+    <tr>
+      <th style="width:13%">维度</th>
+      <th>典型 React / Vite 单页应用</th>
+      <th>典型嵌入式固件 + 上位机 / 调试台</th>
+      <th>典型微信小程序 + 云函数</th>
+      <th>三仓落点</th>
+    </tr>
+    <tr>
+      <td>分层方式</td>
+      <td>pages / components / stores / api（请求层）</td>
+      <td>fw 纯逻辑内核 + sim 模拟器；PC 侧 serve.js / 调试台；协议契约在头文件</td>
+      <td>pages / utils / services / cloudfunctions；页面 data + 全局状态</td>
+      <td>core（内核）↔ web（接线）↔ fw/sim（固件与模拟器）；协议对齐主仓 specs</td>
+    </tr>
+    <tr>
+      <td>状态管理</td>
+      <td>zustand / Redux / React Context；响应式 store</td>
+      <td>状态机在 C 固件 / 内核模块；定时器与时钟注入；调试台只读观察窗</td>
+      <td>小程序全局数据 + 页面 setData；云函数无状态会话</td>
+      <td>状态机写内核；上层只调方法；写权仲裁（租约/token）独立成层</td>
+    </tr>
+    <tr>
+      <td>存储</td>
+      <td>localStorage / IndexedDB / 后端数据库</td>
+      <td>NVS / RAM 环 / 文件介质；append-only 见证链 + 锚点；掉电矩阵测试</td>
+      <td>wx.storage / 云数据库 / 缓存文件</td>
+      <td>存储后端注入可替换；先封印后落档；键名集中 + 默认值 + 合并读</td>
+    </tr>
+    <tr>
+      <td>测试</td>
+      <td>Vitest + React Testing Library；组件/集成测试</td>
+      <td>gcc 直编单测 + KAT 黄金向量；Node harness 回归；schema 头文件对拍；真 HTTP E2E</td>
+      <td>开发者工具自动化 / 小程序测试框架；云函数本地调试</td>
+      <td>双轨测试：固件 C 套件 + 调试台 Node 套件；证据链字节等价靠 golden 对拍</td>
+    </tr>
+    <tr>
+      <td>构建</td>
+      <td>Vite 打包产物；TypeScript 编译；CDN 部署</td>
+      <td>make / g++ / platformio；无前端打包；产物上板或 PC 仿真</td>
+      <td>小程序 IDE 打包上传；云函数部署上传</td>
+      <td>零 npm 零构建；纯脚本可离线 file:// 打开</td>
+    </tr>
+    <tr>
+      <td>多端复用</td>
+      <td>Web 优先；移动端靠响应式 / 混合壳</td>
+      <td>纯逻辑内核可移植到 sim / 真机 / 上位机；平台专属层隔离（shared ↔ c6）</td>
+      <td>小程序端；服务端云函数；复用需抽公共层</td>
+      <td>跨仓复用走母版 + 抄本 + 漂移门禁，不提成共享代码模块</td>
+    </tr>
+    <tr>
+      <td>零依赖程度</td>
+      <td>低：框架 + 工具链 + 运行时库</td>
+      <td>高：固件只靠标准库；调试台零网络；外部能力经注入接口</td>
+      <td>中：小程序框架 + 云平台 SDK</td>
+      <td>高零依赖是硬约束方向</td>
+    </tr>
+    <tr>
+      <td>适用场景</td>
+      <td>内容站、后台、交互型 Web 应用</td>
+      <td>硬件原型、实时控制、取证见证、离线兜底场景</td>
+      <td>社交、轻量服务、家用设备配套轻前端</td>
+      <td>cane / watchdog / tomato 均属第二类：设备内核 + 观察窗 + 见证链</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ 测试实测 ============ -->
+<section id="tests">
+  <h2>八、测试实测口径（本地实测 2026-12-17）</h2>
+  <p class="note" style="margin-bottom:14px">工具链：msys2 UCRT64，gcc/g++ 16.2.0，GNU make 4.4.1，cmake 4.5.1，node v22.23.2。下列数字为本轮复跑真实输出；各仓 README 中的历史快照数字若与本表不一致，以本表为准。</p>
+  <table>
+    <tr><th>仓</th><th>入口命令</th><th>套件 / 程序</th><th>实测断言 / checks</th><th>结果</th></tr>
+    <tr><td rowspan="3">cane</td><td><code>node tests/run_all.js</code>（html）</td><td>test_core 35 · test_schema 58 · e2e_http_test 25</td><td>118 / 118</td><td>全绿</td></tr>
+    <tr><td><code>make testall</code>（fw）</td><td>emit 8 · fsm 52 · scene 46 · crowd_terrain 84 · supervision 95 · dock_link 130 · trace 25 · dock_port 47 · bus_endpoint 43 · exec_gate 50</td><td>580 断言 / 0 失败</td><td>编译通过、0 失败</td></tr>
+    <tr><td><code>make test</code>（sdk）</td><td>8 个 C 测试程序（test / proto / witness / c2 / reconcile / ed25519 / verify / announce）；announce 54 passed</td><td>0 失败（未汇总断言总数，以各程序 harness 为准）</td><td>编译通过、0 失败</td></tr>
+    <tr><td rowspan="2">watchdog</td><td><code>node tests/run_all.js</code>（html）</td><td>schema 103 · escalate 30 · physic 40 · fsm 96 · witness_chain 57 · mock_bus 63 · bus_client 26 · notify_sender 51 · write_arbiter 48 · page 86 · e2e 52</td><td>652 / 652</td><td>全绿</td></tr>
+    <tr><td><code>make testrun</code>（fw）</td><td>s0 295 · s1 44 · crc_anchor 73 · dwregion 303 · record 60 · escalate 178 · handover 134 · vbus 128 · session 964 · spo2 51 · notify_port 78 · seal_equiv 35 · anchor_backend 54 · endpoint 50 · physic_source 31（main_test 未进 testrun 顺序）</td><td>2478 checks / 0 失败</td><td>ALL GREEN</td></tr>
+    <tr><td rowspan="2">tomato</td><td><code>node tests/run_all.js</code>（html）</td><td>32 套 Node 回归（schema / attribution / output / efficiency / cloud / ble_source / cognition / sensor_flow / witness_store / proc_model / proc_daemon / write_arbiter / light / light_mixer / sensor_record / sample_arbiter / palette / app_manifest / handoff / dual_control / broadcast / pairing / app_host / err_channel / app_trust / config_layers / config_snapshot / idle_window / daylight / knob / mock_bus …）</td><td>683 / 683</td><td>全绿</td></tr>
+    <tr><td><code>make test-api</code>（fw sim）</td><td>SHA-256 KAT v1 12 向量（含 55/56/63/64/65/119/120/1000 分块边界）· HttpEventsApi handler 实调 · ConfigManager 持久化重载 · DISTURBANCE 自然触发链</td><td>47 PASS / 0 FAIL；KAT 12/12；6 场景 6/6（README 口径）</td><td>退出码 0</td></tr>
+  </table>
+  <div class="ok">
+    <h2>本轮未改任何固件 / 前端源码</h2>
+    <ul>
+      <li>三仓测试均一次跑通；无真实编译或运行失败需要修复。</li>
+      <li>跑完已清理构建产物（*.exe / *.o / 模拟器二进制），各仓 <code>git status</code> 不携带入库二进制。</li>
+      <li>主仓 <code>aicu-ss</code> 本轮 4 个 C 套件 + SHA-256 KAT 已于前序轮次两入口实跑：KAT 12/12、seal 45、bus 47、port 22，合计 126 断言。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 遗留与口径 ============ -->
+<section id="notes">
+  <h2>九、遗留项与口径说明</h2>
+  <div class="warn">
+    <h2>未决 / 存疑（如实列出）</h2>
+    <ul>
+      <li><b>子仓抄本漂移门禁待统一 sync</b>：各仓 <code>fw/.vendor/impl.lock</code> 与部分抄本仍为旧 raw 口径 / 陈旧抄本，由主控在全部子 agent 收工后统一 <code>vendor_impl.ps1 -Command sync</code> 重写；本轮未写任何他仓 lock 或抄本。</li>
+      <li><b>tomato seal 内核接入挂起</b>：crypto 后端（mbedtls vs 自含）与历史断代（NVS 旧算法 seal 记录）两道闸未过；sim 的 <code>stub_sha256.h</code> 已是薄适配层转调 vendored sha256。</li>
+      <li><b>真机 bench 未做</b>：watchdog BLE 心率/血氧通道、tomato C6 定时器精度/NVS 分区/WiFi 阻塞/GPIO 消抖、cane 上板均待实物；调试台与 sim 覆盖不替代真机证据。</li>
+      <li><b>watchdog <code>wd_contract</code> / <code>wd_view</code> / <code>wd_svcport</code></b> 仍为占位（返回 <code>WD_ERR_NOT_IMPLEMENTED</code>）；旧 Arduino sketch 已归档冻结，与现行 src 扁平结构不同步，新硬件就位需按 <code>fw/README.md</code> 分层重写 sketch。</li>
+      <li><b>tomato html/TASKS.md</b> 存在他 agent 未提交改动，本轮未触碰、未纳入提交。</li>
+    </ul>
+  </div>
+  <h3>口径约定</h3>
+  <table>
+    <tr><th style="width:26%">项</th><th>口径</th></tr>
+    <tr><td>摘要 / 哈希</td><td>主仓 vendor 摘要基于 CRLF→LF 归一化后的 UTF-8 内容（与 <code>vendor_impl.ps1 Get-Sha</code> 一致）；KAT 黄金向量在 <code>specs/kat/</code> 与各仓 <code>fw/tests/kat/</code>。</td></tr>
+    <tr><td>断言计数</td><td>固件 C 套件以各程序 harness 输出为准；无汇总总数的套件（cane sdk）只报「0 失败」，不自行汇总断言。html 套件以 <code># pass N / M</code> 为准。</td></tr>
+    <tr><td>范围边界</td><td>本图只覆盖 aicu-app-cane / aicu-app-tomato / aicu-app-watchdog；aicu-infra（sseed / bizflow）、aicu-ref（tarski）、boom 仅作对照引用，不在结构结论内。</td></tr>
+    <tr><td>跨仓纪律</td><td>子仓之间禁 submodule / subtree / symlink / 跨仓 <code>#include</code>；specs/*.h 为 CONTROL 只读标准；改接口签名须走修宪流程。</td></tr>
+  </table>
+</section>
+
+<footer>
+  <div class="wrap">
+    本文档由主仓 <code>aicu-ss</code> 生成并归档于 <code>doc/</code>；三仓目录、函数名、状态名与测试数字均逐仓读码核对，测试口径本地实测 2026-12-17。三仓独立可运行，跨仓无代码依赖。
+  </div>
+</footer>
+
+</div>
+</body>
+</html>
