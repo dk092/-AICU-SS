@@ -218,6 +218,11 @@ P3 触及记录格式（C4 时钟可信度 / C5 UNKNOWN 对账），此前因宪
 
 ## 6. 完成记录
 
+- **2026-12-17（H37 番茄工作法母体—子体架构入知识库，Doubao，本地 commit，未推送）**。
+  - **新建** `knowledge/H-架构与组织/H37-母体与子体-番茄工作法如何经抽象端口协调番茄灯等执行子体.md`：概念归属≠运行依赖 / 职责边界表 / 分层架构与依赖方向（界面→应用编排→领域核心→抽象端口←子体实现）/ 母体 8 模块 / 6 个抽象端口 + 场景对象 / 三层状态与阶段到时处理 / 硬件边界 / 建议落地结构 / 9 步开发计划（P1–P9）/ 8 项未决 / 自测题。
+  - **索引回灌**：`knowledge/README.md` 总篇数 255→256、分区合计 233→234、H 行 37→38 并补 H37 条目；`knowledge/build_reader.py` 重建阅读器（文章 233 篇）；`node knowledge/check_reader.js` 结构自检 0 错误（44 条存量 `file:///e:/` 外链告警）。
+  - **口径**：只存讨论稿与开发计划，未改任何代码；未 push。
+
 - **2026-12-17（续）B41 文档小修订 + 复发覆盖，doubao-subagent-aicu-ss doc，本地 commit，未推送**。
   - **cane html 口径更新**：另一路已固化 `html/tests/test_browser.js`（headless Edge CDP 点击回归，无 msedge 时 SKIP 不计失败）并接入 run_all；复跑 `node tests/run_all.js` 实测 **4 套 145/145**（test_core 35 · test_schema 58 · test_browser 26 · e2e_http_test 26，e2e 补 1 断言 25→26）。文档同步：结构文件清单补 test_browser.js；流程注记补 CMD_ACTIONS 含 CONFIRM 边界确认按钮（CMD_STR 6，跨 holder 先 pending_confirm 再 CONFIRM 落地）。
   - **过时表述修正**：原「子仓抄本漂移门禁待统一 sync」条已改为已闭环——2026-12-16 主控统一 sync 后 verify `VERIFY OK (3 repo(s), 29 file mapping(s))`，LF 归一化口径，93ae601 版 bus_protocol.h 已同步三仓；本轮复查 verify 仍 OK（3 repo / 29 mapping）。
