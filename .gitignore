@@ -74,6 +74,15 @@ demos/
 *.out
 *.app
 
-# knowledge 知识库阅读器生成物（build_reader.py 输出，约 1.7MB，改一篇文章整份都会变）
-# 源在 knowledge/*.md + _reader_template.html + build_reader.py 三个，本地产物不入库
+# knowledge 知识库阅读器生成物（build_reader.py 输出，静态多页站 + 机器入口，约 45MB，改一篇文章全部都会变）
+# 源在 knowledge/**/*.md + _reader_template.html + build_reader.py 三个，本地产物不入库
 /knowledge/reader.html
+/knowledge/L0.html
+/knowledge/L1.html
+/knowledge/L2.html
+/knowledge/L3.html
+/knowledge/L4.html
+/knowledge/kb/
+/knowledge/kb-index.json
+/knowledge/llms.txt
+/knowledge/sitemap.xml

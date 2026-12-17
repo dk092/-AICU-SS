@@ -24,6 +24,8 @@
 
 **当前条目**：
 
+- [进行中] Doubao（知识库阅读器静态化与朗读改造） · 2026-12-17 · `knowledge/F-愿景与方法论/F28-追光朗读与混合语音打断-无障碍阅读器的行业做法与我们的取值.md`（新建）、`knowledge/build_reader.py`（重写：静态多页/L0–L4/kb-index/llms/sitemap/英文 lang 包裹）、`knowledge/_reader_template.html`（重写：语义骨架/朗读追光/四档语音打断/暂停解读图层/批注）、`knowledge/check_reader.js`（新建自检脚本）、`knowledge/README.md`（总篇数 253→254、F 行 27→28）、`scripts/lint_docs.py`（排除生成物 `knowledge/kb/`）、`.gitignore`（忽略生成物）、`TASKS.md`（本登记） · 补 F28 行业通用做法（WCAG 2.2 / APG / EPUB Media Overlays / DAISY / 沉浸式阅读器 / barge-in / 浏览器 TTS）并按用户默认值落地 P0 静态化 + P1 朗读追光 + P2 语音打断 + 主观暂停解读图层；生成后 node 自检与 headless 验证
+
 - [进行中] Doubao（Boom 结构分析入知识库） · 2026-12-16 · `knowledge/H-架构与组织/H35-抄结构不抄宽松-前端起手模板的五层边界与配置表驱动.md`（新建）、`knowledge/README.md`（总篇数 252→253、H 行 35→36 并补 H35 条目）、`TASKS.md`（本登记） · 把 `boom/ARCHITECTURE-ANALYSIS.md` 整理成 H35 教案入库（五层边界 / 配置表驱动 / 存储单一出口 / 11 条别抄问题 / 起手模板改造清单 / 不跨仓共享代码的边界）；附各子仓优化方案（只读勘察，未改其他仓文件）
 
 - [进行中] Doubao（garage-tycoon 对接 mvp） · 2026-12-02 · `knowledge/K-游戏化/prototype/`（`garage-tycoon.html`、`mvp-bridge.js`、`start-game.cmd`、`mvp对接方案.md`、`README.md`（新建）、`screenshots/`）、`TASKS.md`（本登记） · 按用户拍板落地三条：①钱包只承接外部收支（采购/广告/营业款结转）+ 右栏对账面板与结转按钮；②配件采购真扣款、余额不足拒单（不赊账不降级）；③广告曝光按「会话+广告位+30min 窗口」在 SQLite 唯一键去重、点击 60s 频控 + 会话封顶。另新增第二广告位（车间等候区，CPC）、客户报价决策玩法（广告曝光影响原厂件接受度）、2 个新故障 + 配件行会员卡升级。**跨仓**：只读 `bizflow-server/mvp`，为「结转入账」新增 1 个 `POST /api/v1/account/{id}/credit` 接口（该仓其余不动、未提交，已向用户报备；约束「bizflow-server 不再产生改动」与「结转必须真实入账」冲突时的取捨）。⚠️ 不碰 `specs/`、不碰 `knowledge/README.md` 与 `reader.html`（他人未提交改动）

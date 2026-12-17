@@ -377,7 +377,8 @@ def check_knowledge(repo_root):
 
     all_md = []
     for dp, dn, fn in os.walk(kdir):
-        dn[:] = [d for d in dn if d not in {".git", "node_modules", ".venv"}]
+        # kb/ 是 build_reader.py 生成的每篇 .md 原文副本（生成物，不入库），不计入源篇数
+        dn[:] = [d for d in dn if d not in {".git", "node_modules", ".venv", "kb"}]
         for f in fn:
             if f.endswith(".md"):
                 all_md.append(os.path.relpath(os.path.join(dp, f), kdir))
