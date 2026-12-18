@@ -34,12 +34,20 @@ if (idx.count !== idx.articles.length || idx.article_count !== idx.articles.leng
 }
 
 // 1) 每篇文章页
+// site_base：build_reader.py 设了 KB_SITE_BASE 时，kb-index 里的 url/md_url 是绝对地址；
+// 先剥掉站点根，再按站内相对路径判定文件是否存在，否则带域名一上线自检就会全红。
+const siteBase = String(idx.site_base || '').replace(/\/+$/, '');
+const toRel = (u) => {
+  let s = String(u || '');
+  if (siteBase && s.startsWith(siteBase + '/')) s = s.slice(siteBase.length + 1);
+  return s.replace(/^https?:\/\/[^/]+\//, '').replace(/^\.\//, '');
+};
+
 let totalHtmlBytes = 0, minArticle = 1e9, maxArticle = 0, maxPage = '';
 for (const a of idx.articles) {
-  const htmlRel = `kb/${a.slug[0] || ''}`; // placeholder, use md_url? url may be full
   const url = a.url || '';
-  const rel = url.replace(/^https?:\/\/[^/]+\//, '').replace(/^\.\//, '');
-  const mdRel = (a.md_url || '').replace(/^https?:\/\/[^/]+\//, '').replace(/^\.\//, '');
+  const rel = toRel(url);
+  const mdRel = toRel(a.md_url);
   if (!exists(rel)) { err(`文章静态页缺失: ${rel}`); continue; }
   if (!exists(mdRel)) { err(`文章 .md 副本缺失: ${mdRel}`); }
   const html = read(path.join(ROOT, rel));
@@ -89,7 +97,7 @@ for (const r of idx.routes || []) {
   if (!exists(rel)) { err(`路线页缺失: ${rel}`); continue; }
   const html = read(path.join(ROOT, rel));
   for (const it of r.items) {
-    if (!html.includes(it.url.replace(/^https?:\/\/[^/]+\//, ''))) err(`${rel} 缺路线条目链接: ${it.url}`);
+    if (!html.includes(toRel(it.url))) err(`${rel} 缺路线条目链接: ${it.url}`);
   }
 }
 
@@ -127,7 +135,7 @@ function checkLinks(rel, rawHtml) {
 }
 for (const rel of pages) checkLinks(rel, read(path.join(ROOT, rel)));
 for (const a of idx.articles) {
-  const rel = (a.url || '').replace(/^https?:\/\/[^/]+\//, '').replace(/^\.\//, '');
+  const rel = toRel(a.url);
   if (exists(rel)) checkLinks(rel, read(path.join(ROOT, rel)));
 }
 
