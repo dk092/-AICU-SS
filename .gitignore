@@ -86,3 +86,6 @@ demos/
 /knowledge/kb-index.json
 /knowledge/llms.txt
 /knowledge/sitemap.xml
+
+# 仿真运行产物（子仓 aicu-app-biped/sim 的可复现输出，随 E15 案例复制过来；不入库）
+rc_step_solver_mvp_result.json
