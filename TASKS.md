@@ -24,6 +24,8 @@
 
 **当前条目**：
 
+- [进行中] WorkBuddy · 2026-12-19 · `knowledge/B-电子工程/B17-自研永磁步进替代线性电磁铁-三个新收益与七个新风险.md`、`knowledge/E-案例与实测数据/E15-求解器MVP-单自由度静立与冲扰复位.md`、`TASKS.md`（本登记） · 按子仓 `aicu-app-biped/OPEN-QUESTIONS.md` Q1 拍板（选 A「保留原文 + 顶部勘误块」）：两篇顶部加勘误块，指向子仓 `doc/🟠-decision/A03 §5`；三处作废口径——① `mgl=0.196` 应为 `1.96`（`l=0.20 m`）；② "静立 0.08 W 验证零电流保持"中 0.08 W 是电机纠偏耗电，折算后 0.00 W 才是零电流保持；③ `k_joint=k_det×N²` 须同侧比较。正文原文不动，仅追加勘误。**未改 specs/、未动他人未提交改动**
+
 - [已收工] Doubao（三仓结构对比 + 分批推送 + 阅读器收尾） · 2026-12-18 · `knowledge/B-电子工程/B15-能量收集与无源自供电节点.md`、`knowledge/B-电子工程/B16-无线范式横评-从BLE4.0到WiFi-Zigbee-Thread.md`、`knowledge/H-架构与组织/H38-抽象不省引脚也不省时间-番茄灯七轮问答的五类错配与三条判据.md`（三篇并行会话草稿入库）、`knowledge/README.md`（去掉「未提交」表述，标明 264 已含三篇）、`TASKS.md`（本登记） · 1) 逐仓 `git fetch` 后按阶段批次推送（aicu-ss 7 / cane 1 / tomato 2，推后均已落后 0）；2) 复核 cane `CONFIRM` 按钮与 headless 回归已在库（`run_all` 145/145），交接单该项作废；3) 重建阅读器（241 篇）并跑 `check_reader.js` / `check_reader_mobile.js`，`KB_SITE_BASE` 写死 doubao.link 站点根；4) 产出并发布三仓结构对比 HTML。**未动** `specs/`；tomato 工作区 3 个改动文件与新增决策文档原样保留未提交
 
 - [已收工·待提交] Doubao（新子仓 aicu-app-biped 立仓登记） · 2026-12-18 · `doc/B30-组织仓库登记簿.md`（新增「额外仓（第 13 个）」小节，登记 `aicu-app-biped` 定位/本地路径/远端待建/主仓关联）、`TASKS.md`（本登记） · 双足机器人单独立仓，方法按工程控制论五问组织（建模→能控能观→稳定→相平面与描述函数→综合），仓内 18 文件已 root-commit `34b235f`；主仓只做登记，**未改 specs/、未动他人未提交改动**
