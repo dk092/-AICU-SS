@@ -24,7 +24,7 @@
 
 **当前条目**：
 
-- [进行中] Doubao · 2026-12-19 · `README.md`（生态矩阵 + 面向行业应用锚点表加 driver 行）、`doc/B30-组织仓库登记簿.md`（**只追加**「额外仓（第 14 个）」小节，未触碰第 13 行 biped 段落）、`TASKS.md`（本登记） · 第 4 个应用锚 `aicu-app-driver` 入列：原 `E:\code\DriverAssistant` 迁入容器为 `E:/code/AICU-SS/aicu-app-driver`（**git 历史连续**，非重开初始提交），仓内已补 README 对齐声明（v0.9 文档层）+ 规约→代码转换表 + `doc/` 索引 + TASKS §0，远端改指 `aicu-ss/aicu-app-driver`（**Gitee 尚未建仓，push 待建**）。**未改 specs/**；与同处 B30 的 biped 并行条目仅同文件不同段落，无覆盖
+- [已收工] Doubao（第 4 个应用锚 aicu-app-driver 入列） · 2026-12-19 · `README.md`（生态矩阵 + 面向行业应用锚点表加 driver 行）、`doc/B30-组织仓库登记簿.md`（**只追加**「额外仓（第 14 个）」小节，未触碰第 13 行 biped 段落）、`TASKS.md`（本登记） · 第 4 个应用锚 `aicu-app-driver` 入列：原 `E:\code\DriverAssistant` 迁入容器为 `E:/code/AICU-SS/aicu-app-driver`（**git 历史连续**，非重开初始提交），仓内已补 README 对齐声明（v0.9 文档层）+ 规约→代码转换表 + `doc/` 索引 + TASKS §0，远端改指 `aicu-ss/aicu-app-driver`（**Gitee 尚未建仓，push 待建**）。**未改 specs/**；与同处 B30 的 biped 并行条目仅同文件不同段落，无覆盖
 
 - [进行中] Doubao · 2026-12-19 · `doc/B30-组织仓库登记簿.md`、`TASKS.md`（本登记） · 子仓 `aicu-app-biped` 远端建立后回补登记：B30 第 13 行「远端」由"暂不建"改为 `gitee.com/aicu-ss/aicu-app-biped.git`（2026-12-19 建，私有，`master` 已推 29 提交）。触发依据是子仓 README §9 条件①"要在第二台机器上开发"（换机工作）。**未改 specs/、未动他人未提交改动**
 
