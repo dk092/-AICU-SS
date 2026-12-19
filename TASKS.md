@@ -24,6 +24,8 @@
 
 **当前条目**：
 
+- [进行中] Doubao · 2026-12-19 · `doc/B30-组织仓库登记簿.md`、`TASKS.md`（本登记） · 子仓 `aicu-app-biped` 远端建立后回补登记：B30 第 13 行「远端」由"暂不建"改为 `gitee.com/aicu-ss/aicu-app-biped.git`（2026-12-19 建，私有，`master` 已推 29 提交）。触发依据是子仓 README §9 条件①"要在第二台机器上开发"（换机工作）。**未改 specs/、未动他人未提交改动**
+
 - [进行中] WorkBuddy · 2026-12-19 · `knowledge/B-电子工程/B17-自研永磁步进替代线性电磁铁-三个新收益与七个新风险.md`、`knowledge/E-案例与实测数据/E15-求解器MVP-单自由度静立与冲扰复位.md`、`TASKS.md`（本登记） · 按子仓 `aicu-app-biped/OPEN-QUESTIONS.md` Q1 拍板（选 A「保留原文 + 顶部勘误块」）：两篇顶部加勘误块，指向子仓 `doc/🟠-decision/A03 §5`；三处作废口径——① `mgl=0.196` 应为 `1.96`（`l=0.20 m`）；② "静立 0.08 W 验证零电流保持"中 0.08 W 是电机纠偏耗电，折算后 0.00 W 才是零电流保持；③ `k_joint=k_det×N²` 须同侧比较。正文原文不动，仅追加勘误。**未改 specs/、未动他人未提交改动**
 
 - [进行中] WorkBuddy · 2026-12-19 · `.gitignore`、`TASKS.md`（本登记） · 按 OPEN-QUESTIONS Q6 拍板（选 B）：主仓 `knowledge/E-案例与实测数据/rc_step_solver_mvp_result.json`（子仓仿真的可复现运行产物，随 E15 复制过来）此前未 ignore，追加规则忽略；其余并行会话遗留文件与子仓 `sim/` 产物原样不动
