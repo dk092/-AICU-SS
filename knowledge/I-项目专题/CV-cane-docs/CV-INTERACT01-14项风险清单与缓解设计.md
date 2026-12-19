@@ -2,7 +2,7 @@
 
 **学科**：人机交互（HRI）/ 用户体验（UX）
 **仓库/模块**：`aicu-app-cane` / `INTERACT`（14 项风险清单与缓解设计）
-**项目锚点**：`aicu-app-cane/doc/_reference/06-手部占用与14项新问题清单-2026-11-15.md`（§1 手部占用三方案对比、§2 14 项问题清单、§3 最该优先解决的三条）；`aicu-app-cane/doc/_reference/02-系统设计主文档-终版-2026-11-15.md` §六–§十二（三轮/盲杖时期设计，已过时）
+**项目锚点**：`aicu-app-cane/doc/_reference/06-手部占用与14项新问题清单-2026-11-15.md`（§1 手部占用三方案对比、§2 14 项问题清单、§3 最该优先解决的三条）；`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §六–§十二（三轮/盲杖时期设计，已过时）
 **三层截断位置**：全层
 **先修**：`CV-HRI03-手部占用与站立任务的需求分层.md`（已存在，互为补充）
 **建议课时**：25–30 分钟
@@ -151,6 +151,6 @@ doc/06 §2 给了每项的"是否可接受"：
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane/doc/_reference/06-手部占用与14项新问题清单-2026-11-15.md`（完整 14 项清单）、`aicu-app-cane/doc/_reference/02-系统设计主文档-终版-2026-11-15.md`（§六–§十二 三轮时期的具体设计）、`aicu-app-cane/doc/_reference/04-产品用户交互愿景-2026-11-14.md`（UX 类缓解设计的 condensed 映射）
+- 仓内：`aicu-app-cane/doc/_reference/06-手部占用与14项新问题清单-2026-11-15.md`（完整 14 项清单）、`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md`（§六–§十二 三轮时期的具体设计）、`aicu-app-cane/doc/_reference/doc-history/04-产品用户交互愿景-2026-11-14.md`（UX 类缓解设计的 condensed 映射）
 - 知识库：`CV-HRI03-手部占用与站立任务的需求分层.md`（已存在，互为补充；本文讲的是风险清单全景，HRI03 讲的是具体需求分层）、`CV-FSM02-安全层的不可降级性与熔断.md`（确认疲劳的安全级属性）
 - 经典：Cognitive Ergonomics for Medical Devices（认知负荷理论，解释为什么"确认疲劳"是安全级问题）；ISO 9241-210（人机交互设计原则）

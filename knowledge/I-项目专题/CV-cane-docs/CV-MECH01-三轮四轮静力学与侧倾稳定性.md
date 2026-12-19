@@ -1,7 +1,7 @@
 # 为什么「三轮更灵活」和「三轮更容易翻」是同一件事？
 
 **学科**：机械工程 / 车辆工程（地面车辆静力学与操纵稳定性）
-**仓库/模块**：`aicu-app-cane-docs` / `MECH`（底盘构型选型与防跌倒的结构侧约束）
+**仓库/模块**：`aicu-app-cane` / `MECH`（底盘构型选型与防跌倒的结构侧约束）
 **项目锚点**：`doc/02-系统设计主文档-终版-2026-11-15.md` §5（三轮/四轮对比与结论）、§6（可收放第三轮与防跌倒）、§14（闸机净宽与轮距硬校核）；`aicu-app-cane/fw/src/vehicle_payload.h:evt_failsafe_t`（第三轮失效语义）
 **三层截断位置**：全层
 
@@ -191,7 +191,7 @@ t = v/a     = 0.70 s
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §5、§6、§14、§15；`aicu-app-cane-docs/doc/03-导盲犬替代性分析-2026-11-14.md`（为什么需要「站立态」支撑）。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §5、§6、§14、§15；`aicu-app-cane/doc/_reference/doc-history/03-导盲犬替代性分析-2026-11-14.md`（为什么需要「站立态」支撑）。
 - 代码：`aicu-app-cane/fw/src/vehicle_payload.h`（`evt_failsafe_t`、`wheel3_state_t`）、`aicu-app-cane/fw/src/vehicle_payload.c:cv_serialize_failsafe`（跨仓引用）。
 - 既有知识：`D02-滞回系统稳定性.md`（同样是「余量不足就抖」的结构，只是变量换成角度）。
 - 经典教材：Gillespie《Fundamentals of Vehicle Dynamics》对侧倾刚度、载荷转移与翻倒阈值的处理是行业标准参考；ISO 26262 的 FTTI 概念在「多快必须停住」上给出方法论（不引用具体条款号）。

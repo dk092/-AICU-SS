@@ -1,7 +1,7 @@
 # 一辆车被「人」和「车」同时控制时，切换凭什么不出事？
 
 **学科**：控制科学与工程 / 离散事件系统（Discrete Event Systems, DES）
-**仓库/模块**：`aicu-app-cane-docs` / `FSM`（运营子模式与驱动轮的离散状态设计；可执行实现落在 `aicu-app-cane-fw`）
+**仓库/模块**：`aicu-app-cane` / `FSM`（运营子模式与驱动轮的离散状态设计；可执行实现落在 `aicu-app-cane-fw`）
 **项目锚点**：`doc/12-盲道场景双层状态机设计-2026-11-19.md` §2.1、§2.2；`aicu-app-cane/fw/src/fsm.c:cv_fsm_switch`、`aicu-app-cane/fw/src/fsm.c:cv_fsm_needs_confirm`；`aicu-app-cane/fw/src/straight_fsm.c:cv_str_tick`；`aicu-app-cane/fw/src/vehicle_supervision.c:WF_TABLE`
 **三层截断位置**：全层
 
@@ -169,7 +169,7 @@ d_total = v * t_ctrl + d_brake = 0.12 + 0.18 = 0.30 m
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane/doc/_reference/doc-history/12-盲道场景双层状态机设计-2026-11-19.md`（双层设计原案）、`aicu-app-cane/doc/_reference/doc-history/14-保底租约与固定状态机设计-2026-11-19.md`（G0/G1/G2 与 15 工作流）、`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §4、§6。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/12-盲道场景双层状态机设计-2026-11-19.md`（双层设计原案）、`aicu-app-cane/doc/_reference/doc-history/14-保底租约与固定状态机设计-2026-11-19.md`（G0/G1/G2 与 15 工作流）、`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §4、§6。
 - 代码：`aicu-app-cane/fw/src/fsm.c`、`straight_fsm.c`、`vehicle_supervision.c`（均属 `aicu-app-cane-fw` 仓，跨仓引用）。
 - 既有知识：`D02-滞回系统稳定性.md`（滞回为什么等价于带记忆的守卫）、`D04-混合动态系统.md`（连续演化 + 离散跳变的交互规则）。
 - 经典教材：Harel 的状态图（statecharts）论文是层次状态机与正交区域的源头；Lee & Seshia《Introduction to Embedded Systems》对离散事件系统与互锁有系统处理。

@@ -171,6 +171,6 @@ FTTI = 4 ÷ 1.2 ≈ 3.333 s = 3333 ms
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane/doc/_reference/doc-history/14-保底租约与固定状态机设计-2026-11-19.md`（§0 结论先行、§1 三处机制精修、§2 三层保底定义、§3-§5 工作流与抢占）、`aicu-app-cane/doc/_reference/15-参考标准落地工作计划-2026-11-19.md`（ISO 26262 FTTI 来源）
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/14-保底租约与固定状态机设计-2026-11-19.md`（§0 结论先行、§1 三处机制精修、§2 三层保底定义、§3-§5 工作流与抢占）、`aicu-app-cane/doc/_reference/doc-history/15-参考标准落地工作计划-2026-11-19.md`（ISO 26262 FTTI 来源）
 - 知识库：`CV-FSM03-直行段的三层保底与租约降档.md`（同主题，讲的是 FSM 层状态不变量；本文讲的是租约物理意义和 FTTI 预算）、`CV-ARCH01-三层壳架构与Simplex安全控制器.md`（Decision Module 独立性是本文 caller 守卫的源头）
 - 经典：ISO 26262:2018（FTTI/FDTI/FRTI 定义）；Martin Kleppmann *How to do distributed locking*（lease + fencing token 模式，与本文 G1 租约同构）

@@ -1,7 +1,7 @@
 # 一根松掉的绳子，为什么不能用「放多长」来判断人还在不在？
 
 **学科**：人机交互（Human-Robot Interaction, HRI）/ 力觉控制
-**仓库/模块**：`aicu-app-cane-docs` / `HRI`（软牵引的力觉通道与松手判定；事件格式落在 `aicu-app-cane-fw`）
+**仓库/模块**：`aicu-app-cane` / `HRI`（软牵引的力觉通道与松手判定；事件格式落在 `aicu-app-cane-fw`）
 **项目锚点**：`doc/02-系统设计主文档-终版-2026-11-15.md` §7（须补三感知）、§8（车侧牵引绳控制逻辑）、§9（安全带式锁止）；`doc/04-产品用户交互愿景-2026-11-14.md` §3（三条交互原则）；`aicu-app-cane/fw/src/vehicle_payload.h:evt_tension_t`
 **三层截断位置**：全层
 
@@ -180,7 +180,7 @@ dF/dt = 50 × 0.6 = 30 N/s
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §7、§8、§9；`aicu-app-cane-docs/doc/04-产品用户交互愿景-2026-11-14.md` §3、§10（交互反馈与续航约束）；`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §10（魔术绳把"软连接变硬连接"，补方向感知）。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §7、§8、§9；`aicu-app-cane/doc/_reference/doc-history/04-产品用户交互愿景-2026-11-14.md` §3、§10（交互反馈与续航约束）；`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §10（魔术绳把"软连接变硬连接"，补方向感知）。
 - 代码：`aicu-app-cane/fw/src/vehicle_payload.h:evt_tension_t`、`aicu-app-cane/fw/src/vehicle_payload.c:cv_serialize_tension`（跨仓引用）。
 - 既有知识：`D02-滞回系统稳定性.md`（用"历史"过滤抖动，与 §9 用"导数"过滤慢动作同族）、`E05-番茄灯SD对照案例.md`（"双阈值 + 屏蔽期"如何把 3546 次 chatter 压到 46 次，是表决之外的另一条降误报路线）。
 - 经典教材：Siciliano & Khatib《Springer Handbook of Robotics》中 impedance/admittance control 章节；IEC 61508 关于 kooN 表决架构与共因失效 β 因子的处理（不引用具体条款号）。

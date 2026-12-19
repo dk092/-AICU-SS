@@ -1,8 +1,8 @@
 # 为什么四轮车「能收起一对轮」，却不能「两轮行驶」？
 
 **学科**：机械工程 / 移动机器人控制（形态切换与静态稳定性）
-**仓库/模块**：`aicu-app-cane-docs` / `MECH`（多形态底盘的结构取舍；形态与失效语义落在 `aicu-app-cane-fw`）
-**项目锚点**：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §15（简易版四驱多形态与取舍点）、§6（第三轮收放驱动与 fail-safe）；`aicu-app-cane/fw/src/vehicle_payload.h:wheel3_state_t`、`:failsafe_reason_t`（`FS_WHEEL3_NOT_DOWN`、`FS_MOVE_LOCKED`）；`aicu-app-cane/fw/src/scene_classifier.h:sc_wheel_t`
+**仓库/模块**：`aicu-app-cane` / `MECH`（多形态底盘的结构取舍；形态与失效语义落在 `aicu-app-cane-fw`）
+**项目锚点**：`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §15（简易版四驱多形态与取舍点）、§6（第三轮收放驱动与 fail-safe）；`aicu-app-cane/fw/src/vehicle_payload.h:wheel3_state_t`、`:failsafe_reason_t`（`FS_WHEEL3_NOT_DOWN`、`FS_MOVE_LOCKED`）；`aicu-app-cane/fw/src/scene_classifier.h:sc_wheel_t`
 **三层截断位置**：全层
 
 **先修**：`CV-MECH01-三轮四轮静力学与侧倾稳定性.md`、`CV-FSM01-双层状态机与模式切换联锁.md`、`D03-一阶低通滤波器.md`
@@ -171,7 +171,7 @@ f_c ≥ 2 × 0.84 = 1.68 Hz   → 周期 ≤ 0.6 s
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §6、§15；`doc/05-医院场景技术选型与模式切换-2026-11-14.md`（三轮为主/两轮绕行的切换依据）；`scenarios/mode/软牵引.md`（软牵引建议三轮的静态理由）。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §6、§15；`doc/05-医院场景技术选型与模式切换-2026-11-14.md`（三轮为主/两轮绕行的切换依据）；`scenarios/mode/软牵引.md`（软牵引建议三轮的静态理由）。
 - 代码：`aicu-app-cane/fw/src/vehicle_payload.h:wheel3_state_t`、`:failsafe_reason_t`；`aicu-app-cane/fw/src/scene_classifier.h:sc_wheel_t`。
 - 既有知识：`CV-MECH01-三轮四轮静力学与侧倾稳定性.md`（支撑多边形与侧倾临界角，本文只借结论）、`CV-FSM01-双层状态机与模式切换联锁.md`（互锁的构造方式）、`D03-一阶低通滤波器.md`（相位滞后与带宽的读法）、`CV-PLAT01-末端配送底盘改视障载具的复用边界.md`（速度域是第一性约束，与本文 §3.1 同源）。
 - 经典教材：Siciliano & Khatib《Springer Handbook of Robotics》中 wheeled mobile robot 与 balancing 章节；Åström & Murray《Feedback Systems》中倒立摆与延迟对相位裕度的影响（不引用具体页码）。
