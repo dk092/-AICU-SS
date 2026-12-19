@@ -407,6 +407,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚 📦 已归档（2026-12-14）      | 📦 暂停只读，保留介绍 |
 | **app**   | [aicu-app-cane](https://gitee.com/aicu-ss/aicu-app-cane)                   | 载具域 · 第二应用锚（`fw/` 固件仿真 · `sdk/` 支付 SDK · `docs/` 项目资料 · `doc/` 规约） | 🔶 推进中（SDK PC 雏形全绿 / 固件仿真闭环 / 场景库地图）|
 | **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 47 断言全绿**；HTML 179/179；**多源融合决策定版**（source 枚举 0x20-0x2F 通信渠道）|
+| **app**   | aicu-app-driver（远端待建）                                                   | 司机助手 · 第四应用锚 · 车载终端域（Android APK：工作状态四态 + 里程账本 + 悬浮窗；设备通道**沿用 tomato 的 HTTP 口径**，零代码依赖） | 🔶 P0 手机即前台已闭环（真机跑通）；P1 接 ESP32 屏+按钮未开始 |
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
 | **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | ⚪ 未开始（骨架待补）        |
@@ -421,3 +422,8 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 ### 面向行业的应用锚点
 
 | 行业域     | 仓库                                                              | 价值定位        |
+| :-------- | :--------------------------------------------------------------- | :------------ |
+| 医疗看护    | `aicu-app-watchdog`                                              | 心梗多级预警（已归档只读） |
+| 无障碍出行  | `aicu-app-cane`                                                  | 盲杖/导盲载具 + 设备端支付 SDK |
+| 专注力管理  | `aicu-app-tomato`                                                | 番茄灯：一灯一会话、家人群广播、免打扰 |
+| 营运出行    | `aicu-app-driver`（2026-12-19 从 `DriverAssistant` 迁入，远端待建）  | 网约车司机工作状态打点 + 里程账本；**司机本人即第一用户**，是"低成本真实场景验证器" |
