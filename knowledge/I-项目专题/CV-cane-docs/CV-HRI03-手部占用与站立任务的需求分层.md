@@ -2,7 +2,7 @@
 
 **学科**：人因工程（Human Factors）/ 需求工程
 **仓库/模块**：`aicu-app-cane-docs` / `HRI`（手部占用与站立态的需求轴；模式语义落在 `aicu-app-cane-fw` 的 `op_submode_t`）
-**项目锚点**：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §12（伴随模式）、§13（任务链 T1–T4 与三方案对比）；`aicu-app-cane-docs/doc/06-手部占用与14项新问题清单-2026-11-15.md` §1（手部占用与站立态对比表）；`aicu-app-cane-docs/doc/03-导盲犬替代性分析-2026-11-14.md` §8；`aicu-app-cane-docs/scenarios/mode/伴随.md`（阶段3 才开放）；`aicu-app-cane-fw/src/vehicle_payload.h:op_submode_t`
+**项目锚点**：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §12（伴随模式）、§13（任务链 T1–T4 与三方案对比）；`aicu-app-cane/doc/_reference/06-手部占用与14项新问题清单-2026-11-15.md` §1（手部占用与站立态对比表）；`aicu-app-cane-docs/doc/03-导盲犬替代性分析-2026-11-14.md` §8；`aicu-app-cane/doc/scenarios/_reference/mode/伴随.md`（阶段3 才开放）；`aicu-app-cane/fw/src/vehicle_payload.h:op_submode_t`
 **三层截断位置**：全层
 
 **先修**：`CV-HRI01-软牵引力觉交互与张力控制.md`、`CV-FSM02-安全层的不可降级性与熔断.md`
@@ -150,7 +150,7 @@ T2 的困境正是这两项同时被削：裕度没变（还是那双腿），�
 2. （概念）说清「裕度」与「恢复动作」各自对应人体的什么能力，以及 T2 为什么同时削弱两者。
 3. （计算）鞋长 0.28 m、站姿重心居中，连续三次同向擦碰各造成 0.06 m 位移，裕度是否用尽？若在第二次擦碰后跨出半步（恢复 0.10 m），还剩多少？
 4. （计算）头颈占体重 8%、质心距肩 0.30 m，低头 45°，求整体系重心前移量；与 0.13 m 裕度相比是否构成威胁？这个结论对产品设计意味着什么？
-5. （定位）在 `aicu-app-cane-fw/src/vehicle_payload.h` 找到 `op_submode_t` 与 `cv_control_holder_of`，指出哪个子模式归人、哪个归车，并说明「双手离机」为什么必须主动声明。
+5. （定位）在 `aicu-app-cane/fw/src/vehicle_payload.h` 找到 `op_submode_t` 与 `cv_control_holder_of`，指出哪个子模式归人、哪个归车，并说明「双手离机」为什么必须主动声明。
 
 ### 参考答案
 
@@ -163,6 +163,6 @@ T2 的困境正是这两项同时被削：裕度没变（还是那双腿），�
 ## 7. 延伸阅读
 
 - 仓内：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §12、§13、§14；`doc/06-手部占用与14项新问题清单-2026-11-15.md` §1、§2（第 3、8、10 项）；`doc/03-导盲犬替代性分析-2026-11-14.md` §2、§8；`scenarios/mode/伴随.md`、`scenarios/usage/医院-缴费处-复杂.md`。
-- 代码：`aicu-app-cane-fw/src/vehicle_payload.h:op_submode_t`、`:cv_control_holder_of`、`:cv_vehicle_mode_of`。
+- 代码：`aicu-app-cane/fw/src/vehicle_payload.h:op_submode_t`、`:cv_control_holder_of`、`:cv_vehicle_mode_of`。
 - 既有知识：`CV-HRI01-软牵引力觉交互与张力控制.md`（张力是人的坐标）、`CV-FSM02-安全层的不可降级性与熔断.md`（阶段×场景两张正交表）、`CV-HRI02-面向视障用户的无障碍问卷.md`（把这类需求变成可回收的问题）。
 - 经典教材：Winter《Biomechanics and Motor Control of Human Movement》中站立平衡与稳定裕度（margin of stability）的测度；Norman《The Design of Everyday Things》中「可供性（affordance）」与「被迫改道」的观察方法（不引用具体章节号）。

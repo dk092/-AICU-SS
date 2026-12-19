@@ -139,6 +139,6 @@ if (target) { e.preventDefault(); target.click(); } // 走原生 click，复用�
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/22-用户日常与信任问卷-2026-11-19.html`（本文全部锚点）、`doc/21-真实用户场景对话验证协议-2026-11-19.html`（内容层协议）、`doc/19-循迹车使用说明-2026-11-19.html`（面向操作者的说明页，同样以可打印、零依赖为前提）。
+- 仓内：`aicu-app-cane/doc/products/22-用户日常与信任问卷-2026-11-19.html`（本文全部锚点）、`doc/21-真实用户场景对话验证协议-2026-11-19.html`（内容层协议）、`doc/19-循迹车使用说明-2026-11-19.html`（面向操作者的说明页，同样以可打印、零依赖为前提）。
 - 既有知识：`CV-HRI01-软牵引力觉交互与张力控制.md`（力觉通道：不依赖视觉的另一种交互语言）、`F06-多学科交叉设计方法论.md`（为什么"能不能用"必须在设计阶段就判定）。
 - 标准与工具：W3C《Web Content Accessibility Guidelines (WCAG)》的感知 / 可操作 / 可理解 / 健壮四原则；W3C《WAI-ARIA Authoring Practices》中 radiogroup、progressbar 的键盘交互约定；NVDA（开源，Windows）与 TalkBack（Android）用于实测复核。

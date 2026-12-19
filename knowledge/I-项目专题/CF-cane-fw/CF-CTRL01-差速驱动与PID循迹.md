@@ -196,7 +196,7 @@ static inline cv_diff_action_t cv_diff_schedule(float delta_k, cv_band_t band) {
 
 ## 7. 延伸阅读
 
-- 仓内文档：`../../../../aicu-app-cane-docs/doc/10-列差查表框架与控制路线-2026-11-17.md`（§3.2 三步在线控制、§3.2.1 三层判据、§3.2.2 死区与滞环）
-- 仓内文档：`../../../../aicu-app-cane-docs/doc/12-盲道场景双层状态机设计-2026-11-19.md`（`STR_STEERING` = 降速 30 cm/s + 舵机纠偏，连续 3 tick 回包络）
+- 仓内文档：`../../../../aicu-app-cane/doc/_reference/doc-history/10-列差查表框架与控制路线-2026-11-17.md`（§3.2 三步在线控制、§3.2.1 三层判据、§3.2.2 死区与滞环）
+- 仓内文档：`../../../../aicu-app-cane/doc/_reference/doc-history/12-盲道场景双层状态机设计-2026-11-19.md`（`STR_STEERING` = 降速 30 cm/s + 舵机纠偏，连续 3 tick 回包络）
 - 交叉知识：`../../D-控制理论与系统/D02-滞回系统稳定性.md`（4.3 的死区与退出滞回）、`CF-SONAR01-超声波测距物理与温度补偿.md`（3.4 的"每拍 12 cm"与本篇采样约束同源）
 - 教材：K. J. Åström & R. M. Murray《Feedback Systems: An Introduction for Scientists and Engineers》（PID 与采样控制章节）

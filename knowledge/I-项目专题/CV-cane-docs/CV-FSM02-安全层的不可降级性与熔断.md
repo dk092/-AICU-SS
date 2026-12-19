@@ -1,8 +1,8 @@
 # 为什么「软件模式」不能关掉「硬件兜底」？
 
 **学科**：安全工程 / 功能安全（Functional Safety）
-**仓库/模块**：`aicu-app-cane-docs` / `FSM`（安全层级仲裁与模式权限；可执行实现落在 `aicu-app-cane-fw/src/scene_classifier.c`）
-**项目锚点**：`aicu-app-cane-docs/scenarios/analysis/场景并集-子任务处理输出.md`（优先级铁律：R7 ＞ R6 ＞ R1/R3 ＞ R2/R4 ＞ R5）；`aicu-app-cane-fw/src/scene_classifier.h:cv_classify_scene`（头注释「仲裁优先级 A1–A10，不可逾越」与 `hard_blind` 字段）；`aicu-app-cane-fw/src/vehicle_payload.h:failsafe_reason_t`、`:disengage_type_t`；`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §12（伴随模式）
+**仓库/模块**：`aicu-app-cane-docs` / `FSM`（安全层级仲裁与模式权限；可执行实现落在 `aicu-app-cane/fw/src/scene_classifier.c`）
+**项目锚点**：`aicu-app-cane/doc/scenarios/_reference/analysis/场景并集-子任务处理输出.md`（优先级铁律：R7 ＞ R6 ＞ R1/R3 ＞ R2/R4 ＞ R5）；`aicu-app-cane/fw/src/scene_classifier.h:cv_classify_scene`（头注释「仲裁优先级 A1–A10，不可逾越」与 `hard_blind` 字段）；`aicu-app-cane/fw/src/vehicle_payload.h:failsafe_reason_t`、`:disengage_type_t`；`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §12（伴随模式）
 **三层截断位置**：全层
 
 **先修**：`CV-FSM01-双层状态机与模式切换联锁.md`、`D02-滞回系统稳定性.md`
@@ -166,7 +166,7 @@ t_out = b / v_lat = 1.67 s
 2. （概念）R5 排在最后，除了「优先级低」还意味着什么？如果某条规则把 R5 提到 R3 之上，最直接的可观测后果是什么？
 3. （计算）伴随速度 2.0 km/h、熔断超时 T=4 s、预兆段在 1.5 s 时把速度降到 0.3 m/s，求总位移。
 4. （计算）某次改动后，场景「雨 × 超市」的输出从 `SOFT_TOW` 变成 `HANDHELD`，而「晴 × 超市」从 `HANDHELD` 变成 `SOFT_TOW`。只用单调性判据，哪一条一定违规？
-5. （定位）在 `aicu-app-cane-fw/src/vehicle_payload.h` 中找到失能类型枚举，说明哪两个值对应「主动离手」与「意外松手」，并指出「伴随模式屏蔽张力判定」应当挂在哪个值上。
+5. （定位）在 `aicu-app-cane/fw/src/vehicle_payload.h` 中找到失能类型枚举，说明哪两个值对应「主动离手」与「意外松手」，并指出「伴随模式屏蔽张力判定」应当挂在哪个值上。
 
 ### 参考答案
 
@@ -178,7 +178,7 @@ t_out = b / v_lat = 1.67 s
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/scenarios/analysis/场景并集-子任务处理输出.md`（优先级铁律与 36/864 组合裁决表）、`scenarios/analysis/场景并集总表-任务组织者输出-2026-11-15.md`（R1–R7 规则清单）、`doc/02-系统设计主文档-终版-2026-11-15.md` §12、§15。
-- 代码：`aicu-app-cane-fw/src/scene_classifier.h:cv_classify_scene`、`aicu-app-cane-fw/src/vehicle_payload.h:failsafe_reason_t`、`:disengage_type_t`。
+- 仓内：`aicu-app-cane/doc/scenarios/_reference/analysis/场景并集-子任务处理输出.md`（优先级铁律与 36/864 组合裁决表）、`scenarios/analysis/场景并集总表-任务组织者输出-2026-11-15.md`（R1–R7 规则清单）、`doc/02-系统设计主文档-终版-2026-11-15.md` §12、§15。
+- 代码：`aicu-app-cane/fw/src/scene_classifier.h:cv_classify_scene`、`aicu-app-cane/fw/src/vehicle_payload.h:failsafe_reason_t`、`:disengage_type_t`。
 - 既有知识：`CV-FSM01-双层状态机与模式切换联锁.md`（互锁是「把事件从合法事件表删掉」，本文是「把保护从可降级集合删掉」，同一族思想）、`CV-HRI01-软牵引力觉交互与张力控制.md`（2oo3 表决为什么也可能被共因失效击穿）、`D02-滞回系统稳定性.md`。
 - 经典教材：IEC 61508 关于安全完整性等级（SIL）与「安全相关系统不得被非安全相关功能抑制」的论述；Leveson《Engineering a Safer World》中 safety constraints 与 controller 层级（不引用具体条款号）。

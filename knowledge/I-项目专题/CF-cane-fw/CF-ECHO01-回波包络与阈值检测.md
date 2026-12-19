@@ -198,5 +198,5 @@ static inline int cv_diff_is_stable(float delta_k) {
 
 - 交叉知识：`../../B-电子工程/B01-施密特滞回.md`（2.3 的正反馈阈值推到模拟电路实现）
 - 交叉知识：`../../D-控制理论与系统/D03-一阶低通滤波器.md`（3.1 的 `1−e^(−t/τ)` 与 fanin 是同一个核）、`../../A-数理基础/A01-RC电路与时间常数.md`（`τ = RC` 的闭式解与量纲）
-- 仓内文档：`../../../../aicu-app-cane-docs/doc/10-列差查表框架与控制路线-2026-11-17.md`（§3.2.2 "阈值防抖动：滞环"）
+- 仓内文档：`../../../../aicu-app-cane/doc/_reference/doc-history/10-列差查表框架与控制路线-2026-11-17.md`（§3.2.2 "阈值防抖动：滞环"）
 - 教材：A. S. Sedra & K. C. Smith《Microelectronic Circuits》（峰值检波、比较器与施密特触发器章节）
