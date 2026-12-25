@@ -76,8 +76,9 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | **宪法**    | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓）                           | specs/ 四件套 + impl/ 公共实现层 + 见证内核记录层 + cert-suite | —                  |
 | **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚（`fw/` ESP32+MAX30102 固件 · `html/` 调试台） | 🔶 **已解除归档（2026-12-15）**，推进中：数据源换自制 DIY 设备；固件 2478 / 前端 652 断言全绿 |
 | **app**   | [aicu-app-cane](https://gitee.com/aicu-ss/aicu-app-cane)                   | 载具域 · 第二应用锚（`fw/` 固件仿真 · `sdk/` 支付 SDK · `docs/` 项目资料 · `doc/` 规约） | 🔶 推进中（SDK PC 雏形全绿 / 固件仿真闭环 / 场景库地图）|
-| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 47 断言全绿**；HTML **713 断言 / 35 套件**；**多源融合决策定版**（source 枚举 0x20-0x2F 通信渠道）|
+| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 47 断言 + 参数三级 27 断言全绿**；HTML **739 断言 / 37 套件**；**多源融合决策定版**（source 枚举 0x20-0x2F 通信渠道）|
 | **app**   | [aicu-app-biped](https://gitee.com/aicu-ss/aicu-app-biped)                 | 双足载具 · 第四应用锚（`sim/` RC/LIF 仿真 · `doc/` 判决层 18 篇） | 🔶 推进中（2026-12-19 远端已建并推送；本仓无 `fw/`，先在仿真层立制度）|
+| **app**   | aicu-app-driver（远端待建）                                                   | 司机助手 · 车载终端域（Android APK：工作状态四态 + 里程账本 + 悬浮窗；设备通道**沿用 tomato 的 HTTP 口径**，零代码依赖） | 🔶 P0 手机即前台已闭环（真机跑通）；P1 接 ESP32 屏+按钮未开始 |
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
 | **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | 🔶 **已成仓（2026-12-14）**，非「未开始」：`emulator_ref/` + `synapse_ref/` + 三个 pin 子模块骨架；Schematics 尚未检出 |
@@ -94,7 +95,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 
 ### 面向行业的应用锚点
 
-行业锚点的价值定位（医疗看护 / 辅助出行 / 支付与清结算）按**域**分散在各 app 仓与 `aicu-infra` 的 README 里，本表不再维护第二份；
+行业锚点的价值定位（医疗看护 / 辅助出行 / 支付与清算 / 专注力管理 / 营运出行）按**域**分散在各 app 仓与 `aicu-infra` 的 README 里，本表不再维护第二份；
 域级取舍与代价评估见 `doc/B30-组织仓库登记簿.md` 与各仓 `doc/🟣-产品/`。
 
 ---
@@ -107,7 +108,7 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | **设计原理** | [`doc/B44-架构原理与硬件分级.md`](doc/B44-架构原理与硬件分级.md)、`doc/A01-AI具身设计路线-收敛版.md` |
 | **纪律与校准** | [`doc/B45-断言校准与检查节律.md`](doc/B45-断言校准与检查节律.md)、`doc/00-口径台账.md`、`CONSTRAINTS.md`（容器根） |
 | **标准与实现** | `specs/*.h`（⛔ CONTROL，改走修宪）· `impl/`（母版）· `doc/B37-开发流程规约.md` |
-| **知识** | [`knowledge/`](knowledge/README.md)（275 篇，11 分区）· `doc/各级仓说明/`（跨仓投影） |
+| **知识** | [`knowledge/`](knowledge/README.md)（294 篇，11 分区）· `doc/各级仓说明/`（跨仓投影） |
 
 ---
 

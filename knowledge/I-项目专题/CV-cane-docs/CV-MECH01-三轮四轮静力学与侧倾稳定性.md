@@ -1,8 +1,8 @@
 # 为什么「三轮更灵活」和「三轮更容易翻」是同一件事？
 
 **学科**：机械工程 / 车辆工程（地面车辆静力学与操纵稳定性）
-**仓库/模块**：`aicu-app-cane-docs` / `MECH`（底盘构型选型与防跌倒的结构侧约束）
-**项目锚点**：`doc/02-系统设计主文档-终版-2026-11-15.md` §5（三轮/四轮对比与结论）、§6（可收放第三轮与防跌倒）、§14（闸机净宽与轮距硬校核）；`aicu-app-cane-fw/src/vehicle_payload.h:evt_failsafe_t`（第三轮失效语义）
+**仓库/模块**：`aicu-app-cane` / `MECH`（底盘构型选型与防跌倒的结构侧约束）
+**项目锚点**：`doc/02-系统设计主文档-终版-2026-11-15.md` §5（三轮/四轮对比与结论）、§6（可收放第三轮与防跌倒）、§14（闸机净宽与轮距硬校核）；`aicu-app-cane/fw/src/vehicle_payload.h:evt_failsafe_t`（第三轮失效语义）
 **三层截断位置**：全层
 
 **先修**：无
@@ -159,7 +159,7 @@ t = v/a     = 0.70 s
 1. **`doc/02` §5「三轮劣势：转弯侧倾风险比四轮高（盲人侧倾预判为零）」→ 2.2 的支撑多边形**。括号里那句才是真问题：**用户没有侧倾预判能力**。所以不能用「人能感知到要翻了自己调整」来兜底，必须靠结构与限速把 θ 余量做够。
 2. **`doc/02` §5 结论「5 km/h、小型化、单摄+国产小板下三轮（倒三轮）更匹配，但须加宽轮距/降重心/限转向角/柔和 PID」→ 3.5 的三项并列**。选三轮是选了「小转弯半径 + 少一个悬挂」，代价必须用这三项买回来。
 3. **`doc/02` §6「布局：前 1 后 2 倒三轮……放前面：前单轮转向半径小；把手在后，三点支撑顶点朝前，推把手偏转几何自然」→ 支撑多边形朝向与操作几何的一致性**。三角形顶点朝前，人推把手时绕顶点转向，转轴与人的发力方向同侧，这是人因工程上的选择，不只是力学上的。
-4. **`doc/02` §6「放下=弹簧预紧+电磁锁止保持、收起=伺服抬升……断电默认放下（fail-safe）」→ fail-safe 的结构实例**。注意这与 `aicu-app-cane-fw/src/vehicle_payload.h` 的 `evt_failsafe_t` 对得上：`failsafe_reason_t` 里有 `FS_POWER_LOSS`、`FS_WHEEL3_NOT_DOWN`，`wheel3_state_t` 有 `WHEEL3_DOWN`，`failsafe_action_t` 有 `FS_ACT_DROP`。**语义层（事件字段与 18–19 字节序列化）已实现并有单测；机械件（伺服摆臂、电磁锁）尚未制造**——不要把事件字段的存在当成机构已落地。
+4. **`doc/02` §6「放下=弹簧预紧+电磁锁止保持、收起=伺服抬升……断电默认放下（fail-safe）」→ fail-safe 的结构实例**。注意这与 `aicu-app-cane/fw/src/vehicle_payload.h` 的 `evt_failsafe_t` 对得上：`failsafe_reason_t` 里有 `FS_POWER_LOSS`、`FS_WHEEL3_NOT_DOWN`，`wheel3_state_t` 有 `WHEEL3_DOWN`，`failsafe_action_t` 有 `FS_ACT_DROP`。**语义层（事件字段与 18–19 字节序列化）已实现并有单测；机械件（伺服摆臂、电磁锁）尚未制造**——不要把事件字段的存在当成机构已落地。
 5. **`doc/02` §6「自重升级后必须重标定四项：急停减速度限幅、把手连接件强度、支撑三角形侧倾余量、闸机净宽轮距约束」→ 3.2–3.5 全部四条**。这四项正好是本文四个算例的工程化落点：「支撑三角形侧倾余量」就是 tanθ_crit 减去最恶劣工况的余量。
 6. **`doc/02` §14 车站行「闸机净宽与轮距硬校核」→ 3.5 表格第一行代价**。这是唯一一条**外部给定、无法用软件补偿**的约束：软件可以把速度降到 0，但不能把车变窄。闸机净宽的具体数值需现场实测，仓内未给数值，本文不给。
 
@@ -179,7 +179,7 @@ t = v/a     = 0.70 s
 2. （概念）三轮与四轮在「抬一个轮」时的本质差别是什么？为什么这个差别不能用「多加一个轮子」简单解释？
 3. （计算）B=0.50 m、h=0.30 m 时，θ_crit 与 a_crit 各是多少？若车重 25 kg（含载货），临界侧向力是多少牛顿？
 4. （计算）把 5 km/h 降到 4 km/h，R=0.8 m 处的侧向加速度从多少降到多少？降幅百分比？
-5. （定位）在 `aicu-app-cane-fw/src/vehicle_payload.h` 里找到第三轮失效相关字段，说明哪些属于「已实现」、哪些还只是「设计中」。
+5. （定位）在 `aicu-app-cane/fw/src/vehicle_payload.h` 里找到第三轮失效相关字段，说明哪些属于「已实现」、哪些还只是「设计中」。
 
 ### 参考答案
 
@@ -191,7 +191,7 @@ t = v/a     = 0.70 s
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §5、§6、§14、§15；`aicu-app-cane-docs/doc/03-导盲犬替代性分析-2026-11-14.md`（为什么需要「站立态」支撑）。
-- 代码：`aicu-app-cane-fw/src/vehicle_payload.h`（`evt_failsafe_t`、`wheel3_state_t`）、`aicu-app-cane-fw/src/vehicle_payload.c:cv_serialize_failsafe`（跨仓引用）。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §5、§6、§14、§15；`aicu-app-cane/doc/_reference/doc-history/03-导盲犬替代性分析-2026-11-14.md`（为什么需要「站立态」支撑）。
+- 代码：`aicu-app-cane/fw/src/vehicle_payload.h`（`evt_failsafe_t`、`wheel3_state_t`）、`aicu-app-cane/fw/src/vehicle_payload.c:cv_serialize_failsafe`（跨仓引用）。
 - 既有知识：`D02-滞回系统稳定性.md`（同样是「余量不足就抖」的结构，只是变量换成角度）。
 - 经典教材：Gillespie《Fundamentals of Vehicle Dynamics》对侧倾刚度、载荷转移与翻倒阈值的处理是行业标准参考；ISO 26262 的 FTTI 概念在「多快必须停住」上给出方法论（不引用具体条款号）。

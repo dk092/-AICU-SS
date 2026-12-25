@@ -97,6 +97,6 @@
 
 ## 6. 关联文档
 
-- 载具域 payload schema 草案：`aicu-app-cane-docs/specs-v0.9-模式切换事件-草案-2026-11-14.md`（**已更正定位**：vehicle 域 payload schema，不进 specs）→ （草案文件已丢失；payload 语义现以 `aicu-app-cane-fw` 代码为权威实现）。
-- AI 入口/导航：`aicu-app-cane-docs/doc/00-AI入口与协作纪律-2026-11-15.md` §3（AI 指引旧文件已丢失，新版入口）。
+- 载具域 payload schema 草案：`aicu-app-cane/doc/_reference/doc-history/08-载具域事件payload草案-v0.9-2026-11-14.md`（**已更正定位**：vehicle 域 payload schema，不进 specs）→ （2026-11-14 后一度判定丢失，2026-12-19 从 `_archive/cane-history/_reference-old/` 回迁；payload 语义仍以 `aicu-app-cane-fw` 代码为权威实现）。
+- AI 入口/导航：`aicu-app-cane/doc/导航/00-AI入口与协作纪律-2026-11-15.md` §3（AI 指引旧文件已丢失，新版入口）。
 - 既有修宪案范式：`doc/A06-记录格式规范方向A升specs修宪案.md`（方向 A 升 specs 参考）。

@@ -1,8 +1,8 @@
 # 一根松掉的绳子，为什么不能用「放多长」来判断人还在不在？
 
 **学科**：人机交互（Human-Robot Interaction, HRI）/ 力觉控制
-**仓库/模块**：`aicu-app-cane-docs` / `HRI`（软牵引的力觉通道与松手判定；事件格式落在 `aicu-app-cane-fw`）
-**项目锚点**：`doc/02-系统设计主文档-终版-2026-11-15.md` §7（须补三感知）、§8（车侧牵引绳控制逻辑）、§9（安全带式锁止）；`doc/04-产品用户交互愿景-2026-11-14.md` §3（三条交互原则）；`aicu-app-cane-fw/src/vehicle_payload.h:evt_tension_t`
+**仓库/模块**：`aicu-app-cane` / `HRI`（软牵引的力觉通道与松手判定；事件格式落在 `aicu-app-cane-fw`）
+**项目锚点**：`doc/02-系统设计主文档-终版-2026-11-15.md` §7（须补三感知）、§8（车侧牵引绳控制逻辑）、§9（安全带式锁止）；`doc/04-产品用户交互愿景-2026-11-14.md` §3（三条交互原则）；`aicu-app-cane/fw/src/vehicle_payload.h:evt_tension_t`
 **三层截断位置**：全层
 
 **先修**：`D02-滞回系统稳定性.md`、`E05-番茄灯SD对照案例.md`
@@ -150,7 +150,7 @@ dF/dt = 50 × 0.6 = 30 N/s
 4. **`doc/02` §8 紧急收紧要求 → 3.3**。原文四条：速度可快（0.5–0.8 m/s）、**张力硬上限不能破**、**收绳前先减速/停车**、到位后电机抱死让用户能拉车。前两条是 3.3 的 24 cm 直接推论；第四条是「锁止后不能变成一根绷紧的钢丝」的可用性要求。
 5. **`doc/02` §9 安全带式卷收器「感知拉出速度/减速度，非方向」→ 3.1 的变化率视角**。这是一个漂亮的设计：用 dF/dt（或 d(绳长)/dt）当判据，正常转身、慢侧移都不触发，只有"突然远离"或"猛拉"才触发。**判据取导数，天然过滤掉缓慢的合法动作**——这与 `D02` 里滞回用"历史"过滤抖动是同一族思想。
 6. **`doc/04` §3「反馈极简、可预期：语音（主）+ 杖端震动（近障）+ 物理卡槽」→ 2.2 的阻抗工作点选择**。反馈越简，用户对力觉通道的依赖越重——所以软牵引的张力必须"轻微绷紧不拽人"，一旦常驻张力偏大，用户会本能地对抗它，把手感和信息通道一起毁掉。
-7. **`aicu-app-cane-fw/src/vehicle_payload.h:evt_tension_t` → 已实现与未实现的分界**。**已实现**：`tension_state_t`（`TENSION_OK / TENSION_LOSS / TENSION_EXCESS`）枚举、`evt_tension_t` 结构体、`cv_serialize_tension()` 的 18 字节定长序列化（`1+8+4+5`），并有 `tests/test_fsm.c` 断言。**未实现**：张力采集、卷簧/电机/单向离合器的机构、2oo3 表决逻辑、收绳速度控制——仓内 `src/` 下没有张力相关的采样或控制源文件。**不要把"事件格式存在"当成"张力闭环已落地"**。
+7. **`aicu-app-cane/fw/src/vehicle_payload.h:evt_tension_t` → 已实现与未实现的分界**。**已实现**：`tension_state_t`（`TENSION_OK / TENSION_LOSS / TENSION_EXCESS`）枚举、`evt_tension_t` 结构体、`cv_serialize_tension()` 的 18 字节定长序列化（`1+8+4+5`），并有 `tests/test_fsm.c` 断言。**未实现**：张力采集、卷簧/电机/单向离合器的机构、2oo3 表决逻辑、收绳速度控制——仓内 `src/` 下没有张力相关的采样或控制源文件。**不要把"事件格式存在"当成"张力闭环已落地"**。
 
 **参数为什么取这个值**：`doc/02` §8 的正常收绳限幅 ≤0.3 m/s 与紧急 0.5–0.8 m/s 差约 2 倍，这个比例不是随意的——按 3.2 的时间预算，正常收绳必须慢到让 5 Hz 环能跟上（0.3 m/s × 0.2 s = 6 cm/周期，处于可纠正范围），紧急收绳才允许越过采样能力、靠硬上限兜底。改这两个值会同时改变"响应速度"和"误动作伤害"。
 
@@ -168,7 +168,7 @@ dF/dt = 50 × 0.6 = 30 N/s
 2. （概念）单向离合器如果去掉，会发生什么？请从能量与力矩两个角度各说一句。
 3. （计算）k=40 N/m、v_car=0.5 m/s、人在走，目标区间 [4, 10] N、"拽人"阈 14 N。从 6 N 涨到 14 N 要多久？若控制周期 200 ms，最多能采样几次？
 4. （计算）单源误报 p=8%、漏报 q=3%，求 2oo3 的误报率与漏报率，并与 1oo1 对比。
-5. （定位）在 `aicu-app-cane-fw/src/vehicle_payload.h` 与 `vehicle_payload.c` 里找到张力事件的字段与序列化长度，指出哪些属于"已实现"、哪些还只是"设计中"。
+5. （定位）在 `aicu-app-cane/fw/src/vehicle_payload.h` 与 `vehicle_payload.c` 里找到张力事件的字段与序列化长度，指出哪些属于"已实现"、哪些还只是"设计中"。
 
 ### 参考答案
 
@@ -180,7 +180,7 @@ dF/dt = 50 × 0.6 = 30 N/s
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §7、§8、§9；`aicu-app-cane-docs/doc/04-产品用户交互愿景-2026-11-14.md` §3、§10（交互反馈与续航约束）；`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §10（魔术绳把"软连接变硬连接"，补方向感知）。
-- 代码：`aicu-app-cane-fw/src/vehicle_payload.h:evt_tension_t`、`aicu-app-cane-fw/src/vehicle_payload.c:cv_serialize_tension`（跨仓引用）。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §7、§8、§9；`aicu-app-cane/doc/_reference/doc-history/04-产品用户交互愿景-2026-11-14.md` §3、§10（交互反馈与续航约束）；`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §10（魔术绳把"软连接变硬连接"，补方向感知）。
+- 代码：`aicu-app-cane/fw/src/vehicle_payload.h:evt_tension_t`、`aicu-app-cane/fw/src/vehicle_payload.c:cv_serialize_tension`（跨仓引用）。
 - 既有知识：`D02-滞回系统稳定性.md`（用"历史"过滤抖动，与 §9 用"导数"过滤慢动作同族）、`E05-番茄灯SD对照案例.md`（"双阈值 + 屏蔽期"如何把 3546 次 chatter 压到 46 次，是表决之外的另一条降误报路线）。
 - 经典教材：Siciliano & Khatib《Springer Handbook of Robotics》中 impedance/admittance control 章节；IEC 61508 关于 kooN 表决架构与共因失效 β 因子的处理（不引用具体条款号）。

@@ -181,8 +181,8 @@ int us_slow_zone = cv_us_is_clear(&s->us, us_dist_cm, CV_STRAIGHT_US_SLOW_CM) &&
 
 ## 7. 延伸阅读
 
-- 仓内文档：`../../../../aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md`（第四章·模式 A：0.8 m 减速 / 0.3 m 急停）
-- 仓内文档：`../../../../aicu-app-cane-docs/doc/10-列差查表框架与控制路线-2026-11-17.md`（阈值与包络的工程取舍）
+- 仓内文档：`../../../../aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md`（第四章·模式 A：0.8 m 减速 / 0.3 m 急停）
+- 仓内文档：`../../../../aicu-app-cane/doc/_reference/doc-history/10-列差查表框架与控制路线-2026-11-17.md`（阈值与包络的工程取舍）
 - 交叉知识：`../../D-控制理论与系统/D02-滞回系统稳定性.md`（4.4 的 60 cm 恢复线就是回差的工程用法）
 - 交叉知识：`CF-CTRL01-差速驱动与PID循迹.md`（3.4 的"每拍 12 cm"在控制篇里变成采样周期约束）
 - 教材：L. E. Kinsler 等《Fundamentals of Acoustics》（声速的温度依赖与指向性）；HC-SR04 模块 datasheet（2–450 cm、15° 波束角、10 μs 触发脉宽）

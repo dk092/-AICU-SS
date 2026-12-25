@@ -1,8 +1,8 @@
 # 一辆车被「人」和「车」同时控制时，切换凭什么不出事？
 
 **学科**：控制科学与工程 / 离散事件系统（Discrete Event Systems, DES）
-**仓库/模块**：`aicu-app-cane-docs` / `FSM`（运营子模式与驱动轮的离散状态设计；可执行实现落在 `aicu-app-cane-fw`）
-**项目锚点**：`doc/12-盲道场景双层状态机设计-2026-11-19.md` §2.1、§2.2；`aicu-app-cane-fw/src/fsm.c:cv_fsm_switch`、`aicu-app-cane-fw/src/fsm.c:cv_fsm_needs_confirm`；`aicu-app-cane-fw/src/straight_fsm.c:cv_str_tick`；`aicu-app-cane-fw/src/vehicle_supervision.c:WF_TABLE`
+**仓库/模块**：`aicu-app-cane` / `FSM`（运营子模式与驱动轮的离散状态设计；可执行实现落在 `aicu-app-cane-fw`）
+**项目锚点**：`doc/12-盲道场景双层状态机设计-2026-11-19.md` §2.1、§2.2；`aicu-app-cane/fw/src/fsm.c:cv_fsm_switch`、`aicu-app-cane/fw/src/fsm.c:cv_fsm_needs_confirm`；`aicu-app-cane/fw/src/straight_fsm.c:cv_str_tick`；`aicu-app-cane/fw/src/vehicle_supervision.c:WF_TABLE`
 **三层截断位置**：全层
 
 **先修**：`D02-滞回系统稳定性.md`、`D04-混合动态系统.md`
@@ -128,7 +128,7 @@ d_total = v * t_ctrl + d_brake = 0.12 + 0.18 = 0.30 m
 
 1. **`doc/12` §2.1 分层职责表 → 2.2 的 HFSM**。表中 L0 一栏明确「不过 CPU / 不写链」。这不是性能优化，是责任划分：反射路径不承担举证责任，所以也不允许伪造证据。
 2. **`doc/12` §2.2 L0 五态表 → 3.1 的转移表来源**。其中「圆点 = 预停，且禁止自动恢复」对应 `vehicle_supervision.h` 的 `VS_EVT_TACTILE_DOT`（W08，`Q_ANY → Q6_HARDSTOP_G2`）。
-3. **`aicu-app-cane-fw/src/straight_fsm.c:cv_str_tick` → 守卫的实现形态**。函数体在 `switch` 之前先做一次 FAILSAFE：
+3. **`aicu-app-cane/fw/src/straight_fsm.c:cv_str_tick` → 守卫的实现形态**。函数体在 `switch` 之前先做一次 FAILSAFE：
 
    ```c
    if (delta_k > CV_LOW_E_FAULT_MM || -delta_k > CV_LOW_E_FAULT_MM) {
@@ -137,8 +137,8 @@ d_total = v * t_ctrl + d_brake = 0.12 + 0.18 = 0.30 m
    ```
 
    这是「守卫优先于状态」的写法：故障判据独立于当前态，任何态都会先被它拦一遍。
-4. **`aicu-app-cane-fw/src/fsm.c:cv_fsm_switch` → 互锁 1 与 2**。`if (!f->armed) return CV_FSM_REJECT;` 是互锁 1；`cv_fsm_needs_confirm()` 返回 1 时不迁移、只写 `pending_target` 并返回 `CV_FSM_PENDING`，是「把确认建模成一个状态」，而不是阻塞等一次回调——阻塞会让状态机在等待期间无法处理别的安全事件。
-5. **`aicu-app-cane-fw/src/vehicle_supervision.c:WF_TABLE` → 状态爆炸的工程解法**。15 条工作流用 `from_mask` 位图当守卫（`VS_Q_ANY` 表示任意态），`is_g2` 一列标出硬触发；于是 `apply_transition()` 里那条不变量（G2 必须落到 `VS_DRIVE_STOP`）用一行代码就守住了全部 15 条，不必逐条写。
+4. **`aicu-app-cane/fw/src/fsm.c:cv_fsm_switch` → 互锁 1 与 2**。`if (!f->armed) return CV_FSM_REJECT;` 是互锁 1；`cv_fsm_needs_confirm()` 返回 1 时不迁移、只写 `pending_target` 并返回 `CV_FSM_PENDING`，是「把确认建模成一个状态」，而不是阻塞等一次回调——阻塞会让状态机在等待期间无法处理别的安全事件。
+5. **`aicu-app-cane/fw/src/vehicle_supervision.c:WF_TABLE` → 状态爆炸的工程解法**。15 条工作流用 `from_mask` 位图当守卫（`VS_Q_ANY` 表示任意态），`is_g2` 一列标出硬触发；于是 `apply_transition()` 里那条不变量（G2 必须落到 `VS_DRIVE_STOP`）用一行代码就守住了全部 15 条，不必逐条写。
 6. **`doc/02` §4「退出：检测复杂特征 → 缓停+振动提示切换，绝不突然停车」→ 3.3 的判据来源**。这是「缓停」一词在文档里唯一的量化出口，其余场合它只是形容词。
 
 **参数为什么取这个值**：`CV_LOW_E_ALLOW_MM = 5.0` 来自 `diff_schedule.h` 的数学反推（`K_DEVICE × Δ_12 ≈ 186.57 × 0.0268`），`CV_LOW_E_FAULT_MM = E_allow × 4.0` 是经验系数。改 `E_allow` 会连带改故障阈值与停车距离（两者乘 4 绑定）；改 `CV_FAULT_MULT` 只影响「多大偏差算故障」，是独立旋钮。**不要在没有实测分布的情况下动 `E_allow`**——它是定标点。
@@ -157,7 +157,7 @@ d_total = v * t_ctrl + d_brake = 0.12 + 0.18 = 0.30 m
 2. （概念）L0 层「不写链」与「绕过 CPU = 绕过签名」这两条，是不是矛盾的？说明理由。
 3. （计算）若把巡航速度从 0.6 m/s 提到 0.8 m/s（`CV_STRAIGHT_SPEED_MAX`），保持 a=1.0 m/s²、控制周期 0.2 s，缓停距离变成多少？30 cm 的停车阈值还够吗？
 4. （计算）`CV_FAULT_MULT` 从 4.0 改成 3.0，故障阈 E_fault 变成多少？在 5 Hz 采样下，这一改动会让「多久的偏差才被判故障」变长还是变短？
-5. （定位）在 `aicu-app-cane-fw/src/vehicle_supervision.c` 里找到那条「G2 事件目标必须是 STOP」的断言，说明它守的是哪一类不变量。
+5. （定位）在 `aicu-app-cane/fw/src/vehicle_supervision.c` 里找到那条「G2 事件目标必须是 STOP」的断言，说明它守的是哪一类不变量。
 
 ### 参考答案
 
@@ -169,7 +169,7 @@ d_total = v * t_ctrl + d_brake = 0.12 + 0.18 = 0.30 m
 
 ## 7. 延伸阅读
 
-- 仓内：`aicu-app-cane-docs/doc/12-盲道场景双层状态机设计-2026-11-19.md`（双层设计原案）、`aicu-app-cane-docs/doc/14-保底租约与固定状态机设计-2026-11-19.md`（G0/G1/G2 与 15 工作流）、`aicu-app-cane-docs/doc/02-系统设计主文档-终版-2026-11-15.md` §4、§6。
-- 代码：`aicu-app-cane-fw/src/fsm.c`、`straight_fsm.c`、`vehicle_supervision.c`（均属 `aicu-app-cane-fw` 仓，跨仓引用）。
+- 仓内：`aicu-app-cane/doc/_reference/doc-history/12-盲道场景双层状态机设计-2026-11-19.md`（双层设计原案）、`aicu-app-cane/doc/_reference/doc-history/14-保底租约与固定状态机设计-2026-11-19.md`（G0/G1/G2 与 15 工作流）、`aicu-app-cane/doc/_reference/doc-history/02-系统设计主文档-终版-2026-11-15.md` §4、§6。
+- 代码：`aicu-app-cane/fw/src/fsm.c`、`straight_fsm.c`、`vehicle_supervision.c`（均属 `aicu-app-cane-fw` 仓，跨仓引用）。
 - 既有知识：`D02-滞回系统稳定性.md`（滞回为什么等价于带记忆的守卫）、`D04-混合动态系统.md`（连续演化 + 离散跳变的交互规则）。
 - 经典教材：Harel 的状态图（statecharts）论文是层次状态机与正交区域的源头；Lee & Seshia《Introduction to Embedded Systems》对离散事件系统与互锁有系统处理。
