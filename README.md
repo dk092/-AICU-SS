@@ -7,6 +7,10 @@
 > 4. 做新业务：写 `core/business-你的业务.js`，固件不改
 > 5. 写跨仓共用的固件实现：`impl/`（母版）→ `scripts/vendor_impl.ps1` 抄到子仓；流程见 `doc/B37-开发流程规约.md`
 
+> **🧭 不知道从哪读起？** 先看 **[`doc/各级仓说明/00-总览与索引.md`](doc/各级仓说明/00-总览与索引.md)**（2026-12-25 建立）：
+> 11 仓名册 + 每仓一份专属说明（`01`–`10`）+ 显影/缩减判定清单（`11`）+ 模块化重构规划（`12`）+ README 回灌方案（`13`）+ 知识库补充稿（`14`）+ 分级回灌清单（`15`，按**固件 → app → 外部**三级）。
+> **口径**：本 README 与生态矩阵是**投影**，各仓 README 才是该仓状态的权威；两者冲突以子仓为准并回改本表。
+
 ## 开篇：从"1+1=3"说起
 
 在纯数学中，1+1=2 是绝对真理。但在物理世界和工程实践中，我们经常遇到"1+1=3"。
@@ -404,14 +408,18 @@ AICU-SS 的 SS（硅基种子）物理范式——模拟 LIF 神经元（RC 膜�
 | 系列        | 仓库                                                                         | 定位                                         | 进度                 |
 | :-------- | :------------------------------------------------------------------------- | :----------------------------------------- | :----------------- |
 | **宪法**    | [aicu-ss](https://gitee.com/aicu-ss/aicu-ss)（本仓）                           | specs/ 四件套 + impl/ 公共实现层 + 见证内核记录层 + cert-suite | —                  |
-| **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚 📦 已归档（2026-12-14）      | 📦 暂停只读，保留介绍 |
+| **app**   | [aicu-app-watchdog](https://gitee.com/aicu-ss/aicu-app-watchdog)           | 医疗心率看护 · 第一应用锚（`fw/` ESP32+MAX30102 固件 · `html/` 调试台） | 🔶 **已解除归档（2026-12-15）**，推进中：数据源换自制 DIY 设备；固件 2478 / 前端 652 断言全绿 |
 | **app**   | [aicu-app-cane](https://gitee.com/aicu-ss/aicu-app-cane)                   | 载具域 · 第二应用锚（`fw/` 固件仿真 · `sdk/` 支付 SDK · `docs/` 项目资料 · `doc/` 规约） | 🔶 推进中（SDK PC 雏形全绿 / 固件仿真闭环 / 场景库地图）|
-| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 47 断言全绿**；HTML 179/179；**多源融合决策定版**（source 枚举 0x20-0x2F 通信渠道）|
+| **app**   | [aicu-app-tomato](https://gitee.com/aicu-ss/aicu-app-tomato)               | 番茄灯 · 第三应用锚（`fw/` 固件+C6 通用固件 · `html/` 无硬件调试台） | 🔶 v2.0.0 重构中；**PC 模拟器 6 场景 + 47 断言全绿**；HTML **713 断言 / 35 套件**；**多源融合决策定版**（source 枚举 0x20-0x2F 通信渠道）|
+| **app**   | [aicu-app-biped](https://gitee.com/aicu-ss/aicu-app-biped)                 | 双足载具 · 第四应用锚（`sim/` RC/LIF 仿真 · `doc/` 判决层 18 篇） | 🔶 推进中（2026-12-19 远端已建并推送；本仓无 `fw/`，先在仿真层立制度）|
 | **infra** | [aicu-infra-bizflow](https://gitee.com/aicu-ss/aicu-infra-bizflow)         | 云端对账服务                                     | ✅ 已稳定（已接入 v0.9）    |
 | **infra** | [aicu-infra-sseed](https://gitee.com/aicu-ss/aicu-infra-sseed)             | 硬件/固件实现域                                   | 🔶 推进中             |
-| **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | ⚪ 未开始（骨架待补）        |
+| **ref**   | [aicu-ref-tarski](https://gitee.com/aicu-ss/aicu-ref-tarski)               | LIF 神经元参考实现                                | 🔶 **已成仓（2026-12-14）**，非「未开始」：`emulator_ref/` + `synapse_ref/` + 三个 pin 子模块骨架；Schematics 尚未检出 |
 | **ref**   | [aicu-ref-cane-demo](https://gitee.com/aicu-ss/aicu-ref-cane-demo)         | 导盲车场景流通原型 · 动线可视化游戏化演示            | ✅ 原型已迁入（2026-12-14，从 cane-vehicle-game 拆分） |
 | 机制        | [conversations](https://gitee.com/aicu-ss/conversations)                   | 对话知识归档                                     | —                  |
+
+> **本表口径（2026-12-25 校准）**：状态列与断言数按各仓 README / `doc/` 最新自报填写；单仓细节见 [`doc/各级仓说明/`](doc/各级仓说明/00-总览与索引.md)（一仓一份）。
+> 本表只作导航——**发现与本表不一致时以各仓 README 为准**，并顺手回改本表，不要另立第二份状态表。
 
 > **仓结构铁律（2026-12-15 立）**：一个 app 一个仓，**app 目录本身就是 git 根**。
 > cane 与 tomato 原各拆 3 / 2 个独立仓，已合并为单一仓（重开初始提交，接受历史断代）。
