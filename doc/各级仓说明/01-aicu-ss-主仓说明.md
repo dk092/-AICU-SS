@@ -15,7 +15,7 @@
 | **标准（宪法）** | `specs/` | 7 个 `.h` + 2 份 KAT 文本（36 KB） | **改 = 走修宪流程**（草案 → 三域≥两域 → 升 specs） | 判定「我的实现算不算兼容」 |
 | **公共实现母版** | `impl/` | 4 模块 11 文件（53 KB，126 断言：sha256 12 / seal 45 / bus 47 / transport 22） | 改后必须 `vendor_impl.ps1 -Command sync` 抄到子仓 | 子仓拿**复制件**，不拿引用 |
 | **设计文档库** | `doc/` | 68 md（4.0 MB）+ 若干历史 html/docx/pdf | A\* 历史决议不改；B/D 参考；C\* 已整批归档 | 查「为什么这么定」 |
-| **教学知识库** | `knowledge/` | 11 分区 251 篇 + 根层 22 篇 = **273 篇**（不含 `kb/` 241 篇生成副本） | 只增不改语义；一批 3–5 条同步索引 | 从物理到认知按层补课 |
+| **教学知识库** | `knowledge/` | 11 分区 253 篇 + 根层 22 篇 = **275 篇**（不含 `kb/` 241 篇生成副本；含 2026-12-25 新增 H39/H40） | 只增不改语义；一批 3–5 条同步索引 | 从物理到认知按层补课 |
 
 `specs/` 清单：`aicu_bus_protocol.h`（三张表协议）、`aicu_witness_record.h`（v0.9 记录层五节，域中立不含 payload 语义）、`aicu_neuron_interface.h`、`aicu_synapse_interface.h`、`aicu_neuron_net.h`、`aicu_export.h`、`aicu_hal.h`；KAT：`sha256-v1.txt`、`sha512-v1.txt`。
 
